@@ -99,7 +99,9 @@ export type PathSetReliability<N> =
  * This function gives the chance that each edge of one path or more of `paths` works. Each edge works or fails alone,
  * with its chance in `chances`. A path is a list of the indices of its edges, in any order.
  *
- * - The value is exact in the arithmetic of `ring`. The Shannon expansion is the same as in `twoTerminalReliability`.
+ * - The value is exact in the arithmetic of `ring`. The Shannon expansion is the one of `twoTerminalReliability`, but it
+ *   takes the edges of more paths first, then the edges of one path together. Thus a stack with shared parts takes
+ *   few steps, and the indices do not set the order.
  * - The same paths and chances give the same result, bit for bit. The order of the paths and of their edges has no effect.
  * - An edge two times in one path counts one time. A path with no edges always works, so the value is 1.
  * - With no paths, the value is 0.
@@ -125,9 +127,50 @@ export function pathSetReliability<N>(
     }
     return [...new Set(list)];
   });
-  const diagram = expand(lists, maxSteps, false);
+  // The expansion takes the edges in the order of their ranks, not of their indices.
+  const order = expansionOrder(lists);
+  const rank = new Map(order.map((edge, at) => [edge, at]));
+  const diagram = expand(
+    lists.map((list) => list.map((edge) => rank.get(edge)!)),
+    maxSteps,
+    false,
+  );
   if (diagram === undefined) return { kind: "budget", steps: maxSteps };
-  return { kind: "exact", ...evaluate(diagram, chances, ring), steps: diagram.steps };
+  const { value, importance } = evaluate(
+    diagram,
+    order.map((edge) => chances[edge]!),
+    ring,
+  );
+  const byIndex = chances.map(() => ring.zero);
+  order.forEach((edge, at) => {
+    byIndex[edge] = importance[at]!;
+  });
+  return { kind: "exact", value, importance: byIndex, steps: diagram.steps };
+}
+
+/**
+ * This function gives the edges of `paths` in the order of the Shannon expansion of `pathSetReliability`. The
+ * expansion merges two states with the same paths left, so the order sets the count of the states.
+ *
+ * - The edges of more paths come first. When the expansion has a state for each of them, the rest of the paths often
+ *   fall into groups with no shared edge.
+ * - Then the edges of one path come together, so the expansion of one group is a short chain of states.
+ * - Equal counts and equal first paths keep the order of the indices.
+ *
+ * The order comes from the paths as sets: each path is sorted, and the paths are sorted. Thus the order of the paths
+ * and of their edges has no effect on it.
+ */
+function expansionOrder(paths: readonly (readonly number[])[]): number[] {
+  const sorted = paths.map((edges) => [...edges].sort((a, b) => a - b)).sort(compareLists);
+  const count = new Map<number, number>();
+  const first = new Map<number, number>();
+  sorted.forEach((edges, at) => {
+    for (const edge of edges) {
+      count.set(edge, (count.get(edge) ?? 0) + 1);
+      if (!first.has(edge)) first.set(edge, at);
+    }
+  });
+  return [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)! || first.get(a)! - first.get(b)! || a - b);
 }
 
 /**

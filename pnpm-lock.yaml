@@ -196,10 +196,10 @@ importers:
         version: 0.5.28
       '@mark1russell7/boundaries':
         specifier: ^0.3.0
-        version: 0.3.3(@swc/core@1.16.22)(dependency-cruiser@18.9.0)
+        version: 0.3.4(@swc/core@1.16.22)(dependency-cruiser@18.9.0)
       '@mark1russell7/conventions':
         specifier: ^0.59.0
-        version: 0.59.0
+        version: 0.59.1
       '@mark1russell7/cue':
         specifier: ^2.0.0
         version: 2.1.5
@@ -211,7 +211,7 @@ importers:
         version: 0.9.0
       '@mark1russell7/template-cli':
         specifier: ^0.1.4
-        version: 0.1.13
+        version: 0.1.14
       '@swc/core':
         specifier: ^1.15.0
         version: 1.16.22
@@ -241,7 +241,7 @@ importers:
         version: 1.5.1
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.0
-        version: 0.2.36
+        version: 0.2.39
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -254,7 +254,7 @@ importers:
         version: 0.2.9
       '@mark1russell7/rigor-testkit':
         specifier: ^0.2.1
-        version: 0.2.3(@mark1russell7/rigor-generators@0.2.9)(fast-check@4.11.0)
+        version: 0.2.4(@mark1russell7/rigor-generators@0.2.9)(fast-check@4.11.0)
       '@stryker-mutator/core':
         specifier: ^10.1.1
         version: 10.1.1(@types/node@26.6.11)
@@ -943,8 +943,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/boundaries@0.3.3':
-    resolution: {integrity: sha512-TzPoketlyE5OaabEtkPdtmjN6YHciqdOgrT57QixpEAS3riBMcNowsVYmDQUDAgXjGjtRK0Fe3qDWLNUFqLlaw==}
+  '@mark1russell7/boundaries@0.3.4':
+    resolution: {integrity: sha512-XpmSYy1l/74NPnZ4LrvTic6E6oHANHQMputXp7vnDr0FsfxHahyzyRujWk8xc3EkwdJq9dj9uqo11ycPZZRGFg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@swc/core': ^1.10.0
@@ -959,8 +959,8 @@ packages:
     resolution: {integrity: sha512-gUZF7TJ4cQRvh4V3jQNSIzRNzMpGcI8u9MdfGbrR7rE7pkiOB+xbM45b3EWwK0YXu2FQpDEHUx/JjIQIMDOIXg==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/conventions@0.59.0':
-    resolution: {integrity: sha512-LYn7CDE8P0mMyrc+sx1gnTiHKEdOCLcSrQ7YjfILhaltlZeZflDCazjgX2y9WrtruftRK3EUdqtfNgbJCN/uoQ==}
+  '@mark1russell7/conventions@0.59.1':
+    resolution: {integrity: sha512-iNNpqyQ8+53S7ojHRAqxJxPC+WFiKNG1t5Rdq2b+LnFwJ9ZkFR/5+OTaAnsEXB3mdf2x3q28wnZeZLzCGy67+A==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1009,12 +1009,12 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/rigor-statistics@0.2.36':
-    resolution: {integrity: sha512-YXASeVRo9zfRhO+kcf1h0XpTK20rGdpN1CsB4Z/vKiC7B8T5j/drorL1EarwW8q452E554ZJvcWbJkB1ZA7gFQ==}
+  '@mark1russell7/rigor-statistics@0.2.39':
+    resolution: {integrity: sha512-tSbGnsjtFJXhgIhGDu7g4l8kyzRkET106MSRsTaxkas2tw9e3YyeIciLgTLCGEAOb0W/sJRBJWe8V4S4LqEe1Q==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/rigor-testkit@0.2.3':
-    resolution: {integrity: sha512-31ZjnjwaQBbM7mTZWBnKBrrrlOWlIJtvxOhC9i/uRjG/twZa+7/yLZfhW5WhboAL2O/a95P5EX5X/2OTouWxfw==}
+  '@mark1russell7/rigor-testkit@0.2.4':
+    resolution: {integrity: sha512-J/MiutLqK4RKYVyoIYT+ieFOil+iiwh1tf6m0BMpF0gg2xmERlZnXu4zVFx5YPNhWz7ZbghBEPVAABhQB2wEEw==}
     engines: {node: '>=22'}
     peerDependencies:
       '@mark1russell7/rigor-chaos': ^0.3.2 || ^0.4.0
@@ -1059,8 +1059,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/template-cli@0.1.13':
-    resolution: {integrity: sha512-NrJXTHNj4Pixaxdg+uqsT0bYHg/kV99bsztQgwX2jraoS9lTZnO8YP3OQC6DOQTaEM3GOxSyHMyoap5SbA+FjA==}
+  '@mark1russell7/template-cli@0.1.14':
+    resolution: {integrity: sha512-IPmnbXKn8BWF3wPZx/qTModz5+HRdZ7On1WxePUBcsi2xbyvxlX/u9JDOUKZshz0nkzOTSWu0w7tLmER1wioEA==}
     engines: {node: '>=22.12'}
     hasBin: true
 
@@ -3115,22 +3115,22 @@ snapshots:
   '@mark1russell7/algebra@0.9.12(zod@4.6.7)':
     dependencies:
       '@mark1russell7/quantity': 0.5.2(zod@4.6.7)
-      '@mark1russell7/rigor-statistics': 0.2.36
+      '@mark1russell7/rigor-statistics': 0.2.39
     optionalDependencies:
       zod: 4.6.7
 
   '@mark1russell7/api-report@0.5.28':
     dependencies:
-      '@mark1russell7/conventions': 0.59.0
+      '@mark1russell7/conventions': 0.59.1
 
-  '@mark1russell7/boundaries@0.3.3(@swc/core@1.16.22)(dependency-cruiser@18.9.0)':
+  '@mark1russell7/boundaries@0.3.4(@swc/core@1.16.22)(dependency-cruiser@18.9.0)':
     optionalDependencies:
       '@swc/core': 1.16.22
       dependency-cruiser: 18.9.0
 
   '@mark1russell7/code-shape@0.0.2': {}
 
-  '@mark1russell7/conventions@0.59.0':
+  '@mark1russell7/conventions@0.59.1':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.28
@@ -3153,7 +3153,7 @@ snapshots:
   '@mark1russell7/rigor-bench@0.3.22(esbuild@0.28.2)':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.9
-      '@mark1russell7/rigor-statistics': 0.2.36
+      '@mark1russell7/rigor-statistics': 0.2.39
       '@mark1russell7/text': 0.0.28
     optionalDependencies:
       esbuild: 0.28.2
@@ -3162,28 +3162,28 @@ snapshots:
 
   '@mark1russell7/rigor-mutation@0.2.24':
     dependencies:
-      '@mark1russell7/rigor-statistics': 0.2.36
+      '@mark1russell7/rigor-statistics': 0.2.39
       '@mark1russell7/text': 0.0.28
 
-  '@mark1russell7/rigor-statistics@0.2.36':
+  '@mark1russell7/rigor-statistics@0.2.39':
     dependencies:
       '@mark1russell7/rigor-generators': 0.2.9
 
-  '@mark1russell7/rigor-testkit@0.2.3(@mark1russell7/rigor-generators@0.2.9)(fast-check@4.11.0)':
+  '@mark1russell7/rigor-testkit@0.2.4(@mark1russell7/rigor-generators@0.2.9)(fast-check@4.11.0)':
     optionalDependencies:
       '@mark1russell7/rigor-generators': 0.2.9
       fast-check: 4.11.0
 
   '@mark1russell7/site-pages@0.8.10':
     dependencies:
-      '@mark1russell7/rigor-statistics': 0.2.36
+      '@mark1russell7/rigor-statistics': 0.2.39
 
   '@mark1russell7/ste-lint@0.9.0':
     dependencies:
       '@mark1russell7/files': 0.0.9
       typescript: 6.0.3
 
-  '@mark1russell7/template-cli@0.1.13':
+  '@mark1russell7/template-cli@0.1.14':
     dependencies:
       '@clack/prompts': 1.9.0
 

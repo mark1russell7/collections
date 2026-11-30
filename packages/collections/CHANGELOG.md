@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.2
+
+`pathSetReliability` takes the edges in a better order, so a stack with shared parts takes fewer steps. PATCH: the value and the API do not change.
+
+### Changed
+
+- The Shannon expansion takes the edges of more paths first, then the edges of one path together. The order of the indices does not set it now.
+- A stack of 36 paths with interleaved indices took 1415387 steps, more than the default budget. Now it takes 10915 steps.
+- The 80 paths of an alert function of a real stack took more than 20000000 steps. Now they take 163798 steps.
+- `steps` of a result can thus be smaller than before. The value can change in its last digit, because the sums have a different order.
+
+### Added
+
+- The workflow Reliability rungs counts the steps for generated stacks of 80, 800 and 8000 paths, and keeps the record as an artifact.
+
 ## 0.12.1
 
 An automated dependency update changes the shipped files, so this PATCH ships them.

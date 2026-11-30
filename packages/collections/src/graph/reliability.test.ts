@@ -258,9 +258,31 @@ describe("pathSetReliability", () => {
       kind: "exact",
       value: 0.375,
       importance: [0.75, 0.25, 0.25, 0.125, 0.125],
-      // 7 states, and 2 comparisons in each of the 4 states with two paths
-      steps: 15,
+      // The edge 0 comes first, then the edges of one path together: 5 states, and 2 comparisons in each of the
+      // 3 states with two paths. The order of the indices gave 7 states and 4 states with two paths.
+      steps: 11,
     });
+  });
+
+  it("takes the shared edges first, so a stack of copies, channels and sources takes few steps", () => {
+    // Each path is 2 base edges, one of 2 copies, one of 3 channels and one of 6 sources. Each copy, channel and
+    // source is a chain of 3 edges of its own. The value is a product: the base, and one working chain of each group.
+    // The edges of the chains interleave, as the ids of a real stack in the order of their texts: the first edge of
+    // each chain, then the second edge of each chain. The base edges get the last indices.
+    const groups = [6, 3, 2].map((count) => Array.from({ length: count }, (): number[] => []));
+    let next = 0;
+    for (let step = 0; step < 3; step += 1) for (const group of groups) for (const chain of group) chain.push(next++);
+    const base = [next++, next++];
+    const [sources, channels, copies] = groups;
+    const paths = copies!.flatMap((copy) => channels!.flatMap((channel) => sources!.map((source) => [...base, ...copy, ...channel, ...source])));
+    const p = 0.9;
+    const chances = Array.from({ length: next }, () => p);
+    const anyOf = (count: number): number => 1 - (1 - p ** 3) ** count;
+    const result = exactSet(pathSetReliability(paths, chances, NUMBER_RING));
+    expect(result.value).toBeCloseTo(p ** 2 * anyOf(2) * anyOf(3) * anyOf(6), 12);
+    // The order of the indices took 1415387 steps for these 36 paths, more than the default budget. This gate holds
+    // the gain of the order.
+    expect(result.steps).toBe(10915);
   });
 
   it("gives 0 with no paths and 1 with an empty path", () => {

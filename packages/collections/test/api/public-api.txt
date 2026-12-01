@@ -296,6 +296,7 @@ NUMBER_RING: build/graph/index.d.ts#NUMBER_RING
 type OrderedRing: build/graph/index.d.ts#OrderedRing
 type PathEdge: build/graph/index.d.ts#PathEdge
 type PathSetReliability: build/graph/index.d.ts#PathSetReliability
+type PathSetReliabilityOptions: build/graph/index.d.ts#PathSetReliabilityOptions
 type PeriodSchedule: build/graph/index.d.ts#PeriodSchedule
 type PeriodScheduleOptions: build/graph/index.d.ts#PeriodScheduleOptions
 type PeriodTask: build/graph/index.d.ts#PeriodTask
@@ -672,7 +673,19 @@ type PathSetReliability<N> = {
 } | {
   readonly kind: "budget";
   readonly steps: number;
+} | {
+  readonly kind: "interval";
+  readonly low: N;
+  readonly high: N;
+  readonly open: number;
+  readonly steps: number;
 };
+
+### build/graph/index.d.ts#PathSetReliabilityOptions
+interface PathSetReliabilityOptions {
+  readonly maxSteps?: number | undefined;
+  readonly interval?: boolean | undefined;
+}
 
 ### build/graph/index.d.ts#PeriodSchedule
 type PeriodSchedule<K, R> = {
@@ -836,9 +849,7 @@ export declare function maxWeightAntichain<Id>(nodes: Iterable<Id>, successors: 
 export declare function minimumHittingSet<T>(sets: Iterable<Iterable<T>>, options?: HittingSetOptions<T>): HittingSet<T>;
 
 ### build/graph/index.d.ts#pathSetReliability
-export declare function pathSetReliability<N>(paths: readonly (readonly number[])[], chances: readonly N[], ring: OrderedRing<N>, options?: {
-  readonly maxSteps?: number | undefined;
-}): PathSetReliability<N>;
+export declare function pathSetReliability<N>(paths: readonly (readonly number[])[], chances: readonly N[], ring: OrderedRing<N>, options?: PathSetReliabilityOptions): PathSetReliability<N>;
 
 ### build/graph/index.d.ts#periodSchedule
 export declare function periodSchedule<K, R = undefined>(tasks: Iterable<ScheduleTask<K>>, options?: PeriodScheduleOptions<K, R>): PeriodSchedule<K, R>;

@@ -89,11 +89,28 @@ export type TwoTerminalReliability<N> =
  *
  * - `exact`: `value` is the chance that each edge of one path or more works. `importance` gives the Birnbaum
  *   importance of each edge, by index. `steps` counts the states of the expansion and the comparisons of two paths.
- * - `budget`: the expansion passed `maxSteps`, and the result has no value.
+ * - `budget`: the expansion passed `maxSteps`, and the result has no value. It comes only when `interval` is not true.
+ * - `interval`: the expansion passed `maxSteps` with `interval` true. The value is from `low` to `high`, both included.
+ *   The expansion stops at the budget, and each state that it did not expand is open. An open state counts the chance of
+ *   its best path for the low end, and the noisy-or of its paths for the high end (Esary and Proschan, 1963). The value
+ *   of the root is a sum of these with coefficients from zero to one, so the two ends hold. More budget gives an
+ *   interval that is not wider. `open` counts the open states.
  */
 export type PathSetReliability<N> =
   | { readonly kind: "exact"; readonly value: N; readonly importance: readonly N[]; readonly steps: number }
-  | { readonly kind: "budget"; readonly steps: number };
+  | { readonly kind: "budget"; readonly steps: number }
+  | { readonly kind: "interval"; readonly low: N; readonly high: N; readonly open: number; readonly steps: number };
+
+/** The options of `pathSetReliability`. */
+export interface PathSetReliabilityOptions {
+  /** The largest count of steps, as in `ReliabilityOptions`. The default is 1000000. */
+  readonly maxSteps?: number | undefined;
+  /**
+   * When true, an expansion that passes `maxSteps` gives the `interval` result, not the `budget` result. The default is
+   * false. The work stays near `maxSteps`: after the budget, each new state is open, and the states drop no path.
+   */
+  readonly interval?: boolean | undefined;
+}
 
 /**
  * This function gives the chance that each edge of one path or more of `paths` works. Each edge works or fails alone,
@@ -114,9 +131,10 @@ export function pathSetReliability<N>(
   paths: readonly (readonly number[])[],
   chances: readonly N[],
   ring: OrderedRing<N>,
-  options: { readonly maxSteps?: number | undefined } = {},
+  options: PathSetReliabilityOptions = {},
 ): PathSetReliability<N> {
   const maxSteps = options.maxSteps ?? 1_000_000;
+  const interval = options.interval === true;
   checkCount("maxSteps", maxSteps);
   checkChances(chances, ring);
   const lists = paths.map((list, at) => {
@@ -134,13 +152,15 @@ export function pathSetReliability<N>(
     lists.map((list) => list.map((edge) => rank.get(edge)!)),
     maxSteps,
     false,
+    interval,
   );
   if (diagram === undefined) return { kind: "budget", steps: maxSteps };
-  const { value, importance } = evaluate(
-    diagram,
-    order.map((edge) => chances[edge]!),
-    ring,
-  );
+  const ranked = order.map((edge) => chances[edge]!);
+  if (diagram.open.length > 0) {
+    const { low, high } = evaluateBounds(diagram, ranked, ring);
+    return { kind: "interval", low, high, open: diagram.open.length, steps: diagram.steps };
+  }
+  const { value, importance } = evaluate(diagram, ranked, ring);
   const byIndex = chances.map(() => ring.zero);
   order.forEach((edge, at) => {
     byIndex[edge] = importance[at]!;
@@ -220,6 +240,7 @@ export function twoTerminalReliability<Node, N>(
     paths.map((path) => path.edges),
     maxSteps - search.steps,
     true,
+    false,
   );
   if (diagram === undefined) return { kind: "bounds", best, noisyOr, paths, steps: maxSteps };
   const { value, importance } = evaluate(diagram, chances, ring);
@@ -322,6 +343,11 @@ interface Diagram {
   readonly nodes: readonly Branch[];
   /** The count of the states and of the comparisons of two paths. */
   readonly steps: number;
+  /**
+   * The states after the last state of `nodes`, which the expansion did not expand: for each, the rests of its paths.
+   * It is empty unless the expansion was partial and passed its budget.
+   */
+  readonly open: readonly (readonly (readonly number[])[])[];
 }
 
 /** A path of a state: the index of the path, and the position of its first edge that has no state yet. */
@@ -333,7 +359,9 @@ interface Member {
 // The Shannon expansion. Each state holds the paths that can still work, with the edges that have no state yet.
 // The edges of each path are in the order of their indices, so the next edge of the expansion is the first edge of a path.
 // Each new state and each comparison of two paths is one step. When `minimal` is true, no path of the root holds another.
-function expand(paths: readonly (readonly number[])[], budget: number, minimal: boolean): Diagram | undefined {
+// When `partial` is true, the budget does not end the expansion: it stops the expansion of more states, each later
+// state is open with all its paths (no comparisons), and the result lists the open states.
+function expand(paths: readonly (readonly number[])[], budget: number, minimal: boolean, partial: boolean): Diagram | undefined {
   // A fixed order of the paths makes the order of the comparisons, and thus the steps, the same for each order of the input.
   const sorted = paths.map((edges) => [...edges].sort((a, b) => a - b)).sort(compareLists);
   // Equal rests of two paths get one id. The ids make the key of a state short.
@@ -385,11 +413,17 @@ function expand(paths: readonly (readonly number[])[], budget: number, minimal: 
     // A path whose rest holds the rest of another path adds nothing, so the state drops it.
     const list = [...unique.values()];
     const kept: Member[] = [];
+    // A partial expansion past its budget makes no more comparisons. A path that it keeps adds nothing to the value.
+    let checking = absorb && !over;
     for (const member of list) {
       let held = false;
-      for (const other of absorb ? list : []) {
+      for (const other of checking ? list : []) {
         if (other === member) continue;
-        if (step()) return ZERO;
+        if (step()) {
+          if (!partial) return ZERO;
+          checking = false;
+          break;
+        }
         if (within(other, member)) {
           held = true;
           break;
@@ -401,7 +435,7 @@ function expand(paths: readonly (readonly number[])[], budget: number, minimal: 
     const key = kept.map(restId).join(",");
     const known = memo.get(key);
     if (known !== undefined) return known;
-    if (step()) return ZERO;
+    if (over ? !partial : step() && !partial) return ZERO;
     memo.set(key, states.length);
     states.push(kept);
     return states.length - 1;
@@ -426,7 +460,40 @@ function expand(paths: readonly (readonly number[])[], budget: number, minimal: 
     );
     nodes.push({ edge, up, down });
   }
-  return over ? undefined : { root, nodes, steps };
+  if (over && !partial) return undefined;
+  const open = states.slice(nodes.length).map((members) => members.map((member) => sorted[member.path]!.slice(member.at)));
+  return { root, nodes, steps, open };
+}
+
+// The two ends of the value of a partial expansion. An open state gives the chance of its best path (low) and the
+// noisy-or of its paths (high). Each state then gives the sum of its two branches, from the last edge to the first,
+// as in `evaluate`. The sum has coefficients from zero to one, so it keeps the order of the two ends.
+function evaluateBounds<N>(diagram: Diagram, chances: readonly N[], ring: OrderedRing<N>): { low: N; high: N } {
+  const { root, nodes, open } = diagram;
+  const lows = new Array<N>(nodes.length + open.length);
+  const highs = new Array<N>(nodes.length + open.length);
+  open.forEach((rests, at) => {
+    let best = ring.zero;
+    let fail = ring.one;
+    for (const rest of rests) {
+      const chance = chanceOf(ring, chances, rest);
+      if (ring.compare(chance, best) > 0) best = chance;
+      fail = ring.mul(fail, ring.sub(ring.one, chance));
+    }
+    lows[nodes.length + at] = best;
+    highs[nodes.length + at] = ring.sub(ring.one, fail);
+  });
+  const of = (values: N[], ref: number): N => (ref === ZERO ? ring.zero : ref === ONE ? ring.one : values[ref]!);
+  const order = nodes.map((_, index) => index).sort((a, b) => nodes[a]!.edge - nodes[b]!.edge || a - b);
+  for (let i = order.length - 1; i >= 0; i -= 1) {
+    const index = order[i]!;
+    const { edge, up, down } = nodes[index]!;
+    const chance = chances[edge]!;
+    const miss = ring.sub(ring.one, chance);
+    lows[index] = ring.add(ring.mul(chance, of(lows, up)), ring.mul(miss, of(lows, down)));
+    highs[index] = ring.add(ring.mul(chance, of(highs, up)), ring.mul(miss, of(highs, down)));
+  }
+  return { low: of(lows, root), high: of(highs, root) };
 }
 
 // The value of each state, from the last edge to the first, then the chance to reach each state, from the first edge

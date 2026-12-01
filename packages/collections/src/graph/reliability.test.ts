@@ -307,6 +307,57 @@ describe("pathSetReliability", () => {
     expect(exactSet(pathSetReliability(paths, [0.5, 0.5, 0.5, 0.5], NUMBER_RING)).value).toBe(0.4375);
   });
 
+  it("gives an interval in place of the budget result when interval is true", () => {
+    const paths = [
+      [0, 1],
+      [2, 3],
+    ];
+    const chances = [0.5, 0.5, 0.5, 0.5];
+    // Budget 0: the root is open, so the ends are its best path (0.25) and its noisy-or (1 - 0.75 * 0.75).
+    expect(pathSetReliability(paths, chances, NUMBER_RING, { maxSteps: 0, interval: true })).toMatchObject({
+      kind: "interval",
+      low: 0.25,
+      high: 0.4375,
+      open: 1,
+    });
+    // The two paths above share no edge, so the high end is the value. These two share the edge 1, so the high end is
+    // above the value 0.375.
+    const wide = pathSetReliability([[0, 1], [1, 2]], [0.5, 0.5, 0.5], NUMBER_RING, { maxSteps: 0, interval: true });
+    expect(wide).toMatchObject({ kind: "interval", low: 0.25, high: 0.4375 });
+    expect(exactSet(pathSetReliability([[0, 1], [1, 2]], [0.5, 0.5, 0.5], NUMBER_RING)).value).toBe(0.375);
+    // Without the option, the same budget gives the budget result, as before.
+    expect(pathSetReliability(paths, chances, NUMBER_RING, { maxSteps: 0 })).toEqual({ kind: "budget", steps: 0 });
+    // With enough budget, the option changes nothing.
+    expect(pathSetReliability(paths, chances, NUMBER_RING, { interval: true })).toEqual(pathSetReliability(paths, chances, NUMBER_RING));
+  });
+
+  it.each(SEEDS)("gives an interval that holds the value and gets no wider with more budget (seed %i)", (seed) => {
+    const r = random(seed);
+    for (let round = 0; round < 100; round += 1) {
+      const chances = Array.from({ length: r.int(1, 9) }, () => r.int(0, 16) / 16);
+      const paths = Array.from({ length: r.int(1, 7) }, () => Array.from({ length: r.int(1, 4) }, () => r.int(0, chances.length - 1)));
+      const exact = exactSet(pathSetReliability(paths, chances, NUMBER_RING));
+      let width = Number.POSITIVE_INFINITY;
+      let low = Number.NEGATIVE_INFINITY;
+      for (let maxSteps = 0; maxSteps <= exact.steps; maxSteps += 1) {
+        const label = `seed ${seed} round ${round} maxSteps ${maxSteps}: ${JSON.stringify({ paths, chances })}`;
+        const result = pathSetReliability(paths, chances, NUMBER_RING, { maxSteps, interval: true });
+        if (result.kind === "exact") {
+          expect(result.value, label).toBeCloseTo(exact.value, 12);
+          break;
+        }
+        expect(result.kind, label).toBe("interval");
+        if (result.kind !== "interval") break;
+        expect(result.low, label).toBeLessThanOrEqual(exact.value + 1e-12);
+        expect(result.high, label).toBeGreaterThanOrEqual(exact.value - 1e-12);
+        expect(result.high - result.low, label).toBeLessThanOrEqual(width + 1e-12);
+        expect(result.low, label).toBeGreaterThanOrEqual(low - 1e-12);
+        width = result.high - result.low;
+        low = result.low;
+      }
+    }
+  });
+
   it("drops a path that holds another path", () => {
     expect(exactSet(pathSetReliability([[0, 1], [0]], [0.5, 0.5], NUMBER_RING))).toMatchObject({ value: 0.5, importance: [1, 0] });
   });

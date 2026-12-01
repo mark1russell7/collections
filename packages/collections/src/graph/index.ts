@@ -12,6 +12,7 @@ export {
   twoTerminalReliability,
   type OrderedRing,
   type PathSetReliability,
+  type PathSetReliabilityOptions,
   type ReliabilityEdge,
   type ReliabilityOptions,
   type ReliabilityPath,

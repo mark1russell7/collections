@@ -238,7 +238,7 @@ importers:
         version: 0.9.13(zod@4.6.7)
       '@mark1russell7/optional':
         specifier: ^1.2.0
-        version: 1.5.1
+        version: 1.6.0
       '@mark1russell7/rigor-statistics':
         specifier: ^0.2.0
         version: 0.2.41
@@ -973,8 +973,8 @@ packages:
     resolution: {integrity: sha512-oW5FtKnNhK9DrpraHSkeFr2XQkGFOihc2smAkoyrFbee8gJUgObmv6DxYSvq1fn8HRjFrbBQl710PrUWLdyojQ==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/optional@1.5.1':
-    resolution: {integrity: sha512-UoxSaeYsIr1sf6KHFwdNZiweD9scysg0Gip5UD01qwcPjtQz+9q6sUahY0UESVJCljrhTQJTOQFT449VWVrXDQ==}
+  '@mark1russell7/optional@1.6.0':
+    resolution: {integrity: sha512-IODICW4PK5rOYNA0WOOhHEWsjauGbEk95zBcq8jJdidoCmzQbORTvOXF2P8YiRW0gaQf2LndeBm5k2lrWc9zKg==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/quantity@0.5.3':
@@ -3140,7 +3140,7 @@ snapshots:
 
   '@mark1russell7/files@0.0.9': {}
 
-  '@mark1russell7/optional@1.5.1': {}
+  '@mark1russell7/optional@1.6.0': {}
 
   '@mark1russell7/quantity@0.5.3(zod@4.6.7)':
     dependencies:

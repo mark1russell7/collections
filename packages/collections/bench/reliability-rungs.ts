@@ -1,4 +1,4 @@
-// The rungs of pathSetReliability: the steps of the Shannon expansion for generated stacks of 80, 800 and 8000 path
+// The rungs of pathSetReliability: the steps of the factoring for generated stacks of 80, 800 and 8000 path
 // sets, with 3 seeds each, against the default budget. The steps are a count, not a time, so a run gives the same
 // record each time. The workflow Reliability rungs starts this script in CI and keeps the record as an artifact.
 //

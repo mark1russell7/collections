@@ -175,6 +175,15 @@ Each edge of a directed graph works or fails alone, with its chance. The two-ter
 
 `pathSetReliability(paths, chances, ring)` gives the chance that one path or more of a given set works. A path is a list of edge indices. Use it for the chance of the paths that an alert shows, alone.
 
+- The function factors the paths on their shared parts before it expands an edge.
+- An edge in each path is a factor. Edges in the same paths are one edge in series.
+- Paths that are equal but for one edge of their own are one path, with those edges in parallel.
+- Groups of paths with no shared edge are in parallel.
+- When the paths are the pairs of two sets with no shared edge, the value is a product.
+- Else, a Shannon expansion on the edge of the most paths gives two smaller subproblems.
+- Two equal subproblems are one subproblem. Thus a stack of 8000 path sets takes few steps.
+- A step is one subproblem, or one comparison of two paths. The option `interval` gives two bounds of the value at the end of the budget.
+
 A use is the chance that an outage gets to a person through the services of the person. Two paths that share an edge are not independent, so `noisyOr` is too high.
 
 ```ts

@@ -303,11 +303,17 @@ type PeriodTask: build/graph/index.d.ts#PeriodTask
 type ReliabilityEdge: build/graph/index.d.ts#ReliabilityEdge
 type ReliabilityOptions: build/graph/index.d.ts#ReliabilityOptions
 type ReliabilityPath: build/graph/index.d.ts#ReliabilityPath
+STOP_ORDER_EXACT_LIMIT: build/graph/index.d.ts#STOP_ORDER_EXACT_LIMIT
 type ScheduleProblem: build/graph/index.d.ts#ScheduleProblem
 type ScheduleTask: build/graph/index.d.ts#ScheduleTask
 type ScheduledTask: build/graph/index.d.ts#ScheduledTask
 type ShortestPath: build/graph/index.d.ts#ShortestPath
 type ShortestPathOptions: build/graph/index.d.ts#ShortestPathOptions
+type StopOrder: build/graph/index.d.ts#StopOrder
+type StopOrderInput: build/graph/index.d.ts#StopOrderInput
+type StopOrderOptions: build/graph/index.d.ts#StopOrderOptions
+type StopVisit: build/graph/index.d.ts#StopVisit
+type StopWindow: build/graph/index.d.ts#StopWindow
 type StrongComponents: build/graph/index.d.ts#StrongComponents
 type TaskTimes: build/graph/index.d.ts#TaskTimes
 type TwoTerminalReliability: build/graph/index.d.ts#TwoTerminalReliability
@@ -322,6 +328,7 @@ minimumHittingSet: build/graph/index.d.ts#minimumHittingSet
 pathSetReliability: build/graph/index.d.ts#pathSetReliability
 periodSchedule: build/graph/index.d.ts#periodSchedule
 shortestPath: build/graph/index.d.ts#shortestPath
+stopOrder: build/graph/index.d.ts#stopOrder
 strongComponentsCompact: build/graph/index.d.ts#strongComponentsCompact
 stronglyConnectedComponents: build/graph/index.d.ts#stronglyConnectedComponents
 twoTerminalReliability: build/graph/index.d.ts#twoTerminalReliability
@@ -734,6 +741,9 @@ interface ReliabilityPath<N> {
   readonly chance: N;
 }
 
+### build/graph/index.d.ts#STOP_ORDER_EXACT_LIMIT
+export declare const STOP_ORDER_EXACT_LIMIT = 16;
+
 ### build/graph/index.d.ts#ScheduleProblem
 type ScheduleProblem<K> = {
   readonly kind: "duplicate";
@@ -776,6 +786,52 @@ type ShortestPath<Node> = (WeightedPath<Node> & {
 ### build/graph/index.d.ts#ShortestPathOptions
 interface ShortestPathOptions<Node> {
   readonly heuristic?: ((node: Node) => number) | undefined;
+}
+
+### build/graph/index.d.ts#StopOrder
+interface StopOrder {
+  readonly kind: "exact" | "local" | "none";
+  readonly visits: readonly StopVisit[];
+  readonly dropped: readonly number[];
+  readonly finish: number;
+  readonly drive: number;
+  readonly wait: number;
+  readonly lowerBound: number;
+  readonly gap: number;
+  readonly steps: number;
+}
+
+### build/graph/index.d.ts#StopOrderInput
+interface StopOrderInput {
+  readonly cost: readonly (readonly (number | null)[])[];
+  readonly start?: number | undefined;
+  readonly end?: number | "start" | undefined;
+  readonly stops?: readonly number[] | undefined;
+  readonly dwell?: readonly (number | undefined)[] | undefined;
+  readonly windows?: readonly (StopWindow | null | undefined)[] | undefined;
+  readonly startTime?: number | undefined;
+}
+
+### build/graph/index.d.ts#StopOrderOptions
+interface StopOrderOptions {
+  readonly objective?: "finish" | "drive" | undefined;
+  readonly exactUpTo?: number | undefined;
+  readonly maxRounds?: number | undefined;
+}
+
+### build/graph/index.d.ts#StopVisit
+interface StopVisit {
+  readonly node: number;
+  readonly arrive: number;
+  readonly begin: number;
+  readonly leave: number;
+  readonly slack: number;
+}
+
+### build/graph/index.d.ts#StopWindow
+interface StopWindow {
+  readonly open: number;
+  readonly close: number;
 }
 
 ### build/graph/index.d.ts#StrongComponents
@@ -856,6 +912,9 @@ export declare function periodSchedule<K, R = undefined>(tasks: Iterable<Schedul
 
 ### build/graph/index.d.ts#shortestPath
 export declare function shortestPath<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: ShortestPathOptions<Node>): ShortestPath<Node>;
+
+### build/graph/index.d.ts#stopOrder
+export declare function stopOrder(input: StopOrderInput, options?: StopOrderOptions): StopOrder;
 
 ### build/graph/index.d.ts#strongComponentsCompact
 export declare function strongComponentsCompact(n: number, start: ArrayLike<number>, targets: ArrayLike<number>): StrongComponents;

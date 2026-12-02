@@ -9,6 +9,7 @@ import {
   type ReliabilityEdge,
   type TwoTerminalReliability,
 } from "./index.js";
+import { stackPaths } from "../../bench/stack-paths.js";
 
 const SEEDS = seedsFrom(process.env["SEED"], [1, 2, 3, 4, 5, 6, 7, 8]);
 
@@ -258,13 +259,13 @@ describe("pathSetReliability", () => {
       kind: "exact",
       value: 0.375,
       importance: [0.75, 0.25, 0.25, 0.125, 0.125],
-      // The edge 0 comes first, then the edges of one path together: 5 states, and 2 comparisons in each of the
-      // 3 states with two paths. The order of the indices gave 7 states and 4 states with two paths.
-      steps: 11,
+      // 4 subproblems: the edge 0 is a factor, the rest of each path is a series group, the two groups are in
+      // parallel, and the parallel group is a factor. The Shannon expansion took 11 steps.
+      steps: 4,
     });
   });
 
-  it("takes the shared edges first, so a stack of copies, channels and sources takes few steps", () => {
+  it("factors a stack of copies, channels and sources in few steps", () => {
     // Each path is 2 base edges, one of 2 copies, one of 3 channels and one of 6 sources. Each copy, channel and
     // source is a chain of 3 edges of its own. The value is a product: the base, and one working chain of each group.
     // The edges of the chains interleave, as the ids of a real stack in the order of their texts: the first edge of
@@ -280,9 +281,66 @@ describe("pathSetReliability", () => {
     const anyOf = (count: number): number => 1 - (1 - p ** 3) ** count;
     const result = exactSet(pathSetReliability(paths, chances, NUMBER_RING));
     expect(result.value).toBeCloseTo(p ** 2 * anyOf(2) * anyOf(3) * anyOf(6), 12);
-    // The order of the indices took 1415387 steps for these 36 paths, more than the default budget. This gate holds
-    // the gain of the order.
-    expect(result.steps).toBe(10915);
+    // A Shannon expansion in the order of the indices took 1415387 steps for these 36 paths, more than the default
+    // budget. The order of the shared edges first took 10915 steps. This gate holds the gain of the factoring.
+    expect(result.steps).toBe(10);
+  });
+
+  it.each([1, 2, 3])("factors a generated stack of 8000 path sets in the default budget (seed %i)", (seed) => {
+    // The shape of the largest rung of the workflow: 2 copies, 8 channels and 500 sources, with the shared pools of
+    // providers, DNS, CA and CDN. A Shannon expansion passed 50000000 steps for each seed.
+    const { paths, parts } = stackPaths({ copies: 2, channels: 8, sources: 500 }, random(seed));
+    const chances = Array.from({ length: parts }, () => 0.99);
+    const result = exactSet(pathSetReliability(paths, chances, NUMBER_RING));
+    expect(result.steps).toBeLessThan(1_000_000);
+    expect(result.value).toBeGreaterThan(0);
+    expect(result.value).toBeLessThanOrEqual(1);
+    // The importance of a base part, in each path, is the value without that part.
+    expect(result.importance[0]).toBeCloseTo(result.value / 0.99, 12);
+  });
+
+  it.each(SEEDS)("agrees with a brute force over small generated stacks (seed %i)", (seed) => {
+    // Small stacks with shared pools hit each step of the factoring: the series and parallel groups, the parallel
+    // parts, the product and the Shannon expansion. Each value and importance is exact in sixteenths.
+    const r = random(seed);
+    for (let round = 0; round < 40; round += 1) {
+      const shape = { copies: r.int(1, 2), channels: r.int(1, 3), sources: r.int(1, 4) };
+      let parts = 0;
+      const make = (count: number): number[] => Array.from({ length: count }, () => parts++);
+      const base = make(1);
+      const pool = make(2);
+      const dns = make(2);
+      const chain = (pools: readonly (readonly number[])[]): number[] => [...make(r.int(0, 1)), ...pools.map((list) => r.pick(list))];
+      const copies = Array.from({ length: shape.copies }, () => chain([pool]));
+      const channels = Array.from({ length: shape.channels }, () => chain([pool]));
+      const sources = Array.from({ length: shape.sources }, () => chain([dns]));
+      const paths = copies.flatMap((copy) => channels.flatMap((channel) => sources.map((source) => [...base, ...copy, ...channel, ...source])));
+      const chances = Array.from({ length: parts }, () => r.int(0, 16) / 16);
+      const label = `seed ${seed} round ${round}: ${JSON.stringify({ paths, chances })}`;
+      const result = exactSet(pathSetReliability(paths, chances, NUMBER_RING));
+      expect(result.value, label).toBe(bruteForcePaths(paths, chances));
+      for (const index of chances.keys()) {
+        const on = bruteForcePaths(paths, chances.map((p, i) => (i === index ? 1 : p)));
+        const off = bruteForcePaths(paths, chances.map((p, i) => (i === index ? 0 : p)));
+        expect(result.importance[index], `${label} edge ${index}`).toBe(on - off);
+      }
+    }
+  });
+
+  it("splits a product of two path sets with no shared edge", () => {
+    // The paths are each pair of a path of {0 1, 2} and a path of {3, 4 5}. The value is the product of the two values.
+    const paths = [
+      [0, 1, 3],
+      [0, 1, 4, 5],
+      [2, 3],
+      [2, 4, 5],
+    ];
+    const chances = [0.5, 0.75, 0.25, 0.5, 0.75, 0.25];
+    const result = exactSet(pathSetReliability(paths, chances, NUMBER_RING));
+    const left = 1 - (1 - 0.5 * 0.75) * (1 - 0.25);
+    const right = 1 - (1 - 0.5) * (1 - 0.75 * 0.25);
+    expect(result.value).toBe(left * right);
+    expect(result.value).toBe(bruteForcePaths(paths, chances));
   });
 
   it("gives 0 with no paths and 1 with an empty path", () => {
@@ -296,15 +354,24 @@ describe("pathSetReliability", () => {
     expect(pathSetReliability([[3, 1], [1, 0, 1], [3, 2]], chances, NUMBER_RING)).toEqual(first);
   });
 
-  it("gives the budget result when the expansion passes maxSteps, with each comparison as a step", () => {
-    // The root has 1 state and 2 comparisons, so 3 steps are enough for the root and 2 are not.
+  it("gives the budget result when the factoring passes maxSteps", () => {
+    // 3 subproblems: the root, its two series groups, and their parallel group. Thus 3 steps are enough and 2 are not.
     const paths = [
       [0, 1],
       [2, 3],
     ];
     expect(pathSetReliability(paths, [0.5, 0.5, 0.5, 0.5], NUMBER_RING, { maxSteps: 2 })).toEqual({ kind: "budget", steps: 2 });
-    expect(pathSetReliability(paths, [0.5, 0.5, 0.5, 0.5], NUMBER_RING, { maxSteps: 3 }).kind).toBe("budget");
-    expect(exactSet(pathSetReliability(paths, [0.5, 0.5, 0.5, 0.5], NUMBER_RING)).value).toBe(0.4375);
+    expect(pathSetReliability(paths, [0.5, 0.5, 0.5, 0.5], NUMBER_RING, { maxSteps: 3 })).toMatchObject({ kind: "exact", value: 0.4375, steps: 3 });
+  });
+
+  it("counts each comparison of two paths as a step", () => {
+    // The path 0 1 2 holds the path 0 1, so the root drops it after 1 comparison. Then the root is 1 subproblem.
+    const paths = [
+      [0, 1, 2],
+      [0, 1],
+    ];
+    expect(pathSetReliability(paths, [0.5, 0.5, 0.5], NUMBER_RING)).toMatchObject({ kind: "exact", value: 0.25, steps: 2 });
+    expect(pathSetReliability(paths, [0.5, 0.5, 0.5], NUMBER_RING, { maxSteps: 1 })).toEqual({ kind: "budget", steps: 1 });
   });
 
   it("gives an interval in place of the budget result when interval is true", () => {

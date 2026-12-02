@@ -1,6 +1,6 @@
-# The rungs of pathSetReliability: the steps of the Shannon expansion for generated stacks of 80, 800 and 8000 path
+# The rungs of pathSetReliability: the steps of the factoring for generated stacks of 80, 800 and 8000 path
 # sets. The steps are a count, so the record is the same in each run. The record goes to the summary and to an artifact.
-# A person starts a run after a change to the expansion, to find the next rung that does not fit the default budget.
+# A person starts a run after a change to the factoring, to find the next rung that does not fit the default budget.
 name: Reliability rungs
 
 on:

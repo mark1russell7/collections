@@ -29,6 +29,9 @@ export { StorageListeners, reportListenerError, type ListenerErrorHandler } from
 // The order of a list as data: a rank between two neighbors, and the index of a drop
 export * from "./order/index.js";
 
+// Sets of integer ranges: normal form, union, intersection, difference, missing ranges and a chunk plan on a grid
+export * from "./ranges/index.js";
+
 // Export queue interfaces with disambiguation for PriorityQueue
 export type {
   ReadonlyQueue,

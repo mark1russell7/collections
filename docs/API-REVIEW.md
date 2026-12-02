@@ -8,7 +8,7 @@ A test (`src/api-review.test.ts`) compares this file with `test/api/public-api.t
 
 | Verdict | What it means | Names |
 |---|---|---|
-| keep | The name stays as it is. | 291 |
+| keep | The name stays as it is. | 303 |
 | change | The name stays, but its API changes. Mark decides each change (D1 to D6). | 23 |
 | remove | The name leaves the public API. No other file, test or doc of the repository uses it. The code stays only where a kept name uses it. Version 0.10.0 removes them (D3, C28, C29). | 72 |
 | move | The name goes to its home in the map. Collections keeps the name with a deprecation for one MINOR version. | 22 |
@@ -73,6 +73,7 @@ The counts are of the 360 names of `main`. The eight names of the removals have 
 | `keyBetween`, `keysBetween`, `keysForDrop`, `compareKeys`, `isValidKey`, `KeyCheckOptions`, `KeyedItem` | keep | These functions give the keys of an ordered list, and the tests examine them. |
 | `KEY_DIGITS` | remove | No file reads it. The alphabet of the keys is a detail of the code. |
 | `Point`, `dropIndex` | move | A point on the screen and the hit test of a drop are geometry. Their home is `@mark1russell7/layout-contract`. |
+| `IntegerRange`, `RangeSet`, `isIntegerRange`, `normalizeRanges`, `unionRanges`, `intersectRanges`, `subtractRanges`, `addRange`, `removeRange`, `rangeLength`, `missingRanges`, `planChunks` | keep | The next release adds them. An uptime measure cuts deploy spans out of a window with them. An upload gets its missing chunks. |
 
 ### The behaviors
 

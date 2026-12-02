@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.4
+
+### Patch Changes
+
+- 6285842: The root entry has the new range set functions. A range set is a list of half-open integer ranges in a normal form. Its ranges are sorted and not empty, with a gap between each two. The set operations are `normalizeRanges`, `unionRanges`, `intersectRanges` and `subtractRanges`. The other functions are `addRange`, `removeRange`, `rangeLength`, `missingRanges` and `isIntegerRange`. `planChunks` gives the chunks that fill the gaps of a span, each in one cell of a grid. Thus a chunk after a cut has the same bounds as before the cut.
+- f26f5ae: The entry `./graph` has the new function `stopOrder`: the order of the stops of a trip, with a window of time and a dwell at each stop. It is the travelling salesman problem with time windows. Up to 9 stops, the search is exact. Above 9 stops, a local search gives the order with a lower bound and the gap to it. A stop that no order fits goes to `dropped`. The function does not throw for it. Each visit gives its arrival, its begin, its departure and its slack.
+
 ## 0.12.3
 
 ### Patch Changes

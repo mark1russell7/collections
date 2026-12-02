@@ -406,3 +406,42 @@ assert.equal(maxWeightAntichain(Object.keys(needs), after).weight, 2);
 
 assert.throws(() => maxWeightAntichain(["a", "b"], (node) => (node === "a" ? ["b"] : ["a"])), RangeError);
 ```
+
+## The order of the stops of a trip
+
+`stopOrder(input, options)` gives the order of the stops of a trip, with a window of time at each stop. This is the travelling salesman problem with time windows.
+
+- The input has a square matrix of travel costs. A cost of `null` tells that there is no way. The matrix can be asymmetric.
+- Each stop can have a dwell and a window `{ open, close }`. An early arrival waits for `open`. The visit ends by `close`.
+- The trip ends at its last stop, at a fixed node, or at its start (`end: "start"`).
+- The result visits the most stops. For the same count, it makes the objective smallest: the time at the end (`"finish"`, the default) or the sum of the travel (`"drive"`).
+- A stop that no order fits goes to `dropped`. The function does not throw for a window.
+- Up to `exactUpTo` stops (default 9, at most `STOP_ORDER_EXACT_LIMIT`, 16), the search is exact. It keeps the labels of time and cost of each subset of the stops.
+- Above that count, a local search gives the order with `lowerBound` and `gap`. Each node enters one time, so the cheapest entry of each node gives the bound.
+- Each visit gives `arrive`, `begin`, `leave` and `slack`: the largest delay of `begin` that keeps each later window.
+
+A use is a plan of errands. The cost is the drive in minutes between the stores.
+
+```ts
+import assert from "node:assert/strict";
+import { stopOrder } from "@mark1russell7/collections/graph";
+
+// Four places on one road: the drive is the distance in minutes.
+const road = [0, 10, 20, 30];
+const cost = road.map((a) => road.map((b) => Math.abs(a - b)));
+
+// The store 3 closes at minute 35, and the store 1 opens at minute 60. Each visit takes 5 minutes.
+const plan = stopOrder({
+  cost,
+  dwell: [0, 5, 5, 5],
+  windows: [null, { open: 60, close: 120 }, null, { open: 0, close: 35 }],
+});
+assert.equal(plan.kind, "exact");
+assert.deepEqual(plan.visits.map((visit) => visit.node), [0, 3, 2, 1]);
+assert.equal(plan.finish, 65);
+assert.deepEqual(plan.dropped, []);
+
+// A store that closes before the trip can get to it goes to dropped.
+const late = stopOrder({ cost, windows: [null, null, null, { open: 0, close: 25 }] });
+assert.deepEqual(late.dropped, [3]);
+```

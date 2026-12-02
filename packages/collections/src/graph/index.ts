@@ -29,6 +29,15 @@ export {
   type ShortestPathOptions,
   type WeightedPath,
 } from "./shortest-path.js";
+export {
+  STOP_ORDER_EXACT_LIMIT,
+  stopOrder,
+  type StopOrder,
+  type StopOrderInput,
+  type StopOrderOptions,
+  type StopVisit,
+  type StopWindow,
+} from "./stop-order.js";
 export { strongComponentsCompact, stronglyConnectedComponents, type StrongComponents } from "./strong-components.js";
 export {
   criticalPath,

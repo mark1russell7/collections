@@ -8,7 +8,7 @@ A test (`src/api-review.test.ts`) compares this file with `test/api/public-api.t
 
 | Verdict | What it means | Names |
 |---|---|---|
-| keep | The name stays as it is. | 284 |
+| keep | The name stays as it is. | 291 |
 | change | The name stays, but its API changes. Mark decides each change (D1 to D6). | 23 |
 | remove | The name leaves the public API. No other file, test or doc of the repository uses it. The code stays only where a kept name uses it. Version 0.10.0 removes them (D3, C28, C29). | 72 |
 | move | The name goes to its home in the map. Collections keeps the name with a deprecation for one MINOR version. | 22 |
@@ -134,6 +134,7 @@ The counts are of the 360 names of `main`. The eight names of the removals have 
 | `PathSetReliabilityOptions` | keep | Version 0.12.3 adds it. The option `interval` gives bounds when the expansion passes its step budget, so a risk query has a result for a large stack. |
 | `criticalPath`, `listSchedule`, `periodSchedule`, `CriticalPath`, `ListSchedule`, `ListScheduleOptions`, `PeriodSchedule`, `PeriodScheduleOptions`, `PeriodTask`, `ScheduledTask`, `ScheduleProblem`, `ScheduleTask`, `TaskTimes` | keep | Version 0.11.3 adds them. A roadmap model draws the end dates of its items with `periodSchedule`. |
 | `shortestPath`, `alternativePaths`, `PathEdge`, `WeightedPath`, `ShortestPath`, `ShortestPathOptions`, `AlternativePath`, `AlternativePaths`, `AlternativePathsOptions` | keep | Version 0.11.4 adds them. A road graph gives its routes on the computer of its user, with no outside router. |
+| `stopOrder`, `StopOrder`, `StopOrderInput`, `StopOrderOptions`, `StopVisit`, `StopWindow`, `STOP_ORDER_EXACT_LIMIT` | keep | Version 0.12.4 adds them. A trip planner gets the order of its stops in their open hours, with a certificate, on the computer of its user. |
 | `maxWeightAntichain`, `Antichain` | keep | Version 0.11.5 adds them. The rule `runner-peak` of `@mark1russell7/conventions` can then give the peak count of runners of a workflow, in place of a sum. |
 
 ## The entry `./layers`

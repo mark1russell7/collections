@@ -16,7 +16,7 @@
         "behaviors": ["src/behaviors/**/*.ts"],
         "core": ["src/core/**/*.ts", "src/interfaces/**/*.ts", "src/storage/**/*.ts"],
         "fx": ["src/fx/**/*.ts", "src/utils/**/*.ts"],
-        "extras": ["src/async/**/*.ts", "src/dag/**/*.ts", "src/graph/**/*.ts", "src/order/**/*.ts", "src/summary-tree/**/*.ts", "src/testing/**/*.ts", "src/contracts/**/*.ts"]
+        "extras": ["src/async/**/*.ts", "src/dag/**/*.ts", "src/graph/**/*.ts", "src/order/**/*.ts", "src/ranges/**/*.ts", "src/summary-tree/**/*.ts", "src/testing/**/*.ts", "src/contracts/**/*.ts"]
       }
     }
   }

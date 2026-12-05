@@ -1,3 +1,4 @@
+import { logs, SeverityNumber, type LogRecord } from "@opentelemetry/api";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEmitter, Emitter, type Unsubscribe } from "./events.js";
@@ -111,18 +112,32 @@ describe("Emitter", () => {
     expect(got).toEqual(["first", "added"]);
   });
 
-  it("logs the error of a listener and calls the next listeners", () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const emitter = new Emitter<Events>();
-    const got: number[] = [];
-    emitter.on("a", () => {
-      throw new Error("boom");
+  it("emits a log record for the error of a listener and calls the next listeners", () => {
+    const records: LogRecord[] = [];
+    const names: string[] = [];
+    logs.setGlobalLoggerProvider({
+      getLogger: (name) => {
+        names.push(name);
+        return { emit: (record) => void records.push(record), enabled: () => true };
+      },
     });
-    emitter.on("a", (n) => got.push(n));
-    emitter.emit("a", 7);
-    expect(got).toEqual([7]);
-    expect(log).toHaveBeenCalledOnce();
-    expect(log.mock.calls[0]?.[0]).toBe("Error in event listener for 'a':");
+    try {
+      const emitter = new Emitter<Events>();
+      const got: number[] = [];
+      emitter.on("a", () => {
+        throw new Error("boom");
+      });
+      emitter.on("a", (n) => got.push(n));
+      emitter.emit("a", 7);
+      expect(got).toEqual([7]);
+      expect(records).toHaveLength(1);
+      expect(records[0]?.severityNumber).toBe(SeverityNumber.ERROR);
+      expect(records[0]?.body).toBe("Error in event listener for 'a'");
+      expect(records[0]?.attributes?.["exception.message"]).toBe("boom");
+      expect(names).toContain("@mark1russell7/collections");
+    } finally {
+      logs.disable();
+    }
   });
 
   it("adds a listener one time, so a second on of the same function changes nothing", () => {

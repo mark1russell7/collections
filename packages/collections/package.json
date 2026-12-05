@@ -91,6 +91,7 @@
     "@mark1russell7/rigor-bench": "^0.3.12",
     "@mark1russell7/rigor-generators": "^0.2.0",
     "@mark1russell7/rigor-testkit": "^0.2.1",
+    "@opentelemetry/api": "^1.10.0",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.5",
@@ -104,6 +105,7 @@
   "dependencies": {
     "@mark1russell7/algebra": "^0.9.12",
     "@mark1russell7/optional": "^1.2.0",
+    "@mark1russell7/otel-ts": "^0.16.1",
     "@mark1russell7/rigor-statistics": "^0.2.0"
   }
 }

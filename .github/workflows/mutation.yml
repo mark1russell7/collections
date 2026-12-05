@@ -1,10 +1,11 @@
 # The mutation tests of collections (reusable-mutation.yml, CI.md). The lane file mutation.json divides the package
 # into 6 parts, and each part has its own runner. The lane has no gate yet: the first full runs give the baseline.
 # A pull request that changes the lane or the test config starts a dry run: the tests of each part under Stryker, with
-# no mutant. A person starts a full run on a branch with: gh workflow run mutation.yml --ref <branch>
+# no mutant. Each other pull request starts the plan only: it fails a new source file in no part. A person starts a
+# full run on a branch with: gh workflow run mutation.yml --ref <branch>
 #
 # The workflow starts on each pull request, so the summary check "Mutation OK" is always there for the ruleset. The job
-# "changes" decides if the dry run starts (CI.md, "A gate with paths").
+# "changes" decides between the dry run and the plan only (CI.md, "A gate with paths").
 name: Mutation
 
 on:
@@ -42,7 +43,7 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@6377ef32cac725389d29637ed872a61dbff38152 # main
+        uses: mark1russell7/template/.github/actions/changes@8f4aff9559162082835e6fc84728583d033f68d4 # main
         with:
           paths: |
             mutation.json
@@ -53,10 +54,10 @@ jobs:
 
   mutation:
     needs: changes
-    if: needs.changes.outputs.match == 'true'
-    uses: mark1russell7/template/.github/workflows/reusable-mutation.yml@6377ef32cac725389d29637ed872a61dbff38152 # main
+    uses: mark1russell7/template/.github/workflows/reusable-mutation.yml@8f4aff9559162082835e6fc84728583d033f68d4 # main
     with:
-      dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run == true }}
+      dry-run: ${{ (github.event_name == 'pull_request' && needs.changes.outputs.match == 'true') || inputs.dry-run == true }}
+      plan-only: ${{ github.event_name == 'pull_request' && needs.changes.outputs.match != 'true' }}
 
   mutation-ok:
     name: Mutation OK
@@ -65,6 +66,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@6377ef32cac725389d29637ed872a61dbff38152 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@8f4aff9559162082835e6fc84728583d033f68d4 # main
         with:
           needs: ${{ toJSON(needs) }}

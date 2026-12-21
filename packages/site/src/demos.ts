@@ -1,7 +1,7 @@
 /** The page code of the three demos. `model.ts` has their state. */
 import { createProcessor, executeDAG } from "@mark1russell7/collections/dag";
 import { byId } from "@mark1russell7/site-pages/chrome";
-import { CacheModel, nextValue, planOf, startNeeds, TreeModel, type Plan } from "./model.ts";
+import { CacheModel, cycleText, cyclesOf, nextValue, planOf, startNeeds, TreeModel, type Plan } from "./model.ts";
 
 const KEYS = ["A", "B", "C", "D", "E", "F"];
 const MIN_CAPACITY = 2;
@@ -144,31 +144,43 @@ export function mountGraph(): void {
   let running = false;
   let plan: Plan = planOf(needs);
 
+  /** This function makes the row of one step, or of the tasks of a cycle, with a button for each task. */
+  const row = (name: string, ids: readonly string[], state?: string): HTMLLIElement => {
+    const item = document.createElement("li");
+    const label = document.createElement("span");
+    label.className = "level-name";
+    label.textContent = name;
+    const tasks = ids.map((id) => {
+      const task = button(id, () => {
+        if (running) return;
+        selected = id;
+        draw();
+      });
+      task.dataset["task"] = id;
+      task.dataset["state"] = state ?? states.get(id) ?? "wait";
+      task.setAttribute("aria-pressed", String(id === selected));
+      return task;
+    });
+    item.replaceChildren(label, ...tasks);
+    return item;
+  };
+
   const drawLevels = (): void => {
-    if ("error" in plan) {
-      levels.replaceChildren();
+    const step = (level: readonly { readonly id: string }[], index: number): HTMLLIElement =>
+      row(`Step ${String(index + 1)}`, level.map((node) => node.id));
+    if (!("error" in plan)) {
+      levels.replaceChildren(...plan.dag.levels.map(step));
       return;
     }
+    // A cycle stops the whole plan. The steps of the other tasks, the cycle and the tasks that wait stay on the page,
+    // so the user can select a task of the cycle and remove a need.
+    const { loops, waiting } = cyclesOf(needs);
+    const stuck = new Set([...loops.flat(), ...waiting]);
+    const free = planOf(new Map([...needs].filter(([task]) => !stuck.has(task))));
     levels.replaceChildren(
-      ...plan.dag.levels.map((level, index) => {
-        const row = document.createElement("li");
-        const label = document.createElement("span");
-        label.className = "level-name";
-        label.textContent = `Step ${String(index + 1)}`;
-        const tasks = level.map((node) => {
-          const item = button(node.id, () => {
-            if (running) return;
-            selected = node.id;
-            draw();
-          });
-          item.dataset["task"] = node.id;
-          item.dataset["state"] = states.get(node.id) ?? "wait";
-          item.setAttribute("aria-pressed", String(node.id === selected));
-          return item;
-        });
-        row.replaceChildren(label, ...tasks);
-        return row;
-      }),
+      ...("dag" in free ? free.dag.levels.map(step) : []),
+      ...loops.map((loop) => row("Cycle", loop, "cycle")),
+      ...(waiting.length > 0 ? [row("Waits", waiting, "blocked")] : []),
     );
   };
 
@@ -195,7 +207,7 @@ export function mountGraph(): void {
         }),
     );
     const error = byId("graph-error");
-    error.textContent = "error" in plan ? plan.error : "";
+    error.textContent = "error" in plan ? cycleText(cyclesOf(needs)) || plan.error : "";
     error.hidden = !("error" in plan);
     byId("graph-limit").textContent = String(limit);
     run.disabled = running || "error" in plan;

@@ -289,6 +289,17 @@ button[aria-pressed="true"] {
   color: var(--on-accent);
 }
 
+.levels button[data-state="cycle"] {
+  border: 2px dashed var(--warn);
+  color: var(--warn-ink);
+  font-weight: 650;
+}
+
+.levels button[data-state="blocked"] {
+  border-style: dashed;
+  color: var(--quiet);
+}
+
 .needs-title {
   color: var(--quiet);
 }

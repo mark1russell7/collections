@@ -114,6 +114,7 @@ const MUTATING_METHODS = new Set([
   "moveToHead",
   "removeNode",
   "evictLRU",
+  "forget",
 ]);
 
 /** Methods that return a view of the collection: the view is readonly too. */

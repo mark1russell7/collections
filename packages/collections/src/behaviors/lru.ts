@@ -295,6 +295,42 @@ export function lruMap<K, V>(
 }
 
 /**
+ * The bound of an `LRUCache` in a unit of the caller, for example bytes.
+ */
+export interface LRUSizeBound<K, V> {
+  /**
+   * The maximum sum of the sizes of the entries, a positive whole number in the unit of `of`.
+   */
+  max: number;
+
+  /**
+   * This function gives the size of an entry, a whole number of 0 or more. The cache calls it one time for
+   * each `set` and keeps the result, so a later change of the value does not change the sum.
+   */
+  of: (value: V, key: K) => number;
+}
+
+/**
+ * Options for an `LRUCache`. It needs `capacity`, `size`, or the two together.
+ */
+export interface LRUCacheOptions<K, V> {
+  /**
+   * The maximum number of entries, a positive whole number. With no `capacity`, only `size` bounds the cache.
+   */
+  capacity?: number | undefined;
+
+  /**
+   * The bound on the sum of the sizes of the entries.
+   */
+  size?: LRUSizeBound<K, V> | undefined;
+
+  /**
+   * The function that the cache starts for each entry that it evicts.
+   */
+  onEvict?: ((key: K, value: V) => void) | undefined;
+}
+
+/**
  * This class makes an LRU cache with a simpler API.
  * This is a standalone LRU cache implementation.
  *
@@ -302,30 +338,45 @@ export function lruMap<K, V>(
  * const cache = lruCache<string, Data>(100)
  * cache.set('key', value)
  * cache.get('key') // Moves to front
+ *
+ * @example
+ * // At most 32 MB of bodies, with no limit on their number
+ * const bodies = lruCache<string, Uint8Array>({ size: { max: 32 * 1024 * 1024, of: (body) => body.length } })
  */
 export class LRUCache<K, V> {
   private readonly capacity: number;
+  private readonly bound: LRUSizeBound<K, V> | undefined;
   private readonly onEvict: ((key: K, value: V) => void) | undefined;
-  private map: Map<K, { value: V; node: LRUNode<K, V> }> = new Map();
+  private map: Map<K, { value: V; size: number; node: LRUNode<K, V> }> = new Map();
   private head: LRUNode<K, V> | null = null;
   private tail: LRUNode<K, V> | null = null;
+  private total: number = 0;
 
   /**
-   * @param capacity - The maximum number of entries, a positive whole number.
-   * @param onEvict - The function that this cache starts for each entry that it evicts.
-   * @throws RangeError when `capacity` is not a positive whole number.
+   * @param capacity - The maximum number of entries, a positive whole number, or the options of the cache.
+   * @param onEvict - The function that this cache starts for each entry that it evicts. With options, use their `onEvict`.
+   * @throws RangeError when `capacity` or `size.max` is not a positive whole number, or when the options have no bound.
    */
-  constructor(capacity: number, onEvict?: ((key: K, value: V) => void) | undefined) {
-    this.capacity = checkCapacity(capacity, "LRUCache");
-    this.onEvict = onEvict;
+  constructor(capacity: number | LRUCacheOptions<K, V>, onEvict?: ((key: K, value: V) => void) | undefined) {
+    const options: LRUCacheOptions<K, V> = typeof capacity === "object" ? capacity : { capacity };
+    this.bound = options.size && { max: checkCapacity(options.size.max, "LRUCache size"), of: options.size.of };
+    // With no size bound, the capacity is necessary: a cache with no bound grows without a limit.
+    this.capacity = options.capacity === undefined && this.bound ? Number.POSITIVE_INFINITY : checkCapacity(options.capacity as number, "LRUCache");
+    this.onEvict = options.onEvict ?? onEvict;
   }
 
   get size(): number {
     return this.map.size;
   }
 
+  /** The sum of the sizes of the entries, in the unit of `size.of`. With no size bound, it is 0. */
+  get totalSize(): number {
+    return this.total;
+  }
+
+  /** True when the number of entries is at the capacity, or the sum of the sizes is at its maximum. */
   get isFull(): boolean {
-    return this.map.size >= this.capacity;
+    return this.map.size >= this.capacity || (this.bound !== undefined && this.total >= this.bound.max);
   }
 
   get(key: K): V | undefined {
@@ -336,17 +387,36 @@ export class LRUCache<K, V> {
     return entry.value;
   }
 
+  /**
+   * This method puts a value at a key, and the entry becomes the most recent one. It evicts the least recently
+   * used entries until the new entry is in the bounds. An entry larger than `size.max` is not kept: the cache
+   * then has no entry for the key, and each other entry stays. A replaced value is not an eviction.
+   *
+   * @throws RangeError when `size.of` does not give a whole number of 0 or more. The cache does not change then.
+   */
   set(key: K, value: V): void {
+    const size = this.sizeOf(value, key);
     const entry = this.map.get(key);
+
+    if (this.bound && size > this.bound.max) {
+      this.delete(key);
+      return;
+    }
 
     if (entry) {
       // Update existing
+      this.total += size - entry.size;
       entry.value = value;
+      entry.size = size;
       entry.node.value = value;
       this.moveToHead(entry.node);
+      // The entry is at the head and in the bound by itself, so the loop stops before it
+      while (this.bound && this.total > this.bound.max && this.tail !== entry.node) {
+        this.evictLRU();
+      }
     } else {
       // Add new
-      if (this.map.size >= this.capacity) {
+      while (this.tail && (this.map.size >= this.capacity || (this.bound && this.total + size > this.bound.max))) {
         this.evictLRU();
       }
 
@@ -366,7 +436,8 @@ export class LRUCache<K, V> {
         this.tail = node;
       }
 
-      this.map.set(key, { value, node });
+      this.map.set(key, { value, size, node });
+      this.total += size;
     }
   }
 
@@ -379,7 +450,7 @@ export class LRUCache<K, V> {
     if (!entry) return false;
 
     this.removeNode(entry.node);
-    this.map.delete(key);
+    this.forget(key);
     return true;
   }
 
@@ -403,7 +474,7 @@ export class LRUCache<K, V> {
       // The function `matches` can delete this node itself, so check again.
       if (this.map.get(node.key)?.node !== node) continue;
       this.removeNode(node);
-      this.map.delete(node.key);
+      this.forget(node.key);
       deleted++;
     }
     return deleted;
@@ -413,6 +484,23 @@ export class LRUCache<K, V> {
     this.map.clear();
     this.head = null;
     this.tail = null;
+    this.total = 0;
+  }
+
+  /** This method gives the checked size of an entry. With no size bound, it is 0. */
+  private sizeOf(value: V, key: K): number {
+    if (!this.bound) return 0;
+    const size = this.bound.of(value, key);
+    if (!Number.isSafeInteger(size) || size < 0) {
+      throw new RangeError(`LRUCache size: the size of an entry must be a whole number of 0 or more, not ${String(size)}`);
+    }
+    return size;
+  }
+
+  /** This method removes a key from the map and its size from the sum. */
+  private forget(key: K): void {
+    this.total -= this.map.get(key)?.size ?? 0;
+    this.map.delete(key);
   }
 
   private moveToHead(node: LRUNode<K, V>): void {
@@ -456,7 +544,7 @@ export class LRUCache<K, V> {
 
     const evicted = this.tail;
     this.removeNode(evicted);
-    this.map.delete(evicted.key);
+    this.forget(evicted.key);
 
     if (this.onEvict) {
       this.onEvict(evicted.key, evicted.value);
@@ -489,10 +577,12 @@ export class LRUCache<K, V> {
 /**
  * This function makes an LRU cache.
  *
- * @throws RangeError when `capacity` is not a positive whole number.
+ * @param capacity - The maximum number of entries, or the options: a capacity, a bound on the sum of the sizes, or the two.
+ * @param onEvict - The function that the cache starts for each entry that it evicts.
+ * @throws RangeError when `capacity` or `size.max` is not a positive whole number, or when the options have no bound.
  */
 export function lruCache<K, V>(
-  capacity: number,
+  capacity: number | LRUCacheOptions<K, V>,
   onEvict?: (key: K, value: V) => void
 ): LRUCache<K, V> {
   return new LRUCache(capacity, onEvict);

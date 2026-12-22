@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.8
+
+### Patch Changes
+
+- 1de25d1: The entry `./graph` has four new functions. `componentHeights` gives the height of each strongly connected component, and `cyclicComponents` tells which components have a cycle. `reachableCompact` marks the nodes that a set of nodes reaches. `postorder` gives the nodes that a node reaches, deepest first. This is a PATCH before 1.0.0: only new exports.
+
+## 0.12.7
+
+### Patch Changes
+
+- bd15d95: `emptyList`, `emptyQueue` and `emptyMap` have their doc comments in the published types. The comments were on private constants, so an editor showed no text for the three functions. The README links to the new reference of each export.
+  
+  PATCH: a change of the docs. The API does not change.
+
 ## 0.12.6
 
 ### Patch Changes

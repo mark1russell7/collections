@@ -292,7 +292,7 @@ cache.dispose();
 
 ## Caches with no base: lruCache and ttlCache
 
-`lruCache(capacity, onEvict)` gives an `LRUCache`, and `ttlCache(ttl, options)` gives a `TTLCache`. They are classes with their own storage, and they do not use `compose`. A `get` of a missing key gives `undefined`.
+`lruCache(capacity, onEvict)` or `lruCache(options)` gives an `LRUCache`, and `ttlCache(ttl, options)` gives a `TTLCache`. They are classes with their own storage, and they do not use `compose`. A `get` of a missing key gives `undefined`.
 
 ```ts
 import assert from "node:assert/strict";
@@ -328,6 +328,36 @@ assert.equal(tokens.touch("ada", 1000), true);
 assert.ok((tokens.getTTL("ada") ?? 0) > 200);
 tokens.dispose();
 ```
+
+### A bound on the size of the entries
+
+A count of entries does not bound the memory when one value is 100 bytes and another is 1 MB. Give `size` a function that measures an entry, and a maximum in the same unit. The cache then evicts the least recently used entries until the new entry is in the bound. An entry larger than the maximum is not kept, and the other entries stay. `totalSize` gives the sum.
+
+```ts
+import assert from "node:assert/strict";
+import { lruCache } from "@mark1russell7/collections";
+
+const gone: string[] = [];
+const bodies = lruCache<string, Uint8Array>({
+  size: { max: 100, of: (body) => body.length },
+  onEvict: (key) => gone.push(key),
+});
+bodies.set("a", new Uint8Array(40));
+bodies.set("b", new Uint8Array(40));
+assert.equal(bodies.totalSize, 80);
+
+// 50 more bytes are over the bound, so the least recently used body goes
+bodies.set("c", new Uint8Array(50));
+assert.deepEqual(gone, ["a"]);
+assert.equal(bodies.totalSize, 90);
+
+// This body is larger than the bound, so the cache does not keep it
+bodies.set("d", new Uint8Array(101));
+assert.equal(bodies.has("d"), false);
+assert.equal(bodies.size, 2);
+```
+
+With `capacity` and `size` together, the cache stays in the two bounds. The size of an entry is a whole number of 0 or more. The cache measures an entry one time for each `set`.
 
 ## Known differences
 

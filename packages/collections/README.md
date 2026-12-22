@@ -117,7 +117,7 @@ Each guide has examples, and a test runs each example:
 - [Rank keys](https://github.com/mark1russell7/collections/blob/main/docs/guides/rank-keys.md): the keys of a list that a user can reorder, and the writes of a move
 - [Range sets](https://github.com/mark1russell7/collections/blob/main/docs/guides/range-sets.md): the set operations of integer ranges, the missing ranges of a span and `planChunks`
 - [Summary trees](https://github.com/mark1russell7/collections/blob/main/docs/guides/summary-tree.md): the spec, a search by a summary, positions in a text, the edits and `merge`
-- [Contract checks](https://github.com/mark1russell7/collections/blob/main/docs/guides/testing.md): `holds`, `same`, `rejects`, `deepEqual` and a suite for each implementation
+- [Contract checks](https://github.com/mark1russell7/collections/blob/main/docs/guides/testing.md): `holds`, `same`, `rejects` and a suite for each implementation
 
 ## Reference
 
@@ -125,7 +125,7 @@ The [reference](https://github.com/mark1russell7/collections/blob/main/docs/refe
 
 ## Contract checks
 
-The entry `./testing` gives the small checks of a contract suite: `holds`, `same`, `rejects`, `deepEqual`, `show` and `ContractViolation`. These checks import no test framework.
+The entry `./testing` gives the small checks of a contract suite: `holds`, `same`, `rejects`, `show` and `ContractViolation`. These checks import no test framework.
 
 ## Entries
 

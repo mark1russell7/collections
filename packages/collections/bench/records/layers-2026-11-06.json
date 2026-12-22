@@ -1,0 +1,163 @@
+{
+  "schema": "bench/1",
+  "suite": "layers",
+  "old": "the compose of version 0.3.0",
+  "new": "compose",
+  "release": "0.4.0",
+  "commit": "9c3111c7d8eea0917ec63d3de93dfdda43ae18df",
+  "date": "2026-11-06",
+  "run": "42146878288",
+  "aa": {
+    "noise": 0.0013,
+    "high": 1.001,
+    "median": 1,
+    "cases": 7
+  },
+  "verdict": {
+    "outcome": "cannot decide",
+    "reason": "The interval of the candidate median over the A/A median is [0.9988, 1.0549]. The interval holds 1 and crosses the margin of 0.05."
+  },
+  "cases": [
+    {
+      "case": "build-3",
+      "oldMicroseconds": 85.3,
+      "newMicroseconds": 98.6,
+      "ratio": 1.138,
+      "low": 1.119,
+      "high": 1.16,
+      "bound": 1.162,
+      "worstJobRatio": 1.178,
+      "bestJobRatio": 1.087,
+      "rounds": 55
+    },
+    {
+      "case": "build-10",
+      "oldMicroseconds": 263.3,
+      "newMicroseconds": 268.7,
+      "ratio": 1.049,
+      "low": 1.031,
+      "high": 1.068,
+      "bound": 1.069,
+      "worstJobRatio": 1.101,
+      "bestJobRatio": 1.019,
+      "rounds": 55
+    },
+    {
+      "case": "build-30",
+      "oldMicroseconds": 644.4,
+      "newMicroseconds": 671.8,
+      "ratio": 1.055,
+      "low": 1.043,
+      "high": 1.067,
+      "bound": 1.069,
+      "worstJobRatio": 1.099,
+      "bestJobRatio": 1.043,
+      "rounds": 55
+    },
+    {
+      "case": "call-3",
+      "oldMicroseconds": 208.7,
+      "newMicroseconds": 208.7,
+      "ratio": 0.999,
+      "low": 0.997,
+      "high": 1.002,
+      "bound": 1.003,
+      "worstJobRatio": 1.002,
+      "bestJobRatio": 0.993,
+      "rounds": 55
+    },
+    {
+      "case": "call-10",
+      "oldMicroseconds": 863.4,
+      "newMicroseconds": 864.5,
+      "ratio": 1,
+      "low": 0.998,
+      "high": 1.001,
+      "bound": 1.002,
+      "worstJobRatio": 1.001,
+      "bestJobRatio": 0.995,
+      "rounds": 55
+    },
+    {
+      "case": "call-30",
+      "oldMicroseconds": 3172.9,
+      "newMicroseconds": 3195.3,
+      "ratio": 0.998,
+      "low": 0.992,
+      "high": 1.001,
+      "bound": 1.003,
+      "worstJobRatio": 1.004,
+      "bestJobRatio": 0.989,
+      "rounds": 55
+    },
+    {
+      "case": "list-3",
+      "oldMicroseconds": 194.6,
+      "newMicroseconds": 198.2,
+      "ratio": 1.009,
+      "low": 0.995,
+      "high": 1.016,
+      "bound": 1.018,
+      "worstJobRatio": 1.019,
+      "bestJobRatio": 0.992,
+      "rounds": 55
+    }
+  ],
+  "env": [
+    {
+      "job": "1",
+      "env": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cores": 4,
+        "os": "linux",
+        "arch": "x64",
+        "node": "v26.13.0",
+        "runner": "GitHub Actions 1000197165"
+      }
+    },
+    {
+      "job": "2",
+      "env": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cores": 4,
+        "os": "linux",
+        "arch": "x64",
+        "node": "v26.13.0",
+        "runner": "GitHub Actions 1000197207"
+      }
+    },
+    {
+      "job": "3",
+      "env": {
+        "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+        "cores": 4,
+        "os": "linux",
+        "arch": "x64",
+        "node": "v26.13.0",
+        "runner": "GitHub Actions 1000197210"
+      }
+    },
+    {
+      "job": "4",
+      "env": {
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "cores": 4,
+        "os": "linux",
+        "arch": "x64",
+        "node": "v26.13.0",
+        "runner": "GitHub Actions 1000197477"
+      }
+    },
+    {
+      "job": "5",
+      "env": {
+        "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+        "cores": 4,
+        "os": "linux",
+        "arch": "x64",
+        "node": "v26.13.0",
+        "runner": "GitHub Actions 1000197479"
+      }
+    }
+  ]
+}

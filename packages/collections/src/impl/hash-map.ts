@@ -52,7 +52,7 @@ export interface HashMapOptions<K, V> {
 
   /**
    * Equality function for keys.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   eq?: Eq<K>;
 
@@ -76,7 +76,7 @@ export interface HashMapOptions<K, V> {
 
   /**
    * Equality function for values (used in containsValue).
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   valueEq?: Eq<V>;
 }
@@ -230,9 +230,9 @@ export class HashMap<K, V> implements MapLike<K, V> {
   }
 
   setIfAbsent(key: K, value: V): V {
-    const existing = this.getOrUndefined(key);
-    if (existing !== undefined) {
-      return existing;
+    const existing = this.findNode(key);
+    if (existing !== null) {
+      return existing.value;
     }
     this.set(key, value);
     return value;
@@ -336,9 +336,9 @@ export class HashMap<K, V> implements MapLike<K, V> {
   // ========================================================================
 
   computeIfAbsent(key: K, mappingFunction: (key: K) => V): V {
-    const existing = this.getOrUndefined(key);
-    if (existing !== undefined) {
-      return existing;
+    const existing = this.findNode(key);
+    if (existing !== null) {
+      return existing.value;
     }
 
     const newValue = mappingFunction(key);
@@ -350,12 +350,12 @@ export class HashMap<K, V> implements MapLike<K, V> {
     key: K,
     remappingFunction: (key: K, value: V) => V | undefined
   ): V | undefined {
-    const existing = this.getOrUndefined(key);
-    if (existing === undefined) {
+    const existing = this.findNode(key);
+    if (existing === null) {
       return undefined;
     }
 
-    const newValue = remappingFunction(key, existing);
+    const newValue = remappingFunction(key, existing.value);
     if (newValue === undefined) {
       this.delete(key);
       return undefined;
@@ -369,11 +369,11 @@ export class HashMap<K, V> implements MapLike<K, V> {
     key: K,
     remappingFunction: (key: K, value: V | undefined) => V | undefined
   ): V | undefined {
-    const existing = this.getOrUndefined(key);
-    const newValue = remappingFunction(key, existing);
+    const existing = this.findNode(key);
+    const newValue = remappingFunction(key, existing?.value);
 
     if (newValue === undefined) {
-      if (existing !== undefined) {
+      if (existing !== null) {
         this.delete(key);
       }
       return undefined;
@@ -388,14 +388,14 @@ export class HashMap<K, V> implements MapLike<K, V> {
     value: V,
     remappingFunction: (oldValue: V, newValue: V) => V | undefined
   ): V | undefined {
-    const existing = this.getOrUndefined(key);
+    const existing = this.findNode(key);
 
-    if (existing === undefined) {
+    if (existing === null) {
       this.set(key, value);
       return value;
     }
 
-    const merged = remappingFunction(existing, value);
+    const merged = remappingFunction(existing.value, value);
     if (merged === undefined) {
       this.delete(key);
       return undefined;

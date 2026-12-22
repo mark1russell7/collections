@@ -10,8 +10,8 @@ A test (`src/api-review.test.ts`) compares this file with `test/api/public-api.t
 |---|---|---|
 | keep | The name stays as it is. | 310 |
 | change | The name stays, but its API changes. Mark decides each change (D1 to D6). | 23 |
-| remove | The name leaves the public API. No other file, test or doc of the repository uses it. The code stays only where a kept name uses it. Version 0.10.0 removes them (D3, C28, C29). | 72 |
-| move | The name goes to its home in the map. Collections keeps the name with a deprecation for one MINOR version. | 22 |
+| remove | The name leaves the public API. No other file, test or doc of the repository uses it. The code stays only where a kept name uses it. Version 0.10.0 removes them (D3, C28, C29), and version 0.13.0 removes `deepEqual`. | 73 |
+| move | The name goes to its home in the map. Collections keeps the name with a deprecation for one MINOR version. | 21 |
 | ask | The map had no home for the area. The maintainer named the homes on 2026-11-07 (S1 and S2). | 0 |
 
 The counts are of the 360 names of `main`. The eight names of the removals have their own table at the end.
@@ -149,7 +149,8 @@ The counts are of the 360 names of `main`. The eight names of the removals have 
 
 | Names | Verdict | Reason |
 |---|---|---|
-| `ContractViolation`, `deepEqual`, `holds`, `rejects`, `same`, `show` | move | These checks go to `@mark1russell7/rigor-testkit` (C25). `rejects` goes first (rigor#114). A later MINOR version removes `./testing`, after client moves. |
+| `ContractViolation`, `holds`, `rejects`, `same`, `show` | move | These checks go to `@mark1russell7/rigor-testkit` (C25). `rejects` goes first (rigor#114). A later MINOR version removes `./testing`, after client moves. |
+| `deepEqual` | remove | It was a second deep equality with a different meaning. Version 0.13.0 removes it, and `same` compares with `deepEq` of the root entry. |
 
 ## The names of the removals (C23)
 

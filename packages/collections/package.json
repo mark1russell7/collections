@@ -96,11 +96,15 @@
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.3",
+    "denque": "^2.1.0",
     "esbuild": "^0.28.2",
     "fast-check": "^4.10.2",
+    "functional-red-black-tree": "^1.0.1",
+    "lru-cache": "^11.5.4",
     "tsdown": "^0.23.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "yallist": "^3.1.1"
   },
   "dependencies": {
     "@mark1russell7/algebra": "^0.9.12",

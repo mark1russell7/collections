@@ -144,16 +144,30 @@ export function* concat<T>(...iterables: Iterable<T>[]): Generator<T> {
 
 /**
  * Zips multiple iterables together.
+ *
+ * The result ends with the shortest iterable, and it is empty when there is no iterable. At its end, and when its reader
+ * stops early, it closes each iterable that has more elements.
  */
 export function* zip<T extends any[]>(
   ...iterables: { [K in keyof T]: Iterable<T[K]> }
 ): Generator<T> {
-  const iterators = iterables.map((it) => it[Symbol.iterator]());
-
-  while (true) {
-    const results = iterators.map((it) => it.next());
-    if (results.some((r) => r.done)) break;
-    yield results.map((r) => r.value) as T;
+  const iterators: Iterator<unknown>[] = iterables.map((it) => it[Symbol.iterator]());
+  const open = new Set(iterators);
+  try {
+    while (open.size > 0) {
+      const values: unknown[] = [];
+      for (const iterator of iterators) {
+        const next = iterator.next();
+        if (next.done) {
+          open.delete(iterator);
+          return;
+        }
+        values.push(next.value);
+      }
+      yield values as T;
+    }
+  } finally {
+    for (const iterator of open) iterator.return?.();
   }
 }
 

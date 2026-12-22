@@ -12,9 +12,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fc from "fast-check";
 import { hashMap } from "../impl/hash-map.js";
+import { hashSet } from "../impl/hash-set.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeMap } from "../impl/tree-map.js";
-import { ttlMap } from "../behaviors/ttl.js";
+import { TTLCache, ttlCache, ttlCollection, ttlMap } from "../behaviors/ttl.js";
 import type { MapLike } from "../interfaces/map.js";
 import { runModel, step, type Step } from "./model.js";
 
@@ -152,5 +153,118 @@ describe("the iteration of ttlMap", () => {
     expect(seen).toBe(2);
     expect([...map.keys()]).toEqual([2]);
     map.dispose();
+  });
+});
+
+/** This function gives a cache and a set with a TTL, each with its expiries. */
+function ttlStructures(checkInterval: number) {
+  const expired: [string, string, number][] = [];
+  const cache = ttlCache<number, string>(TTL, { checkInterval, onExpire: (k, v) => void expired.push(["cache", `${k}${v}`, Date.now()]) });
+  const set = ttlCollection<number>({
+    ttl: TTL,
+    checkInterval,
+    onExpire: ({ element, createdAt, expiredAt }) => void expired.push(["set", `${element}`, expiredAt - createdAt]),
+  })(hashSet<number>());
+  return { cache, set, expired };
+}
+
+describe("TTLCache (C10)", () => {
+  it("follows a model of the entries with their times, with a time-to-live for one entry and touch", () => {
+    type Cache = ReturnType<typeof ttlCache<number, string>>;
+    type Model = Map<number, { value: string; end: number }>;
+    const live = (m: Model): Model => {
+      for (const [k, e] of [...m]) if (Date.now() >= e.end) m.delete(k);
+      return m;
+    };
+    const ttl = fc.option(fc.integer({ min: 1, max: 20 }), { nil: undefined });
+    const cacheSteps: fc.Arbitrary<Step<Cache, Model>> = fc.oneof(
+      fc.integer({ min: 0, max: TTL }).map((ms) => step<Cache, Model>(`advance(${ms})`, () => void vi.advanceTimersByTime(ms))),
+      fc.tuple(key, letter, ttl).map(([k, v, own]) =>
+        step<Cache, Model>(`set(${k}, ${v}, ${own})`, (s, m) => {
+          s.set(k, v, own);
+          m.set(k, { value: v, end: Date.now() + (own ?? TTL) });
+        }),
+      ),
+      fc.tuple(key, ttl).map(([k, own]) =>
+        step<Cache, Model>(`touch(${k}, ${own})`, (s, m) => {
+          const entry = live(m).get(k);
+          expect(s.touch(k, own)).toBe(entry !== undefined);
+          if (entry) entry.end = Date.now() + (own ?? TTL);
+        }),
+      ),
+      key.map((k) =>
+        step<Cache, Model>(`read(${k})`, (s, m) => {
+          const entry = live(m).get(k);
+          expect(s.getTTL(k)).toBe(entry && entry.end - Date.now());
+          expect(s.has(k)).toBe(entry !== undefined);
+          expect(s.get(k)).toBe(entry?.value);
+        }),
+      ),
+      key.map((k) => step<Cache, Model>(`delete(${k})`, (s, m) => (s.cleanup(), expect(s.delete(k)).toBe(live(m).delete(k))))),
+      fc.constant(step<Cache, Model>("clear()", (s, m) => (s.clear(), m.clear()))),
+    );
+    for (const checkInterval of [1, 1000]) {
+      runModel<Cache, Model>({
+        create: () => ({ sut: ttlCache<number, string>(TTL, { checkInterval }), model: new Map() }),
+        steps: cacheSteps,
+        check: (s, m) => {
+          const entries = [...live(m)].map(([k, e]): [number, string] => [k, e.value]);
+          expect([...s.entries()]).toEqual(entries);
+          expect([...s.keys()]).toEqual(entries.map(([k]) => k));
+          expect([...s.values()]).toEqual(entries.map(([, v]) => v));
+          expect(s.size).toBe(entries.length);
+        },
+        dispose: (s) => s.dispose(),
+        maxSteps: 50,
+        numRuns: 60,
+      });
+    }
+  });
+
+  it("calls onExpire one time for an entry, at a read and at the check", () => {
+    const { cache, expired } = ttlStructures(1000);
+    cache.set(1, "a");
+    cache.set(2, "b", 5);
+    vi.advanceTimersByTime(5);
+    expect([cache.get(2), cache.get(2)]).toEqual([undefined, undefined]);
+    vi.advanceTimersByTime(1000);
+    expect(expired.map(([, entry]) => entry)).toEqual(["2b", "1a"]);
+    cache.dispose();
+    expect(vi.getTimerCount()).toBe(1); // the timer of the set
+  });
+
+  it("has a check each second by default, and dispose stops it", () => {
+    const seen: number[] = [];
+    const cache = new TTLCache<number, string>(TTL, undefined, (k) => void seen.push(k));
+    cache.set(1, "a");
+    vi.advanceTimersByTime(999);
+    expect(seen).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(seen).toEqual([1]);
+    cache.dispose();
+    cache.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("ttlCollection (C10)", () => {
+  it("removes each element after its time, and not an element that left before", () => {
+    const { cache, set, expired } = ttlStructures(1);
+    cache.dispose();
+    expect([set.add(1), set.add(2), set.add(3)]).toEqual([true, true, true]);
+    vi.advanceTimersByTime(4);
+    expect(set.add(1)).toBe(false); // the element is present, so its time does not start again
+    expect([set.remove(2), set.remove(2)]).toEqual([true, false]);
+    vi.advanceTimersByTime(5);
+    expect(set.toArray().sort()).toEqual([1, 3]);
+    vi.advanceTimersByTime(1);
+    expect(set.size).toBe(0);
+    expect(expired).toEqual([["set", "1", TTL], ["set", "3", TTL]]);
+    set.add(4);
+    set.clear();
+    vi.advanceTimersByTime(TTL);
+    expect(expired).toHaveLength(2);
+    set.dispose();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

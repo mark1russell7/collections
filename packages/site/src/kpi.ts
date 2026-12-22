@@ -46,7 +46,7 @@ export function structuresWithDemo(sources: readonly string[], keys: readonly st
 /** This function reads the source of each demo file of the site. A test or a probe is not a demo. */
 export function demoSources(srcDir: string): readonly string[] {
   return readdirSync(srcDir)
-    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts") && file !== "check-probe.ts" && file !== "kpi.ts")
+    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts") && !file.endsWith("-probe.ts") && file !== "kpi.ts")
     .map((file) => readFileSync(join(srcDir, file), "utf8"));
 }
 

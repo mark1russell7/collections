@@ -4,8 +4,10 @@
  */
 
 export { maxWeightAntichain, type Antichain } from "./antichain.js";
+export { componentHeights, cyclicComponents, type ComponentHeightsOptions } from "./condensation.js";
 export { minimumHittingSet,type HittingSet, type HittingSetChoice, type HittingSetOptions } from "./hitting-set.js";
 export { hubBreadthFirstOrder, type WeightedEdge } from "./hub-order.js";
+export { postorder, reachableCompact } from "./reach.js";
 export {
   NUMBER_RING,
   pathSetReliability,

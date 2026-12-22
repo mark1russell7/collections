@@ -1,6 +1,6 @@
 # Graph orders
 
-The entry `@mark1russell7/collections/graph` has pure functions on graphs. It imports no other package. It has `hubBreadthFirstOrder`, a search of the strongly connected components, a search of the minimum hitting set and the two-terminal reliability. It also has three schedules of tasks with dependencies, the shortest path, different alternative paths and the antichain with the largest weight.
+The entry `@mark1russell7/collections/graph` has pure functions on graphs. It imports no other package. It has `hubBreadthFirstOrder`, a search of the strongly connected components, a search of the minimum hitting set and the two-terminal reliability. For a directed graph, it gives the heights and the cycles of the components, the nodes that a set reaches, and the postorder. It also has three schedules of tasks with dependencies, the shortest path, different alternative paths and the antichain with the largest weight.
 
 ## The order from the hubs
 
@@ -117,6 +117,56 @@ const { of, list } = strongComponentsCompact(3, [0, 1, 3, 3], [1, 0, 2]);
 assert.deepEqual(list, [[2], [0, 1]]);
 assert.deepEqual([...of], [1, 1, 0]);
 assert.throws(() => strongComponentsCompact(2, [0, 1, 1], [2]), RangeError);
+```
+
+## The heights and the cycles of the components
+
+`componentHeights(components, start, targets, options)` gives the height of each component. Use it for the order of a schedule, for example the cells of a sheet. A component that reaches no other component has the height 0. Each other component is one higher than the highest component that it reaches.
+
+`cyclicComponents(components, start, targets)` tells which components have a cycle. Such a component has two or more nodes, or one node with an edge to itself.
+
+```ts
+import assert from "node:assert/strict";
+import { componentHeights, cyclicComponents, strongComponentsCompact } from "@mark1russell7/collections/graph";
+
+// The nodes 0 and 1 are a cycle that reads 2. The node 3 reads 0.
+const start = [0, 1, 3, 3, 4];
+const targets = [1, 0, 2, 0];
+const components = strongComponentsCompact(4, start, targets);
+assert.deepEqual(components.list, [[2], [0, 1], [3]]);
+assert.deepEqual([...componentHeights(components, start, targets)], [0, 1, 2]);
+assert.deepEqual(cyclicComponents(components, start, targets), [false, true, false]);
+```
+
+One node can stand for a set of edges. For example, 1000 nodes that each read 1000 nodes have 1000000 edges. With one joint between them, the graph has 2000 edges. The option `isJoint` marks such a node, and it adds no height.
+
+```ts
+import assert from "node:assert/strict";
+import { componentHeights, strongComponentsCompact } from "@mark1russell7/collections/graph";
+
+// The nodes 0 and 1 read the joint 4, and the joint reads 2 and 3.
+const start = [0, 1, 2, 2, 2, 4];
+const targets = [4, 4, 2, 3];
+const components = strongComponentsCompact(5, start, targets);
+const heights = componentHeights(components, start, targets, { isJoint: (node) => node === 4 });
+assert.deepEqual([0, 1, 2, 3].map((node) => heights[components.of[node]!]), [1, 1, 0, 0]);
+```
+
+## The nodes that a set reaches
+
+`reachableCompact(n, start, targets, from)` marks each node that the nodes of `from` reach. A schedule evaluates only these nodes when a view shows the nodes of `from`.
+
+`postorder(from, successors)` gives a node and the nodes that it reaches, deepest first. Each node comes after the nodes that its edges reach, except on a cycle. The function `successors` can give `undefined` for a node that the search does not enter.
+
+```ts
+import assert from "node:assert/strict";
+import { postorder, reachableCompact } from "@mark1russell7/collections/graph";
+
+// The edges 0 to 1 and 2 to 1
+assert.deepEqual([...reachableCompact(3, [0, 1, 1, 2], [1, 1], [0])], [1, 1, 0]);
+
+const reads: Record<string, string[]> = { total: ["price", "tax"], tax: ["price"], price: [] };
+assert.deepEqual(postorder("total", (cell) => reads[cell]), ["price", "tax", "total"]);
 ```
 
 ## The minimum hitting set

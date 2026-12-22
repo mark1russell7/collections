@@ -2852,17 +2852,18 @@ function visualizeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>): string;
 ```ts
 import {
   type AlternativePath, type AlternativePaths, type AlternativePathsOptions, type Antichain,
-  type CriticalPath, type HittingSet, type HittingSetChoice, type HittingSetOptions,
-  type ListSchedule, type ListScheduleOptions, NUMBER_RING, type OrderedRing, type PathEdge,
-  type PathSetReliability, type PathSetReliabilityOptions, type PeriodSchedule,
-  type PeriodScheduleOptions, type PeriodTask, type ReliabilityEdge, type ReliabilityOptions,
-  type ReliabilityPath, STOP_ORDER_EXACT_LIMIT, type ScheduleProblem, type ScheduleTask,
-  type ScheduledTask, type ShortestPath, type ShortestPathOptions, type StopOrder,
-  type StopOrderInput, type StopOrderOptions, type StopVisit, type StopWindow,
+  type ComponentHeightsOptions, type CriticalPath, type HittingSet, type HittingSetChoice,
+  type HittingSetOptions, type ListSchedule, type ListScheduleOptions, NUMBER_RING,
+  type OrderedRing, type PathEdge, type PathSetReliability, type PathSetReliabilityOptions,
+  type PeriodSchedule, type PeriodScheduleOptions, type PeriodTask, type ReliabilityEdge,
+  type ReliabilityOptions, type ReliabilityPath, STOP_ORDER_EXACT_LIMIT, type ScheduleProblem,
+  type ScheduleTask, type ScheduledTask, type ShortestPath, type ShortestPathOptions,
+  type StopOrder, type StopOrderInput, type StopOrderOptions, type StopVisit, type StopWindow,
   type StrongComponents, type TaskTimes, type TwoTerminalReliability, type WeightedEdge,
-  type WeightedPath, alternativePaths, criticalPath, hubBreadthFirstOrder, listSchedule,
-  maxWeightAntichain, minimumHittingSet, pathSetReliability, periodSchedule, shortestPath,
-  stopOrder, strongComponentsCompact, stronglyConnectedComponents, twoTerminalReliability,
+  type WeightedPath, alternativePaths, componentHeights, criticalPath, cyclicComponents,
+  hubBreadthFirstOrder, listSchedule, maxWeightAntichain, minimumHittingSet, pathSetReliability,
+  periodSchedule, postorder, reachableCompact, shortestPath, stopOrder, strongComponentsCompact,
+  stronglyConnectedComponents, twoTerminalReliability,
 } from "@mark1russell7/collections/graph";
 ```
 
@@ -2895,6 +2896,11 @@ interface AlternativePathsOptions<Node> extends ShortestPathOptions<Node> {
 interface Antichain<Id> {
   readonly nodes: readonly Id[];
   readonly weight: number;
+}
+
+/** The options of {@link componentHeights}. */
+interface ComponentHeightsOptions {
+  readonly isJoint?: (node: number) => boolean;
 }
 
 /** The result of `criticalPath`. */
@@ -3247,6 +3253,26 @@ interface WeightedPath<Node> {
 function alternativePaths<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: AlternativePathsOptions<Node>): AlternativePaths<Node>;
 
 /**
+ * This function gives the height of each strongly connected component of a directed graph. The heights are the order
+ * of a schedule that evaluates each node after the nodes that its edges reach.
+ *
+ * - A component with no edge to a different component has the height 0.
+ * - Each other component is one higher than the highest component that its edges reach.
+ * - A component with only joints has the height of the highest component that it reaches, or -1 when it reaches none.
+ * - Without joints, two components of one height have no edge between them. A schedule can evaluate them at one time.
+ *
+ * The function takes linear time, and it does not change its arguments. A bad `start`, or a target outside the nodes,
+ * throws a `RangeError`.
+ *
+ * @param components - The components from `strongComponentsCompact` of the same graph. The deepest component is first.
+ * @param start - The first edge of each node: the edges of `v` go from `start[v]` up to `start[v + 1]`.
+ * @param targets - The node that each edge reaches.
+ * @param options - The option `isJoint` marks the nodes that add no height.
+ * @returns The height of each component, by the index of the component.
+ */
+function componentHeights(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>, options?: ComponentHeightsOptions): Int32Array;
+
+/**
  * This function gives the critical path of the tasks. It gives the earliest and the latest times of each task and its
  * slack. It also gives one chain of tasks whose durations give the length of the schedule. The schedule has no limit of
  * resources.
@@ -3260,6 +3286,20 @@ function alternativePaths<Node>(edges: readonly PathEdge<Node>[], from: Node, to
  * The function is pure. The work is linear in the count of the tasks and dependencies, plus a heap for the order.
  */
 function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
+
+/**
+ * This function tells which strongly connected components have a cycle. Such a component has two or more nodes, or one
+ * node with an edge to itself.
+ *
+ * The function takes linear time, and it does not change its arguments. A bad `start`, or a target outside the nodes,
+ * throws a `RangeError`.
+ *
+ * @param components - The components from `strongComponentsCompact` of the same graph.
+ * @param start - The first edge of each node: the edges of `v` go from `start[v]` up to `start[v + 1]`.
+ * @param targets - The node that each edge reaches.
+ * @returns One flag for each component, by the index of the component: `true` for a component with a cycle.
+ */
+function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
 
 /**
  * This function gives a breadth-first order of the nodes `0` to `n - 1` of an undirected weighted graph.
@@ -3379,6 +3419,39 @@ function pathSetReliability<N>(paths: readonly (readonly number[])[], chances: r
  * The function is pure if its options are pure. The order of its calls of `capacity` is in `PeriodScheduleOptions`.
  */
 function periodSchedule<K, R = undefined>(tasks: Iterable<ScheduleTask<K>>, options?: PeriodScheduleOptions<K, R>): PeriodSchedule<K, R>;
+
+/**
+ * This function gives a node and the nodes that it reaches, each after the nodes that its edges reach. This order is
+ * the postorder of a depth-first search. Only an edge that closes a cycle goes to a node that is later in the order.
+ *
+ * - The search calls `successors` one time for each node, and only for the nodes that it reaches. Thus the graph can
+ *   be large or not complete.
+ * - The search reads the successors of a node one at a time, in their order.
+ * - When `successors` gives `undefined`, the search does not enter the node, and the node is not in the order.
+ * - The search keeps its own stack, so a chain of 100000 nodes does not overflow the stack of the host.
+ * - The function compares the nodes as a `Set` compares its items.
+ *
+ * @param from - The node where the search starts. It is the last node of the order.
+ * @param successors - The function that gives the nodes that an edge from a node reaches.
+ * @returns The nodes, deepest first.
+ */
+function postorder<Id>(from: Id, successors: (node: Id) => Iterable<Id> | undefined): Id[];
+
+/**
+ * This function gives the nodes that a set of nodes reaches in a directed graph, in its compact form. The set itself
+ * is in the answer. The edges of the node `v` go to the items of `targets` from `start[v]` up to `start[v + 1]`.
+ *
+ * The search keeps its own stack, so a chain of 100000 nodes does not overflow the stack of the host. It takes linear
+ * time, and it does not change its arguments. A bad graph, or a node of `from` outside the graph, throws a
+ * `RangeError`.
+ *
+ * @param n - The count of the nodes.
+ * @param start - The first edge of each node, and the end of the last edges.
+ * @param targets - The node that each edge reaches.
+ * @param from - The nodes where the search starts. A repeated node counts one time.
+ * @returns One item for each node: 1 for a node that the search reaches, and 0 for each other node.
+ */
+function reachableCompact(n: number, start: ArrayLike<number>, targets: ArrayLike<number>, from: Iterable<number>): Uint8Array;
 
 /**
  * This function gives the path with the smallest cost from `from` to `to`, by the algorithm of Dijkstra on a binary

@@ -41,6 +41,28 @@ describe("the structures bench", () => {
     expect(() => suiteOf(undefined)).toThrow(RangeError);
   });
 
+  it("each record tells its suite, its release, its commit, its date and its run", () => {
+    const folder = new URL("../../bench/records/", import.meta.url);
+    const names = readdirSync(folder);
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const record = JSON.parse(readFileSync(new URL(name, folder), "utf8")) as Record<string, unknown> & { suite: string; date: string; cases: Record<string, unknown>[] };
+      const suite = suiteOf(record.suite);
+      expect(name).toBe(`${record.suite}-${record.date}.json`);
+      expect(record, name).toMatchObject({
+        schema: "bench/1",
+        old: suite.old,
+        new: suite.new,
+        release: expect.stringMatching(/^\d+\.\d+\.\d+$/) as unknown,
+        commit: expect.stringMatching(/^[0-9a-f]{40}$/) as unknown,
+        date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) as unknown,
+        run: expect.stringMatching(/^\d+$/) as unknown,
+      });
+      expect(record.cases.map((item) => item["case"]), name).toEqual(suite.cases);
+      for (const { low, ratio, high } of record.cases) expect(Number(low) <= Number(ratio) && Number(ratio) <= Number(high), name).toBe(true);
+    }
+  });
+
   it("the workflow offers each suite", () => {
     const workflow = readFileSync(new URL("../../../../.github/workflows/bench.yml", import.meta.url), "utf8");
     expect(workflow).toContain(`options: [${Object.keys(SUITES).join(", ")}]`);

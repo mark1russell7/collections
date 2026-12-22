@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.8
+
+### Patch Changes
+
+- 1de25d1: The entry `./graph` has four new functions. `componentHeights` gives the height of each strongly connected component, and `cyclicComponents` tells which components have a cycle. `reachableCompact` marks the nodes that a set of nodes reaches. `postorder` gives the nodes that a node reaches, deepest first. This is a PATCH before 1.0.0: only new exports.
+
 ## 0.12.7
 
 ### Patch Changes

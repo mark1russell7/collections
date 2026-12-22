@@ -485,20 +485,20 @@ export declare function getTopologicalOrder<TNode extends DAGNode>(dag: Dependen
 export declare function visualizeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>): string;
 
 ### build/functions.d.ts#SummaryLocation
-interface SummaryLocation<Leaf> {
+export interface SummaryLocation<Leaf> {
   readonly index: number;
   readonly leaf: Leaf;
   readonly offset: number;
 }
 
 ### build/functions.d.ts#SummaryMonoid
-interface SummaryMonoid<Summary> {
+export interface SummaryMonoid<Summary> {
   readonly empty: Summary;
   readonly combine: (left: Summary, right: Summary) => Summary;
 }
 
 ### build/functions.d.ts#SummaryNode
-interface SummaryNode<Leaf, Summary> {
+export interface SummaryNode<Leaf, Summary> {
   readonly left: SummaryNode<Leaf, Summary> | null;
   readonly leaf: Leaf;
   readonly own: Summary;
@@ -510,7 +510,7 @@ interface SummaryNode<Leaf, Summary> {
 }
 
 ### build/functions.d.ts#SummarySearch
-interface SummarySearch<Leaf, Summary> {
+export interface SummarySearch<Leaf, Summary> {
   readonly index: number;
   readonly leaf: Leaf;
   readonly before: Summary;
@@ -518,80 +518,80 @@ interface SummarySearch<Leaf, Summary> {
 }
 
 ### build/functions.d.ts#SummarySpec
-interface SummarySpec<Leaf, Summary> {
+export interface SummarySpec<Leaf, Summary> {
   readonly monoid: SummaryMonoid<Summary>;
   readonly measure: (leaf: Leaf) => Summary;
   readonly merge?: (left: Leaf, right: Leaf) => Leaf | undefined;
 }
 
 ### build/functions.d.ts#SummaryTreeRecord
-interface SummaryTreeRecord<Leaf, Summary> {
+export interface SummaryTreeRecord<Leaf, Summary> {
   readonly spec: SummarySpec<Leaf, Summary>;
   readonly root: SummaryNode<Leaf, Summary> | null;
 }
 
 ### build/functions.d.ts#append
-declare function append<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
+export declare function append<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#at
-declare function at<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): Leaf | undefined;
+export declare function at<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): Leaf | undefined;
 
 ### build/functions.d.ts#concat
-declare function concat<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, other: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+export declare function concat<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, other: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#height
-declare function height<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
+export declare function height<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
 
 ### build/functions.d.ts#insert
-declare function insert<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, inserted: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+export declare function insert<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, inserted: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#isEmpty
-declare function isEmpty<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): boolean;
+export declare function isEmpty<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): boolean;
 
 ### build/functions.d.ts#leaves
-declare function leaves<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Generator<Leaf, void, undefined>;
+export declare function leaves<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Generator<Leaf, void, undefined>;
 
 ### build/functions.d.ts#locate
-declare function locate<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, key: (summary: Summary) => number, target: number): SummaryLocation<Leaf> | undefined;
+export declare function locate<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, key: (summary: Summary) => number, target: number): SummaryLocation<Leaf> | undefined;
 
 ### build/functions.d.ts#of
-declare function of<Leaf, Summary>(spec: SummarySpec<Leaf, Summary>, leaves?: Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+export declare function of<Leaf, Summary>(spec: SummarySpec<Leaf, Summary>, leaves?: Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#prepend
-declare function prepend<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
+export declare function prepend<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#remove
-declare function remove<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
+export declare function remove<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#search
-declare function search<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): SummarySearch<Leaf, Summary> | undefined;
+export declare function search<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): SummarySearch<Leaf, Summary> | undefined;
 
 ### build/functions.d.ts#set
-declare function set<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, leaf: Leaf): SummaryTreeRecord<Leaf, Summary>;
+export declare function set<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, leaf: Leaf): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#size
-declare function size<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
+export declare function size<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
 
 ### build/functions.d.ts#slice
-declare function slice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
+export declare function slice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#splice
-declare function splice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, deleteCount?: number, inserted?: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+export declare function splice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, deleteCount?: number, inserted?: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
 
 ### build/functions.d.ts#split
-declare function split<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
+export declare function split<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
 
 ### build/functions.d.ts#splitAt
-declare function splitAt<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
+export declare function splitAt<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
 
 ### build/functions.d.ts#summary
-declare function summary<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Summary;
+export declare function summary<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Summary;
 
 ### build/functions.d.ts#summaryOf
-declare function summaryOf<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): Summary;
+export declare function summaryOf<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): Summary;
 
 ### build/functions.d.ts#toArray
-declare function toArray<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Leaf[];
+export declare function toArray<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Leaf[];
 
 ### build/graph/index.d.ts#AlternativePath
 interface AlternativePath<Node> extends WeightedPath<Node> {
@@ -2620,28 +2620,28 @@ export declare function window<T>(iterable: Iterable<T>, size: number): Generato
 export declare function zip<T extends any[]>(...iterables: { [K in keyof T]: Iterable<T[K]>; }): Generator<T>;
 
 ### build/layers.d.ts#Chain
-type Chain<L extends readonly unknown[], Done extends readonly unknown[] = readonly []> = L extends readonly [infer A, infer B, ...infer R] ? [OuterOf<B>] extends [InnerOf<A>] ? Chain<readonly [B, ...R], readonly [...Done, A]> : readonly [...Done, A, Layer<any, InnerOf<A>>, ...R] : readonly [...Done, ...L];
+export type Chain<L extends readonly unknown[], Done extends readonly unknown[] = readonly []> = L extends readonly [infer A, infer B, ...infer R] ? [OuterOf<B>] extends [InnerOf<A>] ? Chain<readonly [B, ...R], readonly [...Done, A]> : readonly [...Done, A, Layer<any, InnerOf<A>>, ...R] : readonly [...Done, ...L];
 
 ### build/layers.d.ts#Composed
-type Composed<L extends readonly unknown[]> = L extends readonly [] ? <B>(base: B) => B : L extends readonly [infer First, ...unknown[]] ? L extends readonly [...unknown[], infer Last] ? (base: InnerOf<Last>) => OuterOf<First> : never : L extends readonly (infer E)[] ? (base: InnerOf<E>) => OuterOf<E> : never;
+export type Composed<L extends readonly unknown[]> = L extends readonly [] ? <B>(base: B) => B : L extends readonly [infer First, ...unknown[]] ? L extends readonly [...unknown[], infer Last] ? (base: InnerOf<Last>) => OuterOf<First> : never : L extends readonly (infer E)[] ? (base: InnerOf<E>) => OuterOf<E> : never;
 
 ### build/layers.d.ts#InnerOf
-type InnerOf<L> = L extends ((next: infer I) => any) ? I : never;
+export type InnerOf<L> = L extends ((next: infer I) => any) ? I : never;
 
 ### build/layers.d.ts#Layer
-type Layer<Inner = any, Outer = Inner> = (next: Inner) => Outer;
+export type Layer<Inner = any, Outer = Inner> = (next: Inner) => Outer;
 
 ### build/layers.d.ts#OuterOf
-type OuterOf<L> = L extends ((next: any) => infer O) ? O : never;
+export type OuterOf<L> = L extends ((next: any) => infer O) ? O : never;
 
 ### build/layers.d.ts#Outers
-type Outers<L extends readonly unknown[], Sum = unknown> = L extends readonly [infer First, ...infer Rest] ? Outers<Rest, Sum & OuterOf<First>> : Sum;
+export type Outers<L extends readonly unknown[], Sum = unknown> = L extends readonly [infer First, ...infer Rest] ? Outers<Rest, Sum & OuterOf<First>> : Sum;
 
 ### build/layers.d.ts#Stacked
-type Stacked<L extends readonly unknown[]> = L extends readonly [...unknown[], infer Last] ? (base: InnerOf<Last>) => Outers<L> & InnerOf<Last> : Composed<L>;
+export type Stacked<L extends readonly unknown[]> = L extends readonly [...unknown[], infer Last] ? (base: InnerOf<Last>) => Outers<L> & InnerOf<Last> : Composed<L>;
 
 ### build/layers.d.ts#compose
-declare function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Composed<L>;
+export declare function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Composed<L>;
 
 ### build/testing/index.d.ts#ContractViolation
 export declare class ContractViolation extends Error {

@@ -118,15 +118,12 @@ function check(s: S, m: M): void {
   }
   expect(() => s.get(m.length)).toThrow(RangeError);
   expect(() => s.get(-1)).toThrow(RangeError);
-  for (const x of [-1, 0, 1, 7]) {
-    expect(s.contains(x)).toBe(m.includes(x));
-    expect(s.indexOf(x)).toBe(m.indexOf(x));
-    expect(s.lastIndexOf(x)).toBe(m.lastIndexOf(x));
-    for (const from of [0, 2, m.length]) {
-      expect(s.indexOf(x, from)).toBe(m.indexOf(x, from));
-      expect(s.lastIndexOf(x, from)).toBe(m.lastIndexOf(x, from));
-    }
-  }
+  // One assertion for all the searches too, for the same reason: under coverage each assertion is slow
+  const searches = [-1, 0, 1, 7].flatMap((x) => [0, 2, m.length].map((from) => [x, from] as const));
+  const found = (list: Pick<S, "indexOf" | "lastIndexOf">) =>
+    searches.map(([x, from]) => [x, from, list.indexOf(x), list.lastIndexOf(x), list.indexOf(x, from), list.lastIndexOf(x, from)]);
+  expect(found(s)).toEqual(found(m));
+  expect([-1, 0, 1, 7].map((x) => s.contains(x))).toEqual([-1, 0, 1, 7].map((x) => m.includes(x)));
   expect(s.containsAll(m)).toBe(true);
   expect(s.containsAll([...m, 1000])).toBe(false);
   const visited: [number, number][] = [];

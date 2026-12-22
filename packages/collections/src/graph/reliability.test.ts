@@ -175,11 +175,12 @@ describe("twoTerminalReliability", () => {
     }
   });
 
-  it("holds the work of a complete graph of 10 nodes to maxSteps", () => {
-    // 109601 simple paths share each edge. Each comparison of two paths in a state is a step, so the budget ends the run.
+  it("holds the work of a complete graph of 8 nodes to maxSteps", () => {
+    // 1957 simple paths share each edge. Each comparison of two paths in a state is a step, so the budget ends the run.
+    // A graph of 10 nodes ends at the same budget, but the instrumented run of the mutation tests needs more than 5 s for it.
     const edges: Edge[] = [];
-    for (let from = 0; from < 10; from += 1) for (let to = 0; to < 10; to += 1) if (from !== to) edges.push({ from, to, chance: 0.5 });
-    const result = twoTerminalReliability(edges, 0, 9, NUMBER_RING);
+    for (let from = 0; from < 8; from += 1) for (let to = 0; to < 8; to += 1) if (from !== to) edges.push({ from, to, chance: 0.5 });
+    const result = twoTerminalReliability(edges, 0, 7, NUMBER_RING);
     expect(result.kind).not.toBe("exact");
     expect(result.steps).toBe(1_000_000);
     expect(result.best).toBe(0.5);

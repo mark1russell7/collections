@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.13.0
+
+### Minor Changes
+
+- 2b499a1: Corrections that laws on each structure found.
+  
+  - `LinkedHashMap`, `TreeMap` and `TreeSet` throw when they change during an iteration, as `HashMap` and `ArrayList` do. Before, a loop that added a key could have no end.
+  - `LinkedHashMap.putAll` and `TreeMap.putAll` accept an array of entries. Before, an array gave one entry with the key `undefined`.
+  - A key with the value `undefined` is present for `setIfAbsent`, `computeIfAbsent`, `computeIfPresent`, `compute` and `merge` of `HashMap`.
+  - `addAll`, `insertAll` and `removeAll` accept the collection itself as the argument. Before, an `addAll` of a linked list to itself had no end.
+  - A list throws `RangeError` for an index that is not an integer. Before, `NaN` and `1.5` passed the check.
+  - `zip` stops at the first iterable that ends, closes the other iterators, and gives nothing for no iterable. Before, a `zip` of no iterable had no end.
+  
+  **Migration:** copy the keys before a loop that changes the map, for example `for (const key of [...map.keys()])`.
+  
+  This is a MINOR before 1.0.0: the new throws change behavior that a caller can see.
+- 2b499a1: One equality. `defaultEq` is SameValueZero, the equality of a native `Map` and `Set`: `===`, but `NaN` equals `NaN`. It is the default of each structure, so a list, a deque, a heap, a hash set and a hash map find `NaN`, and a second `NaN` is not a second key. `shallowEq` and `eqBy` compare the parts with `defaultEq`. `replaceEntry` and `deleteEntry` of a map below a layer also use it, so 0 equals -0 there, as without the layer.
+  
+  `deepEq` is the one deep equality. The entry `./testing` no longer exports `deepEqual`, and `same` compares with `deepEq`. Thus two dates of one time, two equal sets, and 0 and -0 are now the same. `{}` and `Object.create(null)` are now different.
+  
+  **Migration:** replace `deepEqual` of `./testing` with `deepEq` of the root entry. For the old default, give `eq: (a, b) => a === b`.
+  
+  This is a MINOR before 1.0.0: a removed export and a changed default are breaking changes.
+
+### Patch Changes
+
+- 2b499a1: `emptyList`, `emptyQueue` and `emptyMap` have their doc comments in the published types. The comments were on private constants, so an editor showed no text for the three functions. The README links to the new reference of each export.
+  
+  PATCH: a change of the docs. The API does not change.
+- e9400ab: `LRUCache` and `lruCache` take options, with a bound on the sum of the sizes of the entries: `lruCache({ size: { max, of } })`. The function `of` measures an entry in the unit of `max`, for example bytes. The cache evicts the least recently used entries until a new entry is in the bound, and it does not keep an entry larger than the bound. `totalSize` gives the sum. `lruCache(capacity, onEvict)` works as before. This is a PATCH before 1.0.0: only new options and exports.
+
 ## 0.12.8
 
 ### Patch Changes

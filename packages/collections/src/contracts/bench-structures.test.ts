@@ -4,6 +4,8 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { STRUCTURE_CASES, structureArm } from "../../bench/structures-cases.js";
 import { SUITES, suiteOf } from "../../bench/suites.js";
@@ -64,7 +66,8 @@ describe("the structures bench", () => {
   });
 
   it("the workflow offers each suite", () => {
-    const workflow = readFileSync(new URL("../../../../.github/workflows/bench.yml", import.meta.url), "utf8");
+    const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
+    const workflow = readFileSync(join(root, ".github/workflows/bench.yml"), "utf8");
     expect(workflow).toContain(`options: [${Object.keys(SUITES).join(", ")}]`);
   });
 });

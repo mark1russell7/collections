@@ -1,6 +1,7 @@
 /** The bench charts: one section for each suite, from the records that the build puts in the page. */
 
 import { byId, setupTheme } from "@mark1russell7/site-pages/chrome";
+import "@mark1russell7/site-pages/scroll-cue.css";
 import {
   axisOf,
   bySuite,
@@ -95,7 +96,7 @@ function table(record: BenchRecord): HTMLElement {
     ];
     body.append(element("tr", "", name, ...cells.map((cell) => element("td", "", cell))));
   }
-  const scroll = element("div", "table-scroll", element("table", "costs numbers", element("thead", "", head), body));
+  const scroll = element("div", "scroll-cue", element("table", "costs numbers", element("thead", "", head), body));
   scroll.tabIndex = 0;
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", `The numbers of the suite ${record.suite}, ${record.date}`);

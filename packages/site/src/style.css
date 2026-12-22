@@ -622,6 +622,10 @@ button.primary {
   cursor: pointer;
 }
 
+.bench .scroll-cue {
+  --scroll-cue-bg: var(--panel);
+}
+
 .numbers {
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;

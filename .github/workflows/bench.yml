@@ -1,5 +1,6 @@
 # The benches of collections. The suite hash compares defaultHash with the hash of versions 0.2.0
-# and earlier. The suite layers compares compose with the fold of version 0.3.0. Each arm of each case and round runs in a fresh process, and an A/A pair gives the
+# and earlier. The suite layers compares compose with the fold of version 0.3.0. The suite structures compares each structure with a
+# native type or a common library, in time and memory. Each arm of each case and round runs in a fresh process, and an A/A pair gives the
 # noise of the same run (@mark1russell7/rigor-bench). A person starts a run after a commit adds its
 # prediction. The report goes to packages/collections/bench/records in a pull request.
 name: Bench
@@ -10,7 +11,7 @@ on:
       suite:
         description: The suite to run.
         type: choice
-        options: [hash, layers]
+        options: [hash, layers, structures]
         required: true
       prediction:
         description: The id of the prediction of the run. A commit adds the prediction before the run.
@@ -107,8 +108,9 @@ jobs:
         env:
           RUN: ${{ github.run_id }}
           PREDICTION: ${{ inputs.prediction }}
+          COMMIT: ${{ github.sha }}
         run: |
-          node --import tsx bench/report.ts --jobs bench-out --out bench-report.json --run "$RUN"
+          node --import tsx bench/report.ts --jobs bench-out --out bench-report.json --run "$RUN" --commit "$COMMIT"
           { echo "Prediction: $PREDICTION"; echo '```json'; cat bench-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

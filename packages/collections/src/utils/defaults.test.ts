@@ -4,7 +4,7 @@
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { deepEq, defaultHash } from "./defaults.js";
+import { combineHashes, deepEq, defaultHash, eqBy, hashBy, hashNumber, hashString, shallowEq } from "./defaults.js";
 
 /** Values of each kind that `deepEq` compares by value. Small domains, so that equal pairs occur. */
 const valueOf = (leaf: fc.Arbitrary<unknown>): fc.Arbitrary<unknown> =>
@@ -388,5 +388,79 @@ describe("defaultHash follows deepEq", () => {
     expect(defaultHash(-0)).toBe(0);
     expect(defaultHash(Number.NaN)).toBe(0);
     expect(defaultHash(() => 1)).toBe(2);
+  });
+});
+
+describe("shallowEq", () => {
+  it("compares the own keys one level deep, with SameValueZero", () => {
+    const part = [1];
+    for (const [a, b, equal] of [
+      [1, 1, true],
+      [1, 2, false],
+      [1, {}, false],
+      [{}, 1, false],
+      [null, {}, false],
+      [{}, null, false],
+      [{ a: 1 }, { a: 1 }, true],
+      [{ a: 1 }, { a: 2 }, false],
+      [{ a: 1 }, { a: 1, b: 2 }, false],
+      [{ a: undefined }, { b: undefined }, false],
+      [{ a: undefined }, Object.create({ a: undefined }, { b: { value: 1, enumerable: true } }), false],
+      [{ a: Number.NaN }, { a: Number.NaN }, true],
+      [{ a: part }, { a: part }, true],
+      [{ a: [1] }, { a: [1] }, false],
+    ] as [unknown, unknown, boolean][]) {
+      expect([a, b, shallowEq(a, b)]).toEqual([a, b, equal]);
+    }
+  });
+
+  it("is symmetric", () => {
+    const record = fc.dictionary(fc.constantFrom("a", "b"), fc.constantFrom(0, 1, undefined, Number.NaN));
+    fc.assert(fc.property(record, record, (a, b) => void expect(shallowEq(a, b)).toBe(shallowEq(b, a))));
+  });
+});
+
+describe("eqBy and hashBy", () => {
+  it("compare and hash by one part of the value", () => {
+    const byKey = eqBy<{ id: number; name: string }>("id");
+    const byCall = eqBy<{ id: number; name: string }>((value) => value.id % 2);
+    const [a, b, c] = [{ id: 1, name: "a" }, { id: 1, name: "b" }, { id: 3, name: "a" }];
+    expect([byKey(a, b), byKey(a, c), byCall(a, c), byCall(a, { ...a, id: 2 })]).toEqual([true, false, true, false]);
+    const hash = hashBy<{ id: number; name: string }>((value) => value.id);
+    expect([hash(a), hash(c)]).toEqual([defaultHash(1), defaultHash(3)]);
+  });
+});
+
+describe("the hashes", () => {
+  it("are 32-bit integers, and hashString and combineHashes give no negative number", () => {
+    const uint32 = (n: number): boolean => n === n >>> 0;
+    fc.assert(
+      fc.property(fc.string(), fc.double(), fc.array(fc.integer()), (text, number, parts) => {
+        expect(uint32(hashString(text))).toBe(true);
+        expect(uint32(combineHashes(...parts))).toBe(true);
+        const hash = hashNumber(number);
+        expect(hash === (hash | 0) || uint32(hash)).toBe(true);
+      }),
+    );
+  });
+
+  it("follow their formulas, so a stored hash stays correct", () => {
+    expect([hashString(""), hashString("a"), hashString("ab")]).toEqual([5381, 5381 * 33 + 97, (5381 * 33 + 97) * 33 + 98]);
+    expect([hashNumber(7), hashNumber(-0), hashNumber(Number.NaN), hashNumber(Infinity), hashNumber(-Infinity)]).toEqual([7, 0, 0, 1, -1]);
+    expect([hashNumber(1.5), hashNumber(2 ** 32 + 5)]).toEqual([hashString("1.5"), 5]);
+    expect([combineHashes(), combineHashes(1), combineHashes(1, 2), combineHashes(2, 1)]).toEqual([0, 1, 33, 63]);
+    expect([null, undefined, true, false, 9n, Symbol("s")].map(defaultHash)).toEqual([0, 1, 1, 0, hashString("9"), hashString("Symbol(s)")]);
+  });
+
+  it("tell apart the parts of a date, a pattern, an error, a boxed value and binary data", () => {
+    const groups: unknown[][] = [
+      [new Date(1), new Date(2)],
+      [/a/, /b/, /a/g],
+      [new Error("a"), new Error("b"), new TypeError("a"), new Error("a", { cause: 5 })],
+      [Object(1), Object(2), Object("x")],
+      [Uint8Array.of(1), Uint8Array.of(2), Uint8Array.of(1).buffer],
+      [new Map([[1, 2]]), new Map([[2, 1]]), new Set([1])],
+    ];
+    for (const group of groups) expect(new Set(group.map(defaultHash)).size).toBe(group.length);
   });
 });

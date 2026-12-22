@@ -15,6 +15,8 @@
 import type { List, RandomAccess } from "../interfaces/list.js";
 import type { Eq, Compare } from "../core/traits.js";
 import { defaultEq, defaultCompare } from "../utils/defaults.js";
+import { isIndex, isRange } from "../utils/indexes.js";
+import { snapshot } from "../utils/snapshot.js";
 
 /**
  * Options for making an ArrayList.
@@ -165,7 +167,7 @@ export class ArrayList<T> implements List<T>, RandomAccess {
 
   insertAll(index: number, other: Iterable<T>): boolean {
     this.checkInsertIndex(index);
-    const elements = Array.isArray(other) ? other : Array.from(other);
+    const elements = snapshot(other);
     if (elements.length === 0) return false;
 
     this.ensureCapacity(this._size + elements.length);
@@ -177,7 +179,7 @@ export class ArrayList<T> implements List<T>, RandomAccess {
 
     // Insert new elements
     for (let i = 0; i < elements.length; i++) {
-      this._array[index + i] = elements[i];
+      this._array[index + i] = elements[i]!;
     }
 
     this._size += elements.length;
@@ -185,7 +187,7 @@ export class ArrayList<T> implements List<T>, RandomAccess {
   }
 
   addAll(other: Iterable<T>): boolean {
-    const elements = Array.isArray(other) ? other : Array.from(other);
+    const elements = snapshot(other);
     if (elements.length === 0) return false;
 
     this.ensureCapacity(this._size + elements.length);
@@ -443,7 +445,7 @@ export class ArrayList<T> implements List<T>, RandomAccess {
   // ========================================================================
 
   private checkIndex(index: number): void {
-    if (index < 0 || index >= this._size) {
+    if (!isIndex(index, this._size)) {
       throw new RangeError(
         `Index ${index} out of bounds for size ${this._size}`
       );
@@ -451,7 +453,7 @@ export class ArrayList<T> implements List<T>, RandomAccess {
   }
 
   private checkInsertIndex(index: number): void {
-    if (index < 0 || index > this._size) {
+    if (!isIndex(index, this._size + 1)) {
       throw new RangeError(
         `Index ${index} out of bounds for insert (size ${this._size})`
       );
@@ -459,7 +461,7 @@ export class ArrayList<T> implements List<T>, RandomAccess {
   }
 
   private checkRange(fromIndex: number, toIndex: number): void {
-    if (fromIndex < 0 || toIndex > this._size || fromIndex > toIndex) {
+    if (!isRange(fromIndex, toIndex, this._size)) {
       throw new RangeError(
         `Invalid range [${fromIndex}, ${toIndex}) for size ${this._size}`
       );

@@ -67,7 +67,7 @@ assert.deepEqual(result, [6, 8]);
 
 ## Groups of values: chunk, window and zip
 
-`chunk` cuts an iterable into groups of a size. The last group can be shorter. `window` gives each run of neighbors of a size. `zip` gives the values at the same place of each iterable, and stops at the end of the shortest one.
+`chunk` cuts an iterable into groups of a size. The last group can be shorter. `window` gives each run of neighbors of a size. `zip` gives the values at the same place of each iterable, and stops at the end of the shortest one. Then it closes the other iterators.
 
 ```ts
 import assert from "node:assert/strict";

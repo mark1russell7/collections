@@ -2742,7 +2742,12 @@ function unionRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): In
 /** This function makes a sliding window of specified size. */
 function window<T>(iterable: Iterable<T>, size: number): Generator<T[]>;
 
-/** Zips multiple iterables together. */
+/**
+ * Zips multiple iterables together.
+ *
+ * The result ends with the shortest iterable, and it is empty when there is no iterable. At its end, and when its reader
+ * stops early, it closes each iterable that has more elements.
+ */
 function zip<T extends any[]>(...iterables: { [K in keyof T]: Iterable<T[K]>; }): Generator<T>;
 ````
 

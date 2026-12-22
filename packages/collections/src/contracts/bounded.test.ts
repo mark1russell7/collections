@@ -18,10 +18,11 @@ import fc from "fast-check";
 import { arrayList } from "../impl/array-list.js";
 import { linkedList } from "../impl/linked-list.js";
 import { arrayDeque } from "../impl/array-deque.js";
+import { hashSet } from "../impl/hash-set.js";
 import { hashMap } from "../impl/hash-map.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeMap } from "../impl/tree-map.js";
-import { boundedDeque, boundedList, boundedMap, boundedQueue, type BoundedCollection } from "../behaviors/bounded.js";
+import { bounded, boundedDeque, boundedList, boundedMap, boundedQueue, type BoundedCollection } from "../behaviors/bounded.js";
 import type { OverflowPolicy } from "../core/policies.js";
 import { removalsOf, type ElementRemoval } from "../core/removals.js";
 import type { List } from "../interfaces/list.js";
@@ -516,3 +517,36 @@ for (const [name, base, ordered] of [
     }
   });
 }
+
+describe("the text of each error of the bounded layers", () => {
+  const layers: [string, string, (policy: OverflowPolicy, capacity?: number) => () => unknown][] = [
+    ["boundedList", "List", (policy, capacity = 1) => { const s = boundedList<number>({ capacity, policy })(arrayList([1])); return () => s.add(2); }],
+    ["boundedQueue", "Queue", (policy, capacity = 1) => { const s = boundedQueue<number>({ capacity, policy })(arrayDeque([1])); return () => s.offer(2); }],
+    ["boundedDeque", "Deque", (policy, capacity = 1) => { const s = boundedDeque<number>({ capacity, policy })(arrayDeque([1])); return () => s.addFirst(2); }],
+    ["boundedMap", "Map", (policy, capacity = 1) => { const s = boundedMap<number, number>({ capacity, policy })(hashMap([[1, 1]])); return () => s.set(2, 2); }],
+  ];
+  for (const [layer, kind, make] of layers) {
+    it(`${layer}: a full structure, a policy that it does not have, and a bad capacity`, () => {
+      expect(make("throw")).toThrow(`${kind} is full (capacity: 1)`);
+      expect(make("block")).toThrow("Block policy not supported for sync collections");
+      expect(make("other" as OverflowPolicy)).toThrow("Unknown overflow policy: other");
+      expect(() => make("throw", -1)).toThrow(layer);
+    });
+  }
+
+  it("boundedMap: a second set of a key at the bound changes the value, for each policy", () => {
+    for (const policy of [...POLICIES, "block"] as OverflowPolicy[]) {
+      const map = boundedMap<number, string>({ capacity: 1, policy })(hashMap<number, string>());
+      map.set(1, "a");
+      expect([map.set(1, "b"), map.get(1), map.size]).toEqual(["a", "b", 1]);
+    }
+  });
+});
+
+describe("bounded", () => {
+  it("bounds a collection of any kind through its add", () => {
+    const set = bounded<ReturnType<typeof hashSet<number>>>({ capacity: 2, policy: "reject" })(hashSet<number>());
+    expect([set.add(1), set.add(2), set.add(3)]).toEqual([true, true, false]);
+    expect([set.size, set.isFull, set.remainingCapacity, set.capacity]).toEqual([2, true, 0, 2]);
+  });
+});

@@ -28,6 +28,7 @@ import type { SortedSet, NavigableSet } from "../interfaces/set.js";
 import type { Eq, Compare } from "../core/traits.js";
 import { TreeMap } from "./tree-map.js";
 import { defaultEq, defaultCompare } from "../utils/defaults.js";
+import { snapshot } from "../utils/snapshot.js";
 
 /**
  * Dummy value used for TreeMap backing.
@@ -151,7 +152,7 @@ export class TreeSet<T> implements NavigableSet<T> {
 
   removeAll(elements: Iterable<T>): boolean {
     let modified = false;
-    for (const element of elements) {
+    for (const element of snapshot(elements)) {
       if (this.remove(element)) {
         modified = true;
       }

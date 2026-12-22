@@ -82,6 +82,23 @@ stock.merge("apples", 1, (have, sold) => (have - sold === 0 ? undefined : have -
 assert.equal(stock.has("apples"), false);
 ```
 
+## A change during a loop
+
+Each map and each set throws when a loop over it adds or removes a key. Copy the keys first when the loop changes the map. A linked map with `accessOrder: true` also changes at a `get`.
+
+```ts
+import assert from "node:assert/strict";
+import { linkedHashMap } from "@mark1russell7/collections";
+
+const map = linkedHashMap([["a", 1], ["b", 2]]);
+assert.throws(() => {
+  for (const key of map.keys()) map.delete(key);
+}, /changed during iteration/);
+
+for (const key of [...map.keys()]) map.delete(key);
+assert.equal(map.size, 0);
+```
+
 ## Keys that are objects
 
 The default equality of keys is `defaultEq`, the equality of a native `Map`. Thus two objects with the same fields are two keys. Give `eq` and `hash` to `hashMap` to find a key by its fields. Equal keys must have the same hash.

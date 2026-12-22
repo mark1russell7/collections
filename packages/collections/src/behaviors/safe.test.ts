@@ -3,6 +3,7 @@
  */
 
 import { err, getOkOr, getOr, isErr, map, none, ok, some } from "@mark1russell7/optional";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { arrayDeque } from "../impl/array-deque.js";
 import { arrayList } from "../impl/array-list.js";
@@ -72,5 +73,54 @@ describe("safeMap", () => {
     expect(map.safe.set("a", 2)).toEqual(ok(1));
     expect(map.safe.delete("a")).toEqual(ok(2));
     expect(map.safe.delete("a")).toEqual(ok(undefined));
+  });
+});
+
+describe("the safe forms against the plain forms (C10)", () => {
+  /** This function calls a method, and gives its value or `undefined` when it throws. */
+  const attempt = <T,>(call: () => T): T | undefined => {
+    try {
+      return call();
+    } catch {
+      return undefined;
+    }
+  };
+
+  it("give the value of the plain form, and leave the structure in the same state", () => {
+    const xs = fc.array(fc.nat(9), { maxLength: 4 });
+    fc.assert(
+      fc.property(xs, fc.integer({ min: -1, max: 4 }), (values, index) => {
+        const wrap = <T,>(value: T | undefined) => (value === undefined ? none : some(value));
+        for (const [safe, plain] of [
+          [(l) => l.safe.get(index), (l) => l.get(index)],
+          [(l) => l.safe.first(), (l) => l.first()],
+          [(l) => l.safe.last(), (l) => l.last()],
+          [(l) => l.safe.pop(), (l) => l.pop()],
+          [(l) => l.safe.shift(), (l) => l.shift()],
+        ] as [(l: ReturnType<typeof makeList>) => unknown, (l: ReturnType<typeof arrayList<number>>) => number][]) {
+          const [a, b] = [makeList(values), arrayList(values)];
+          expect(safe(a)).toEqual(wrap(attempt(() => plain(b))));
+          expect(a.toArray()).toEqual(b.toArray());
+        }
+        for (const name of ["peek", "poll", "dequeue", "peekFirst", "peekLast", "pollFirst", "pollLast", "pop"] as const) {
+          const [a, b] = [safeDeque<number>()(arrayDeque(values)), arrayDeque(values)];
+          expect(a.safe[name]()).toEqual(wrap(attempt(() => b[name]())));
+          expect(a.toArray()).toEqual(b.toArray());
+        }
+      }),
+    );
+  });
+
+  const makeList = (values: number[]) => safeList<number>()(arrayList(values));
+
+  it("give err with the text of the error for a write that throws", () => {
+    const fail = (): never => {
+      throw new Error("no write");
+    };
+    const map = safeMap<string, number>()(Object.assign(hashMap<string, number>(), { set: fail, delete: fail }));
+    expect(map.safe.set("a", 1)).toEqual(err("Error: no write"));
+    expect(map.safe.delete("a")).toEqual(err("Error: no write"));
+    expect(makeList([1]).safe.set(3, 1)).toEqual(err(expect.stringContaining("RangeError")));
+    expect(makeList([5]).safe.removeAt(0)).toEqual(ok(5));
   });
 });

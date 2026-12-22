@@ -4,7 +4,10 @@
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { nCopies, range, rangeTo } from "./factories.js";
+import {
+  buildList, buildMap, emptyList, emptyMap, emptyQueue, groupBy, immutableListOf, immutableMapOf, listOf, mapOf, nCopies,
+  queueOf, range, rangeTo, singletonList, singletonMap, toMap,
+} from "./factories.js";
 
 /** This value is a finite number of a small size, for the start and the end of a range. */
 const bound = fc.double({ min: -1000, max: 1000, noNaN: true, noDefaultInfinity: true });
@@ -88,5 +91,77 @@ describe("nCopies (C40)", () => {
         expect(() => nCopies(n, "x")).toThrow(RangeError);
       }),
     );
+  });
+});
+
+describe("the empty and the singleton collections (C10)", () => {
+  it("emptyList, emptyQueue and emptyMap give one shared value that throws for each write", () => {
+    expect(emptyList()).toBe(emptyList());
+    expect(emptyQueue()).toBe(emptyQueue());
+    expect(emptyMap()).toBe(emptyMap());
+    expect([emptyList().size, emptyQueue().size, emptyMap().size]).toEqual([0, 0, 0]);
+    expect(() => emptyList<number>().add(1)).toThrow(/readonly/);
+    expect(() => emptyQueue<number>().offer(1)).toThrow(/readonly/);
+    expect(() => emptyMap<string, number>().set("a", 1)).toThrow(/readonly/);
+  });
+
+  it("singletonList and singletonMap have one element and throw for each write", () => {
+    const list = singletonList(undefined);
+    const map = singletonMap("a", 1);
+    expect(list.toArray()).toEqual([undefined]);
+    expect([...map]).toEqual([{ key: "a", value: 1 }]);
+    expect(() => list.add(undefined)).toThrow(/readonly/);
+    expect(() => map.set("b", 2)).toThrow(/readonly/);
+  });
+
+  it("immutableListOf and immutableMapOf hold their arguments, for each count of them", () => {
+    fc.assert(
+      fc.property(fc.array(fc.nat(9), { maxLength: 4 }), (xs) => {
+        const list = immutableListOf(...xs);
+        expect(list.toArray()).toEqual(xs);
+        expect(() => list.push(1)).toThrow(/readonly/);
+        const map = immutableMapOf(...xs.map((x): [number, string] => [x, `v${x}`]));
+        const sorted = [...map.keys()].sort((a, b) => a - b);
+        expect(sorted).toEqual([...new Set(xs)].sort((a, b) => a - b));
+        for (const x of xs) expect(map.get(x)).toBe(`v${x}`);
+        expect(() => map.delete(1)).toThrow(/readonly/);
+      }),
+    );
+  });
+});
+
+describe("the collections from arguments, from a builder and from an iterable (C10)", () => {
+  it("listOf, queueOf and mapOf give collections that change", () => {
+    const [list, queue, map] = [listOf(1, 2), queueOf(1, 2), mapOf(["a", 1])];
+    list.add(3);
+    map.set("b", 2);
+    expect([list.toArray(), queue.poll(), queue.poll(), map.get("a"), map.get("b")]).toEqual([[1, 2, 3], 1, 2, 1, 2]);
+    expect([listOf().size, queueOf().size, mapOf().size]).toEqual([0, 0, 0]);
+  });
+
+  it("buildList and buildMap give the collection that the builder filled", () => {
+    expect(buildList<number>((list) => void list.addAll([1, 2])).toArray()).toEqual([1, 2]);
+    expect(buildMap<string, number>((map) => void map.set("a", 1)).get("a")).toBe(1);
+  });
+
+  it("toMap keeps the last element of each key, and groupBy keeps all of them in their order", () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 20 }), { maxLength: 20 }), (xs) => {
+        const key = (x: number): number => x % 3;
+        const [last, text, groups] = [toMap(xs, key), toMap(xs, key, String), groupBy(xs, key)];
+        for (const k of [0, 1, 2]) {
+          const group = xs.filter((x) => key(x) === k);
+          expect(last.getOrUndefined(k)).toBe(group.at(-1));
+          expect(text.getOrUndefined(k)).toBe(group.length > 0 ? String(group.at(-1)) : undefined);
+          expect(groups.getOrUndefined(k)?.toArray() ?? []).toEqual(group);
+        }
+        expect(groups.size).toBe(new Set(xs.map(key)).size);
+      }),
+    );
+  });
+
+  it("rangeTo counts from 0", () => {
+    expect(rangeTo(3).toArray()).toEqual([0, 1, 2]);
+    expect(rangeTo(0).toArray()).toEqual([]);
   });
 });

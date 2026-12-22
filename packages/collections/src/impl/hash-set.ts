@@ -17,6 +17,7 @@ import type { Set } from "../interfaces/set.js";
 import type { Eq, Hash } from "../core/traits.js";
 import { HashMap } from "./hash-map.js";
 import { defaultEq, defaultHash } from "../utils/defaults.js";
+import { snapshot } from "../utils/snapshot.js";
 
 /**
  * Dummy value used for the HashMap backing the set.
@@ -133,7 +134,7 @@ export class HashSet<T> implements Set<T> {
 
   removeAll(other: Iterable<T>): boolean {
     let modified = false;
-    for (const element of other) {
+    for (const element of snapshot(other)) {
       if (this.remove(element)) {
         modified = true;
       }

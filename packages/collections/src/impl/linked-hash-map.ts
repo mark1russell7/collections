@@ -106,6 +106,11 @@ export class LinkedHashMap<K, V> implements MapLike<K, V> {
   // Doubly-linked list sentinels
   private _head: LinkedNode<K, V> | null = null;
   private _tail: LinkedNode<K, V> | null = null;
+  /**
+   * The count of changes of the linked list (a key added, removed or moved to the end, a clear). An iterator records it
+   * at its start and throws when it changes, as a HashMap does. Before, a delete in a loop ended the loop early.
+   */
+  private _modCount = 0;
 
   constructor(options: LinkedHashMapOptions<K, V> = {}) {
     const {
@@ -323,6 +328,7 @@ export class LinkedHashMap<K, V> implements MapLike<K, V> {
     this._size = 0;
     this._head = null;
     this._tail = null;
+    this._modCount++;
   }
 
   // ========================================================================
@@ -330,14 +336,8 @@ export class LinkedHashMap<K, V> implements MapLike<K, V> {
   // ========================================================================
 
   putAll(other: MapLike<K, V> | Iterable<Entry<K, V>>): void {
-    if ('entries' in other && typeof other.entries === 'function') {
-      for (const entry of other.entries()) {
-        this.set(entry.key, entry.value);
-      }
-    } else {
-      for (const entry of other as Iterable<Entry<K, V>>) {
-        this.set(entry.key, entry.value);
-      }
+    for (const entry of other) {
+      this.set(entry.key, entry.value);
     }
   }
 
@@ -415,25 +415,31 @@ export class LinkedHashMap<K, V> implements MapLike<K, V> {
   // ========================================================================
 
   *keys(): IterableIterator<K> {
+    const expected = this._modCount;
     let node = this._head;
     while (node !== null) {
       yield node.key;
+      this.checkUnchanged(expected);
       node = node.after;
     }
   }
 
   *values(): IterableIterator<V> {
+    const expected = this._modCount;
     let node = this._head;
     while (node !== null) {
       yield node.value;
+      this.checkUnchanged(expected);
       node = node.after;
     }
   }
 
   *entries(): IterableIterator<Entry<K, V>> {
+    const expected = this._modCount;
     let node = this._head;
     while (node !== null) {
       yield { key: node.key, value: node.value };
+      this.checkUnchanged(expected);
       node = node.after;
     }
   }
@@ -455,6 +461,13 @@ export class LinkedHashMap<K, V> implements MapLike<K, V> {
   // ========================================================================
   // Private helpers
   // ========================================================================
+
+  /** This method throws when the map changed structurally after an iterator started. */
+  private checkUnchanged(expected: number): void {
+    if (this._modCount !== expected) {
+      throw new Error("LinkedHashMap changed during iteration");
+    }
+  }
 
   private getNode(key: K): LinkedNode<K, V> | null {
     const hashCode = this._hash(key);
@@ -500,6 +513,7 @@ export class LinkedHashMap<K, V> implements MapLike<K, V> {
     if (this._tail === null) this._head = node;
     else this._tail.after = node;
     this._tail = node;
+    this._modCount++;
   }
 
   private removeFromList(node: LinkedNode<K, V>): void {
@@ -508,6 +522,7 @@ export class LinkedHashMap<K, V> implements MapLike<K, V> {
     if (node.after !== null) node.after.before = node.before;
     else this._tail = node.before;
     node.before = node.after = null;
+    this._modCount++;
   }
 
   private moveToEnd(node: LinkedNode<K, V>): void {

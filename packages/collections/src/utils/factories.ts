@@ -18,17 +18,17 @@ import { compose } from "../core/middleware.js";
 // Empty collections
 // ============================================================================
 
+const EMPTY_LIST_CACHE = new Map<any, any>();
+
 /**
- * This value is an empty, immutable list.
- * Multiple calls return the same instance (singleton pattern).
+ * This function gives an empty, immutable list.
+ * Each call gives the same instance.
  *
  * @example
  * const list = emptyList<number>()
  * list.size // 0
  * list.add(1) // Error: Cannot modify readonly collection
  */
-const EMPTY_LIST_CACHE = new Map<any, any>();
-
 export function emptyList<T>(): List<T> {
   const key = "list";
   if (!EMPTY_LIST_CACHE.has(key)) {
@@ -38,11 +38,11 @@ export function emptyList<T>(): List<T> {
   return EMPTY_LIST_CACHE.get(key);
 }
 
-/**
- * This value is an empty, immutable queue.
- */
 const EMPTY_QUEUE_CACHE = new Map<any, any>();
 
+/**
+ * This function gives an empty, immutable queue. Each call gives the same instance.
+ */
 export function emptyQueue<T>(): Queue<T> {
   const key = "queue";
   if (!EMPTY_QUEUE_CACHE.has(key)) {
@@ -52,11 +52,11 @@ export function emptyQueue<T>(): Queue<T> {
   return EMPTY_QUEUE_CACHE.get(key);
 }
 
-/**
- * This value is an empty, immutable map.
- */
 const EMPTY_MAP_CACHE = new Map<any, any>();
 
+/**
+ * This function gives an empty, immutable map. Each call gives the same instance.
+ */
 export function emptyMap<K, V>(): MapLike<K, V> {
   const key = "map";
   if (!EMPTY_MAP_CACHE.has(key)) {

@@ -298,6 +298,7 @@ type AlternativePath: build/graph/index.d.ts#AlternativePath
 type AlternativePaths: build/graph/index.d.ts#AlternativePaths
 type AlternativePathsOptions: build/graph/index.d.ts#AlternativePathsOptions
 type Antichain: build/graph/index.d.ts#Antichain
+type ComponentHeightsOptions: build/graph/index.d.ts#ComponentHeightsOptions
 type CriticalPath: build/graph/index.d.ts#CriticalPath
 type HittingSet: build/graph/index.d.ts#HittingSet
 type HittingSetChoice: build/graph/index.d.ts#HittingSetChoice
@@ -332,13 +333,17 @@ type TwoTerminalReliability: build/graph/index.d.ts#TwoTerminalReliability
 type WeightedEdge: build/graph/index.d.ts#WeightedEdge
 type WeightedPath: build/graph/index.d.ts#WeightedPath
 alternativePaths: build/graph/index.d.ts#alternativePaths
+componentHeights: build/graph/index.d.ts#componentHeights
 criticalPath: build/graph/index.d.ts#criticalPath
+cyclicComponents: build/graph/index.d.ts#cyclicComponents
 hubBreadthFirstOrder: build/graph/index.d.ts#hubBreadthFirstOrder
 listSchedule: build/graph/index.d.ts#listSchedule
 maxWeightAntichain: build/graph/index.d.ts#maxWeightAntichain
 minimumHittingSet: build/graph/index.d.ts#minimumHittingSet
 pathSetReliability: build/graph/index.d.ts#pathSetReliability
 periodSchedule: build/graph/index.d.ts#periodSchedule
+postorder: build/graph/index.d.ts#postorder
+reachableCompact: build/graph/index.d.ts#reachableCompact
 shortestPath: build/graph/index.d.ts#shortestPath
 stopOrder: build/graph/index.d.ts#stopOrder
 strongComponentsCompact: build/graph/index.d.ts#strongComponentsCompact
@@ -611,6 +616,11 @@ interface AlternativePathsOptions<Node> extends ShortestPathOptions<Node> {
 interface Antichain<Id> {
   readonly nodes: readonly Id[];
   readonly weight: number;
+}
+
+### build/graph/index.d.ts#ComponentHeightsOptions
+interface ComponentHeightsOptions {
+  readonly isJoint?: (node: number) => boolean;
 }
 
 ### build/graph/index.d.ts#CriticalPath
@@ -901,8 +911,14 @@ interface WeightedPath<Node> {
 ### build/graph/index.d.ts#alternativePaths
 export declare function alternativePaths<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: AlternativePathsOptions<Node>): AlternativePaths<Node>;
 
+### build/graph/index.d.ts#componentHeights
+export declare function componentHeights(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>, options?: ComponentHeightsOptions): Int32Array;
+
 ### build/graph/index.d.ts#criticalPath
 export declare function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
+
+### build/graph/index.d.ts#cyclicComponents
+export declare function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
 
 ### build/graph/index.d.ts#hubBreadthFirstOrder
 export declare function hubBreadthFirstOrder(n: number, edges?: readonly WeightedEdge[], compare?: (i: number, j: number) => number): number[];
@@ -921,6 +937,12 @@ export declare function pathSetReliability<N>(paths: readonly (readonly number[]
 
 ### build/graph/index.d.ts#periodSchedule
 export declare function periodSchedule<K, R = undefined>(tasks: Iterable<ScheduleTask<K>>, options?: PeriodScheduleOptions<K, R>): PeriodSchedule<K, R>;
+
+### build/graph/index.d.ts#postorder
+export declare function postorder<Id>(from: Id, successors: (node: Id) => Iterable<Id> | undefined): Id[];
+
+### build/graph/index.d.ts#reachableCompact
+export declare function reachableCompact(n: number, start: ArrayLike<number>, targets: ArrayLike<number>, from: Iterable<number>): Uint8Array;
 
 ### build/graph/index.d.ts#shortestPath
 export declare function shortestPath<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: ShortestPathOptions<Node>): ShortestPath<Node>;

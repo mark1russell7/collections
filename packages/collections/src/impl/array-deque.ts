@@ -15,6 +15,7 @@
 import type { Deque } from "../interfaces/queue.js";
 import type { Eq } from "../core/traits.js";
 import { defaultEq } from "../utils/defaults.js";
+import { snapshot } from "../utils/snapshot.js";
 
 /**
  * Options for making an ArrayDeque.
@@ -29,7 +30,7 @@ export interface ArrayDequeOptions<T> {
 
   /**
    * Equality function for comparing elements.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   eq?: Eq<T>;
 }
@@ -228,7 +229,7 @@ export class ArrayDeque<T> implements Deque<T> {
 
   addAll(other: Iterable<T>): boolean {
     let modified = false;
-    for (const element of other) {
+    for (const element of snapshot(other)) {
       this.addLast(element);
       modified = true;
     }

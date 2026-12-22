@@ -9,6 +9,6 @@
   "site-name": "Collections",
   "roadmap": "docs/ROADMAP.md",
   "site-check": true,
-  "site-check-pages": "/,/structures/,/releases/,/status/",
-  "site-check-probe": "packages/site/src/check-probe.ts"
+  "site-check-pages": "/,/structures/,/benches/,/releases/,/status/",
+  "site-check-probe": "packages/site/src/check-probe.ts,/benches/=packages/site/src/benches-probe.ts"
 }

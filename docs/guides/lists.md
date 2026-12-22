@@ -90,7 +90,7 @@ assert.throws(() => list.pop());
 
 ## Find and remove an element
 
-`contains`, `indexOf` and `remove` compare the elements with the equality of the list. The default equality is `===`. Thus two objects with the same fields are two different elements.
+`contains`, `indexOf` and `remove` compare the elements with the equality of the list. The default equality is `defaultEq`: `===`, and `NaN` equals `NaN`. Thus two objects with the same fields are two different elements.
 
 ```ts
 import assert from "node:assert/strict";
@@ -120,14 +120,15 @@ assert.equal(list.size, 2);
 assert.equal(list.remove({ x: 9, y: 9 }), false);
 ```
 
-The default equality `===` does not find `NaN`, because `NaN === NaN` is false. A JavaScript `Set` finds it.
+The default equality finds `NaN`, as `includes` of an array and a JavaScript `Set` do. Before version 0.13.0, it did not.
 
 ```ts
 import assert from "node:assert/strict";
 import { arrayList } from "@mark1russell7/collections";
 
 const list = arrayList([NaN]);
-assert.equal(list.contains(NaN), false);
+assert.equal(list.contains(NaN), true);
+assert.equal(list.indexOf(NaN), 0);
 assert.equal(new Set([NaN]).has(NaN), true);
 ```
 

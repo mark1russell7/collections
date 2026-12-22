@@ -8,10 +8,11 @@
  * went straight to the map below, so they bypassed the behavior.)
  *
  * The semantics follow HashMap. One difference: `replaceEntry` and `deleteEntry` compare
- * values with Object.is, not with a map's custom value equality.
+ * values with `defaultEq`, not with a map's custom value equality.
  */
 
 import type { Entry, MapLike } from "../interfaces/map.js";
+import { defaultEq } from "../utils/defaults.js";
 
 type AnyFn = (...args: never[]) => unknown;
 
@@ -29,14 +30,14 @@ export function compositeMapMethod<K, V>(map: MapLike<K, V>, name: PropertyKey):
 
     case "replaceEntry":
       return ((key: K, oldValue: V, newValue: V): boolean => {
-        if (!map.has(key) || !Object.is(map.get(key), oldValue)) return false;
+        if (!map.has(key) || !defaultEq(map.get(key), oldValue)) return false;
         map.set(key, newValue);
         return true;
       }) as AnyFn;
 
     case "deleteEntry":
       return ((key: K, value: V): boolean => {
-        if (!map.has(key) || !Object.is(map.get(key), value)) return false;
+        if (!map.has(key) || !defaultEq(map.get(key), value)) return false;
         map.delete(key);
         return true;
       }) as AnyFn;

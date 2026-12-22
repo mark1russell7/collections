@@ -12,14 +12,15 @@ import type { Eq, Hash, Compare } from "../core/traits.js";
 // ============================================================================
 
 /**
- * Default equality using strict equality (===).
- * Works for primitives and reference equality for objects.
+ * The default equality of each collection: SameValueZero, the equality of a native `Map` and `Set`.
+ *
+ * It is `===`, but NaN equals NaN. Two objects are equal only when they are the same object.
  */
-export const defaultEq: Eq<any> = (a, b) => a === b;
+export const defaultEq: Eq<any> = (a, b) => a === b || (Number.isNaN(a) && Number.isNaN(b));
 
 /**
  * Structural equality for objects (shallow comparison of properties).
- * This function compares own enumerable properties using ===.
+ * This function compares own enumerable properties with `defaultEq`.
  */
 export const shallowEq: Eq<any> = (a, b) => {
   if (a === b) return true;
@@ -33,14 +34,11 @@ export const shallowEq: Eq<any> = (a, b) => {
 
   for (const key of keysA) {
     if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
-    if (a[key] !== b[key]) return false;
+    if (!defaultEq(a[key], b[key])) return false;
   }
 
   return true;
 };
-
-/** SameValueZero: the meaning of `===`, and NaN equals NaN. */
-const sameValueZero = (a: unknown, b: unknown): boolean => a === b || (Number.isNaN(a) && Number.isNaN(b));
 
 const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
 
@@ -60,7 +58,7 @@ function releasePairs(held: HeldPairs, mark: number): void {
 function equalElements(a: ArrayLike<unknown>, b: ArrayLike<unknown>): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
-    if (!sameValueZero(a[i], b[i])) return false;
+    if (!defaultEq(a[i], b[i])) return false;
   }
   return true;
 }
@@ -126,10 +124,10 @@ function equalObjects(a: any, b: any, held: HeldPairs): boolean {
   if (isBinary(a)) return equalElements(bytesOf(a), bytesOf(b));
   if (ArrayBuffer.isView(a)) return equalElements(a as unknown as ArrayLike<unknown>, b);
   if (isOpaque(a)) return false;
-  if (a instanceof Date && !sameValueZero(a.getTime(), b.getTime())) return false;
+  if (a instanceof Date && !defaultEq(a.getTime(), b.getTime())) return false;
   if (a instanceof RegExp && (a.source !== b.source || a.flags !== b.flags)) return false;
   if (a instanceof Error && !(a.name === b.name && a.message === b.message && equalValues(a.cause, b.cause, held))) return false;
-  if (isBoxed(a) && !sameValueZero(a.valueOf(), b.valueOf())) return false;
+  if (isBoxed(a) && !defaultEq(a.valueOf(), b.valueOf())) return false;
   if ((a instanceof Map || a instanceof Set) && !equalEntries(a, b, held)) return false;
   return equalKeys(a, b, held);
 }
@@ -140,7 +138,7 @@ function equalObjects(a: any, b: any, held: HeldPairs): boolean {
  * releases its pairs.
  */
 function equalValues(a: unknown, b: unknown, held: HeldPairs): boolean {
-  if (sameValueZero(a, b)) return true;
+  if (defaultEq(a, b)) return true;
   if (!isObject(a) || !isObject(b)) return false;
   if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
   let partners = held.partners.get(a);
@@ -177,7 +175,7 @@ function equalValues(a: unknown, b: unknown, held: HeldPairs): boolean {
 export const deepEq: Eq<any> = (a, b): boolean => equalValues(a, b, { partners: new Map(), log: [] });
 
 /**
- * Equality by comparing a specific property.
+ * Equality by one property or one function of the values. The results compare with `defaultEq`.
  *
  * @example
  * const userEq = eqBy<User, 'id'>('id')
@@ -188,7 +186,7 @@ export const eqBy = <T, K extends keyof T = keyof T>(
   keyOrFn: K | ((value: T) => any)
 ): Eq<T> => {
   const accessor = typeof keyOrFn === "function" ? keyOrFn : (v: T) => v[keyOrFn];
-  return (a, b) => accessor(a) === accessor(b);
+  return (a, b) => defaultEq(accessor(a), accessor(b));
 };
 
 // ============================================================================

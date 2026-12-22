@@ -13,8 +13,8 @@ export default defineConfig({
   base: site ? `${site.replace(/\/$/, "")}/` : "/",
   build: {
     target: "es2022",
-    // The site has two pages of its own: the home page and the structures explorer.
-    rollupOptions: { input: { main: `${siteDir}index.html`, structures: `${siteDir}structures/index.html` } },
+    // The site has three pages of its own: the home page, the structures explorer and the bench charts.
+    rollupOptions: { input: { main: `${siteDir}index.html`, structures: `${siteDir}structures/index.html`, benches: `${siteDir}benches/index.html` } },
   },
   // The measures come from the source, so the time of the data is the time of the commit.
   plugins: [siteKpi(() => ({ project: KPI_PROJECT, at: commitTime(process.env, siteDir), measures: siteMeasures(siteDir, packageDir) }))],

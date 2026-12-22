@@ -1,21 +1,39 @@
 /** These tests give the checks of a contract suite: each check passes or throws `ContractViolation`. */
 
 import { describe, it, expect } from "vitest";
-import { ContractViolation, deepEqual, holds, rejects, same, show } from "./check.js";
+import { ContractViolation, holds, rejects, same, show } from "./check.js";
+import { deepEq } from "../utils/defaults.js";
 
 describe("the checks of the contract suite", () => {
-  it("deepEqual compares JSON values, arrays, plain objects and maps", () => {
-    expect(deepEqual({ a: [1, { b: null }] }, { a: [1, { b: null }] })).toBe(true);
-    expect(deepEqual({ a: 1 }, { a: 1, b: 2 })).toBe(false);
-    expect(deepEqual({ a: 1, c: 2 }, { a: 1, b: 2 })).toBe(false);
-    expect(deepEqual([1, 2], [1, 2, 3])).toBe(false);
-    expect(deepEqual(new Map([["a", 1], ["b", 2]]), new Map([["b", 2], ["a", 1]]))).toBe(true);
-    expect(deepEqual(new Map([["a", 1]]), new Map([["a", 2]]))).toBe(false);
-    expect(deepEqual(new Map([["a", 1]]), new Map([["b", 1]]))).toBe(false);
-    expect(deepEqual(new Map(), new Map([["a", 1]]))).toBe(false);
-    expect(deepEqual(null, undefined)).toBe(false);
-    expect(deepEqual(NaN, NaN)).toBe(true);
-    expect(deepEqual(new Date(0), new Date(0))).toBe(false);
+  it("same compares with deepEq, the deep equality of the collections", () => {
+    const equal: [unknown, unknown][] = [
+      [{ a: [1, { b: null }] }, { a: [1, { b: null }] }],
+      [new Map([["a", 1], ["b", 2]]), new Map([["b", 2], ["a", 1]])],
+      [Number.NaN, Number.NaN],
+      [0, -0],
+      [new Date(0), new Date(0)],
+      [new Set([1, 2]), new Set([2, 1])],
+    ];
+    const different: [unknown, unknown][] = [
+      [{ a: 1 }, { a: 1, b: 2 }],
+      [[1, 2], [1, 2, 3]],
+      [new Map([["a", 1]]), new Map([["b", 1]])],
+      [null, undefined],
+      [new Date(0), new Date(1)],
+      [{}, Object.create(null)],
+    ];
+    for (const [actual, expected] of [...equal, ...different]) {
+      let passes = true;
+      try {
+        same(actual, expected, "the pair");
+      } catch (error) {
+        expect(error).toBeInstanceOf(ContractViolation);
+        passes = false;
+      }
+      expect(passes).toBe(deepEq(actual, expected));
+    }
+    for (const [actual, expected] of equal) expect(() => same(actual, expected, "the pair")).not.toThrow();
+    for (const [actual, expected] of different) expect(() => same(actual, expected, "the pair")).toThrow(ContractViolation);
   });
 
   it("show gives JSON, a map as its entries, and undefined", () => {

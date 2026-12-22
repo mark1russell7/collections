@@ -7,9 +7,8 @@ The entry `@mark1russell7/collections/testing` gives the small checks of a contr
 | Check | What it does |
 | --- | --- |
 | `holds(condition, what)` | It throws a `ContractViolation` with the text `what` when `condition` is false. |
-| `same(actual, expected, what)` | It throws a `ContractViolation` when the two values are not equal by `deepEqual`. The message shows the two values. |
+| `same(actual, expected, what)` | It throws a `ContractViolation` when the two values are not equal by `deepEq` of the root entry. The message shows the two values. |
 | `rejects(start, what)` | It starts an operation that must give a rejected promise, and gives the error. |
-| `deepEqual(actual, expected)` | It gives true when two JSON values and maps are equal. |
 | `show(value)` | It gives the text of a value for a message, with a `Map` as its entries. |
 
 ```ts
@@ -52,25 +51,21 @@ await assert.rejects(
 );
 ```
 
-## `deepEqual` is not `deepEq`
+## One deep equality
 
-`deepEqual` of this entry is for JSON values in tests. The root entry has `deepEq`, the deep equality of the collections, for example for the option `keyEq` of `hashMap`. The two differ in these cases:
-
-- A `Date`, a `Set` or an instance of a class equals only itself under `deepEqual`. Under `deepEq`, two dates of the same time are equal.
-- `0` does not equal `-0` under `deepEqual`. It does under `deepEq`.
-- `{}` equals `Object.create(null)` under `deepEqual`. It does not under `deepEq`.
+`same` compares with `deepEq` of the root entry, the deep equality of the collections. The guide of [equality, hashes and order](equality-and-order.md) tells its rules. Before version 0.13.0, this entry had its own function `deepEqual`, with a different meaning for dates, sets and -0. Use `deepEq` in its place.
 
 ```ts
 import assert from "node:assert/strict";
-import { deepEq } from "@mark1russell7/collections";
-import { deepEqual } from "@mark1russell7/collections/testing";
+import { ContractViolation, same } from "@mark1russell7/collections/testing";
 
-assert.equal(deepEqual(new Map([["a", [1]]]), new Map([["a", [1]]])), true);
-assert.equal(deepEqual(new Date(0), new Date(0)), false);
-assert.equal(deepEq(new Date(0), new Date(0)), true);
-assert.equal(deepEqual(0, -0), false);
-assert.equal(deepEq(0, -0), true);
+same(new Map([["a", [1]]]), new Map([["a", [1]]]), "the map");
+same(new Date(0), new Date(0), "the date");
+same(0, -0, "zero");
+assert.throws(() => same({ a: 1 }, { a: 1, b: undefined }, "the record"), ContractViolation);
 ```
+
+To tell 0 from -0, use `holds` with `Object.is`.
 
 ## A suite for each implementation
 

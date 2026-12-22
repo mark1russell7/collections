@@ -3,7 +3,7 @@
  * left takers waiting). The tests of the channels moved to `@mark1russell7/service` with the channels (C26).
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import fc from "fast-check";
 import { asyncQueue } from "../async/async-queue.js";
 
@@ -180,5 +180,98 @@ describe("peek on an empty queue (audit pass 2)", () => {
     const peeked = queue.peek();
     queue.close();
     await expect(peeked).rejects.toThrow(/closed/);
+  });
+});
+
+describe("AsyncQueue: the plain reads and the waits (C10)", () => {
+  it("waitTake gives an element at once, or later, or never after a cancel", async () => {
+    const queue = asyncQueue<number>();
+    const seen: unknown[] = [];
+    const wait = (): (() => boolean) => queue.waitTake((x) => seen.push(x), (error) => seen.push(error.message));
+    await queue.put(1);
+    expect(wait()()).toBe(false); // the element is taken, so there is nothing to cancel
+    expect(seen).toEqual([1]);
+
+    const cancelled = wait();
+    const later = wait();
+    expect(queue.getStats().waitingTakers).toBe(2);
+    expect([cancelled(), cancelled()]).toEqual([true, false]);
+    await queue.put(2);
+    expect(seen).toEqual([1, 2]);
+    expect(later()).toBe(false);
+
+    queue.close();
+    expect(wait()()).toBe(false);
+    expect(seen).toEqual([1, 2, "Queue is closed and empty"]);
+  });
+
+  it("tryPut refuses on a full queue and on a closed queue", () => {
+    const queue = asyncQueue<number>({ capacity: 1 });
+    expect([queue.tryPut(1), queue.isFull, queue.tryPut(2), queue.size, queue.isEmpty]).toEqual([true, true, false, 1, false]);
+    queue.close();
+    expect(queue.isClosed).toBe(true);
+    expect(queue.tryTake()).toBe(1);
+    expect(queue.tryPut(3)).toBe(false);
+    expect(queue.isEmpty).toBe(true);
+  });
+
+  it("peek gives the element of a waiting put, and takes nothing", async () => {
+    const queue = asyncQueue<string>({ capacity: 0 });
+    expect(queue.tryPeek()).toBeUndefined();
+    const put = queue.put("a");
+    expect(await queue.peek()).toBe("a");
+    expect(queue.getStats().waitingPutters).toBe(1);
+    expect(await queue.take()).toBe("a");
+    await put;
+  });
+
+  it("the time-out of the queue ends a put, a take and a peek, and the queue forgets each of them", async () => {
+    const full = asyncQueue<number>({ capacity: 1, timeout: 5 });
+    await full.put(1);
+    await expect(within(full.put(2), "put")).rejects.toThrow("Put timeout after 5ms");
+    expect(full.drain()).toEqual([1]);
+    await expect(within(full.take(), "take")).rejects.toThrow("Take timeout after 5ms");
+    await expect(within(full.peek(), "peek")).rejects.toThrow("Peek timeout after 5ms");
+    expect(full.getStats()).toMatchObject({ waitingPutters: 0, waitingTakers: 0 });
+    expect(full.tryPut(3)).toBe(true); // no taker that timed out gets the element
+    expect(full.size).toBe(1);
+  });
+
+  it("an element, a put and a close before the time-out stop its timer", async () => {
+    vi.useFakeTimers();
+    try {
+      const queue = asyncQueue<number>({ capacity: 1, timeout: 50 });
+      const [take, peek] = [queue.take(), queue.peek()];
+      await queue.put(1);
+      expect([await take, await peek]).toEqual([1, 1]);
+      await queue.put(2);
+      const puts = [queue.put(3), queue.put(4)];
+      expect(vi.getTimerCount()).toBe(2);
+      expect([queue.tryTake(), vi.getTimerCount()]).toEqual([2, 1]);
+      expect(queue.drain()).toEqual([3, 4]);
+      await Promise.all(puts);
+      expect(vi.getTimerCount()).toBe(0);
+      const waiting = [queue.take(), queue.peek()].map((promise) => promise.catch((error: Error) => error.message));
+      expect(vi.getTimerCount()).toBe(2);
+      queue.close();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(await Promise.all(waiting)).toEqual(["Queue is closed and empty", "Queue is closed and empty"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the iterator gives the time-out of a take as an error", async () => {
+    const queue = asyncQueue<number>({ timeout: 5 });
+    await expect(within(queue[Symbol.asyncIterator]().next(), "next")).rejects.toThrow("Take timeout");
+  });
+
+  it("getStats and the text give the state", async () => {
+    const queue = asyncQueue<number>({ capacity: 2 });
+    await queue.put(1);
+    expect(queue.getStats()).toEqual({
+      size: 1, capacity: 2, isEmpty: false, isFull: false, isClosed: false, waitingPutters: 0, waitingTakers: 0, remainingCapacity: 1,
+    });
+    expect(String(queue)).toBe("AsyncQueue[size=1, capacity=2, closed=false]");
   });
 });

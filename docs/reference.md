@@ -1817,8 +1817,9 @@ const deepEq: Eq<any>;
 const defaultCompare: Compare<any>;
 
 /**
- * Default equality using strict equality (===).
- * Works for primitives and reference equality for objects.
+ * The default equality of each collection: SameValueZero, the equality of a native `Map` and `Set`.
+ *
+ * It is `===`, but NaN equals NaN. Two objects are equal only when they are the same object.
  */
 const defaultEq: Eq<any>;
 
@@ -1898,7 +1899,7 @@ const enhanceMethod: <C extends object, K extends keyof C & string>(methodName: 
 function enumerate<T>(iterable: Iterable<T>): Generator<[number, T]>;
 
 /**
- * Equality by comparing a specific property.
+ * Equality by one property or one function of the values. The results compare with `defaultEq`.
  *
  * @example
  * const userEq = eqBy<User, 'id'>('id')
@@ -2509,7 +2510,7 @@ function semaphore(permits: number): Semaphore;
 
 /**
  * Structural equality for objects (shallow comparison of properties).
- * This function compares own enumerable properties using ===.
+ * This function compares own enumerable properties with `defaultEq`.
  */
 const shallowEq: Eq<any>;
 
@@ -2741,7 +2742,12 @@ function unionRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): In
 /** This function makes a sliding window of specified size. */
 function window<T>(iterable: Iterable<T>, size: number): Generator<T[]>;
 
-/** Zips multiple iterables together. */
+/**
+ * Zips multiple iterables together.
+ *
+ * The result ends with the shortest iterable, and it is empty when there is no iterable. At its end, and when its reader
+ * stops early, it closes each iterable that has more elements.
+ */
 function zip<T extends any[]>(...iterables: { [K in keyof T]: Iterable<T[K]>; }): Generator<T>;
 ````
 
@@ -3727,7 +3733,7 @@ function toArray<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Leaf[];
 
 ```ts
 import {
-  ContractViolation, deepEqual, holds, rejects, same, show,
+  ContractViolation, holds, rejects, same, show,
 } from "@mark1russell7/collections/testing";
 ```
 
@@ -3736,21 +3742,6 @@ import {
 class ContractViolation extends Error {
   override readonly name = "ContractViolation";
 }
-
-/**
- * This function compares two values deeply: JSON values, arrays, plain objects and maps. Two maps
- * are equal when they have the same keys with equal values, in any order.
- *
- * This function is for JSON values in tests. It is not `deepEq`, the equality of the collections,
- * and it differs in these cases:
- *
- * - A `Date`, a `Set` or an instance of a class equals only itself here. So `new Date(0)` does not
- *   equal `new Date(0)` here, and it does under `deepEq`.
- * - 0 does not equal -0 here, and it does under `deepEq`.
- * - `{}` equals `Object.create(null)` here, and it does not under `deepEq`.
- * - A cyclic value exhausts the stack here, and it ends under `deepEq`.
- */
-function deepEqual(actual: unknown, expected: unknown): boolean;
 
 /** This function throws `ContractViolation` when the condition is false. */
 function holds(condition: boolean, what: string): void;
@@ -3761,7 +3752,7 @@ function holds(condition: boolean, what: string): void;
  */
 function rejects(start: () => Promise<unknown>, what: string): Promise<unknown>;
 
-/** This function throws `ContractViolation` when the two values are not deeply equal. */
+/** This function throws `ContractViolation` when the two values are not equal by `deepEq`, the deep equality of the root entry. */
 function same(actual: unknown, expected: unknown, what: string): void;
 
 /** This function gives the text of a value for a message: JSON, with a `Map` as its entries. */

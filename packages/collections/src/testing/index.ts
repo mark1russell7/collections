@@ -4,4 +4,4 @@
  * This entry imports no test framework. The runtime entries of the package do not import this entry.
  */
 
-export { ContractViolation, deepEqual, holds, rejects, same, show } from "./check.js";
+export { ContractViolation, holds, rejects, same, show } from "./check.js";

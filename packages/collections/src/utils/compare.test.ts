@@ -11,6 +11,7 @@ import { treeSet } from "../impl/tree-set.js";
 import {
   booleanCompare,
   comparing,
+  comparingKey,
   dateCompare,
   defaultCompare,
   nullsFirst,
@@ -156,5 +157,38 @@ describe("the comparators in a sorted collection (C38)", () => {
 
   it("gives -1, 0 or 1 with numberCompare", () => {
     expect([numberCompare(1, 1e9), numberCompare(5, 5), numberCompare(Number.MAX_VALUE, -Number.MAX_VALUE)]).toEqual([-1, 0, 1]);
+  });
+});
+
+describe("the combinators of comparators", () => {
+  const sign = (compare: Compare<any>, a: unknown, b: unknown): number => Math.sign(compare(a, b));
+
+  it("stringCompareIgnoreCase takes two cases of a text as equal", () => {
+    expect([sign(stringCompareIgnoreCase, "Ab", "aB"), sign(stringCompareIgnoreCase, "A", "b"), sign(stringCompareIgnoreCase, "b", "A")]).toEqual([0, -1, 1]);
+  });
+
+  it("comparing and comparingKey order by one part, with the comparator of the caller", () => {
+    const [a, b] = [{ n: 1 }, { n: 2 }];
+    for (const [up, down] of [
+      [comparing<{ n: number }>("n"), comparing<{ n: number }>("n", reversed(numberCompare))],
+      [comparing<{ n: number }>((x) => x.n), comparing<{ n: number }>((x) => x.n, reversed(numberCompare))],
+      [comparingKey((x: { n: number }) => x.n), comparingKey((x: { n: number }) => x.n, reversed(numberCompare))],
+    ]) {
+      expect([sign(up!, a, b), sign(up!, b, a), sign(up!, a, { n: 1 }), sign(down!, a, b)]).toEqual([-1, 1, 0, 1]);
+    }
+  });
+
+  it("thenComparing takes the first result that is not 0, and gives 0 with no comparator", () => {
+    const compare = thenComparing<[number, number]>(comparing((p) => p[0]), comparing((p) => p[1]));
+    expect([sign(compare, [1, 9], [2, 0]), sign(compare, [1, 9], [1, 0]), sign(compare, [1, 1], [1, 1])]).toEqual([-1, 1, 0]);
+    expect(thenComparing()(1, 2)).toBe(0);
+  });
+
+  it("nullsFirst and nullsLast put null and undefined at one end, and compare the other values", () => {
+    const values = [3, null, 1, undefined, 2];
+    const by = (compare: Compare<number | null | undefined>) => [1, 2, 3, null].map((x) => values.filter((v) => compare(v, x) < 0).length);
+    expect(by(nullsFirst(numberCompare))).toEqual([2, 3, 4, 0]);
+    expect(by(nullsLast(numberCompare))).toEqual([0, 1, 2, 3]);
+    expect([nullsFirst(numberCompare)(null, undefined), nullsLast(numberCompare)(undefined, null)]).toEqual([0, 0]);
   });
 });

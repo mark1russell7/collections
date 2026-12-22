@@ -107,7 +107,8 @@ function check(s: S, m: M): void {
   expect(s.isEmpty).toBe(m.length === 0);
   expect(s.toArray()).toEqual(m);
   expect([...s]).toEqual(m);
-  for (let i = 0; i < m.length; i++) expect(s.get(i)).toBe(m[i]);
+  // One assertion for all the reads keeps the time of the model test below half of its limit.
+  expect(m.map((_, i) => s.get(i))).toEqual(m);
   if (m.length > 0) {
     expect(s.first()).toBe(m[0]);
     expect(s.last()).toBe(m[m.length - 1]);

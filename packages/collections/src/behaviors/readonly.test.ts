@@ -27,7 +27,7 @@ const READS = new Set([
   "contains", "containsAll", "containsKey", "containsValue", "entries", "eq", "first", "forEach", "get", "getOrDefault",
   "getOrUndefined", "has", "indexOf", "keys", "last", "lastIndexOf", "peek", "peekFirst", "peekFirstOrUndefined",
   "peekLast", "peekLastOrUndefined", "peekOrUndefined", "toArray", "toSortedArray", "toString", "values", "comparator",
-  "clone", "getStats", "validate",
+  "clone", "getStats", "validate", "sizeOf",
   // The navigation of the sorted maps and sets
   "ceiling", "ceilingEntry", "ceilingKey", "floor", "floorEntry", "floorKey", "higher", "higherEntry", "higherKey",
   "lower", "lowerEntry", "lowerKey", "firstEntry", "firstKey", "lastEntry", "lastKey", "descendingIterator",

@@ -39,7 +39,9 @@ IntegerRange: build/index.d.ts#IntegerRange
 type KeyCheckOptions: build/index.d.ts#KeyCheckOptions
 type KeyedItem: build/index.d.ts#KeyedItem
 LRUCache: build/index.d.ts#LRUCache
+LRUCacheOptions: build/index.d.ts#LRUCacheOptions
 LRUOptions: build/index.d.ts#LRUOptions
+LRUSizeBound: build/index.d.ts#LRUSizeBound
 LinkedHashMap: build/index.d.ts#LinkedHashMap
 LinkedHashMapOptions: build/index.d.ts#LinkedHashMapOptions
 LinkedList: build/index.d.ts#LinkedList
@@ -1351,8 +1353,9 @@ interface KeyedItem {
 
 ### build/index.d.ts#LRUCache
 export declare class LRUCache<K, V> {
-  constructor(capacity: number, onEvict?: ((key: K, value: V) => void) | undefined);
+  constructor(capacity: number | LRUCacheOptions<K, V>, onEvict?: ((key: K, value: V) => void) | undefined);
   get size(): number;
+  get totalSize(): number;
   get isFull(): boolean;
   get(key: K): V | undefined;
   set(key: K, value: V): void;
@@ -1364,6 +1367,13 @@ export declare class LRUCache<K, V> {
   entries(): IterableIterator<[K, V]>;
 }
 
+### build/index.d.ts#LRUCacheOptions
+export interface LRUCacheOptions<K, V> {
+  capacity?: number | undefined;
+  size?: LRUSizeBound<K, V> | undefined;
+  onEvict?: ((key: K, value: V) => void) | undefined;
+}
+
 ### build/index.d.ts#LRUOptions
 export interface LRUOptions {
   capacity: number;
@@ -1373,6 +1383,12 @@ export interface LRUOptions {
     timestamp: number;
   }) => void;
   clock?: Clock;
+}
+
+### build/index.d.ts#LRUSizeBound
+export interface LRUSizeBound<K, V> {
+  max: number;
+  of: (value: V, key: K) => number;
 }
 
 ### build/index.d.ts#LinkedHashMap
@@ -2316,7 +2332,7 @@ export declare function linkedList<T>(optionsOrElements?: LinkedListOptions<T> |
 export declare function listOf<T>(...elements: T[]): ArrayList<T>;
 
 ### build/index.d.ts#lruCache
-export declare function lruCache<K, V>(capacity: number, onEvict?: (key: K, value: V) => void): LRUCache<K, V>;
+export declare function lruCache<K, V>(capacity: number | LRUCacheOptions<K, V>, onEvict?: (key: K, value: V) => void): LRUCache<K, V>;
 
 ### build/index.d.ts#lruMap
 export declare function lruMap<K, V>(options: LRUOptions): Middleware<MapLike<K, V>, MapLike<K, V> & {

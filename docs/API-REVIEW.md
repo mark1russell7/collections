@@ -8,7 +8,7 @@ A test (`src/api-review.test.ts`) compares this file with `test/api/public-api.t
 
 | Verdict | What it means | Names |
 |---|---|---|
-| keep | The name stays as it is. | 308 |
+| keep | The name stays as it is. | 310 |
 | change | The name stays, but its API changes. Mark decides each change (D1 to D6). | 23 |
 | remove | The name leaves the public API. No other file, test or doc of the repository uses it. The code stays only where a kept name uses it. Version 0.10.0 removes them (D3, C28, C29). | 72 |
 | move | The name goes to its home in the map. Collections keeps the name with a deprecation for one MINOR version. | 22 |
@@ -87,7 +87,7 @@ The counts are of the 360 names of `main`. The eight names of the removals have 
 | `evented`, `eventedList`, `eventedQueue`, `eventedMap`, `eventedDeque`, `ListEvents`, `QueueEvents`, `DequeEvents`, `MapEvents`, `CollectionEvents` | keep | These names are the evented behavior. `eventedQueue` and `eventedDeque` have no test yet. |
 | `synchronized`, `readWriteLock`, `synchronizedList`, `synchronizedMap`, `synchronizedCollection`, `synchronizedSet` | keep | These names are the lock behavior. Only `synchronized` and `readWriteLock` have tests. |
 | `reentrantSynchronized` | remove | It is not reentrant. Each use makes a new `Symbol`, so a nested use waits for the outer lock (C28). |
-| `lruMap`, `lruCache`, `LRUCache`, `LRUOptions` | keep | The tests examine the LRU order. |
+| `lruMap`, `lruCache`, `LRUCache`, `LRUOptions`, `LRUCacheOptions`, `LRUSizeBound` | keep | The tests examine the LRU order. |
 | `ttlMap`, `ttlCache`, `TTLCache`, `ttlCollection`, `TTLOptions` | change | `TTLCache` starts its own timer and reads `Date.now`. Decision D5 gives it a clock, so a test controls the time. |
 
 ### The async names

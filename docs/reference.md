@@ -14,26 +14,26 @@ import {
   Bounded, BoundedCollection, type BoundedOptions, Collection, CollectionEvents, Collector, Compare,
   type Deque, DequeEvents, ElementRemoval, Emitter, Entry, Eq, EventMap, Evented, Hash, HashMap,
   HashMapOptions, HashSet, HashSetOptions, type IAsyncQueue, type IPriorityQueue, IntegerRange,
-  type KeyCheckOptions, type KeyedItem, LRUCache, LRUOptions, LinkedHashMap, LinkedHashMapOptions,
-  LinkedList, LinkedListOptions, List, ListEvents, Listener, type ListenerErrorHandler, LockMode,
-  LockOptions, MapEvents, MapLike, MapRemoval, Middleware, NavigableMap, NavigableSet,
-  OverflowContext, OverflowHandler, OverflowPolicy, type Point, PriorityQueue, PriorityQueueOptions,
-  type Queue, QueueEvents, RandomAccess, RangeSet, Readonly, ReadonlyCollection, ReadonlyList,
-  ReadonlyMapLike, ReadonlyOptions, type ReadonlyQueue, ReadonlySet, RemovalChannel, RemovalReason,
-  RemovalSource, RwLock, SafeDequeOperations, SafeListOperations, SafeMapOperations,
-  SafeQueueOperations, Semaphore, Set, Settled, SortedMap, SortedSet, Stack, StorageListeners,
-  type SummaryLocation, type SummaryMonoid, type SummaryNode, type SummarySearch, type SummarySpec,
-  SummaryStatistics, SummaryTree, type SummaryTreeRecord, TTLCache, TTLOptions, TreeMap,
-  TreeMapOptions, TreeSet, TreeSetOptions, Unsubscribe, addRange, arrayDeque, arrayList, asSettled,
-  asyncQueue, average, averagingNumber, blockMethods, booleanCompare, bounded, boundedDeque,
-  boundedList, boundedMap, boundedQueue, buildList, buildMap, bundle, chunk, collect,
-  collectToArray, collectToList, collectToMap, collectToSet, combineHashes, compareKeys, comparing,
-  comparingKey, compose, concat, count, counting, createEmitter, dateCompare, deepEq,
-  defaultCompare, defaultEq, defaultHash, delegate, distinct, distinctConsecutive, dropIndex,
-  emptyList, emptyMap, emptyQueue, enhanceMethod, enumerate, eqBy, evented, eventedDeque,
-  eventedList, eventedMap, eventedQueue, every, filter, filtering, find, first, flatMap,
-  flatMapping, flatten, groupBy, groupingBy, groupingByWith, hasCapability, hashBy, hashMap,
-  hashNumber, hashSet, hashString, immutableListOf, immutableMapOf, interceptMethods,
+  type KeyCheckOptions, type KeyedItem, LRUCache, LRUCacheOptions, LRUOptions, LRUSizeBound,
+  LinkedHashMap, LinkedHashMapOptions, LinkedList, LinkedListOptions, List, ListEvents, Listener,
+  type ListenerErrorHandler, LockMode, LockOptions, MapEvents, MapLike, MapRemoval, Middleware,
+  NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy, type Point,
+  PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents, RandomAccess, RangeSet, Readonly,
+  ReadonlyCollection, ReadonlyList, ReadonlyMapLike, ReadonlyOptions, type ReadonlyQueue,
+  ReadonlySet, RemovalChannel, RemovalReason, RemovalSource, RwLock, SafeDequeOperations,
+  SafeListOperations, SafeMapOperations, SafeQueueOperations, Semaphore, Set, Settled, SortedMap,
+  SortedSet, Stack, StorageListeners, type SummaryLocation, type SummaryMonoid, type SummaryNode,
+  type SummarySearch, type SummarySpec, SummaryStatistics, SummaryTree, type SummaryTreeRecord,
+  TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet, TreeSetOptions, Unsubscribe, addRange,
+  arrayDeque, arrayList, asSettled, asyncQueue, average, averagingNumber, blockMethods,
+  booleanCompare, bounded, boundedDeque, boundedList, boundedMap, boundedQueue, buildList, buildMap,
+  bundle, chunk, collect, collectToArray, collectToList, collectToMap, collectToSet, combineHashes,
+  compareKeys, comparing, comparingKey, compose, concat, count, counting, createEmitter,
+  dateCompare, deepEq, defaultCompare, defaultEq, defaultHash, delegate, distinct,
+  distinctConsecutive, dropIndex, emptyList, emptyMap, emptyQueue, enhanceMethod, enumerate, eqBy,
+  evented, eventedDeque, eventedList, eventedMap, eventedQueue, every, filter, filtering, find,
+  first, flatMap, flatMapping, flatten, groupBy, groupingBy, groupingByWith, hasCapability, hashBy,
+  hashMap, hashNumber, hashSet, hashString, immutableListOf, immutableMapOf, interceptMethods,
   intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween, keysBetween,
   keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, map, mapOf, mapping, max,
   maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst, nullsLast,
@@ -603,10 +603,15 @@ interface KeyedItem {
  * const cache = lruCache<string, Data>(100)
  * cache.set('key', value)
  * cache.get('key') // Moves to front
+ *
+ * @example
+ * // At most 32 MB of bodies, with no limit on their number
+ * const bodies = lruCache<string, Uint8Array>({ size: { max: 32 * 1024 * 1024, of: (body) => body.length } })
  */
 class LRUCache<K, V> {
-  constructor(capacity: number, onEvict?: ((key: K, value: V) => void) | undefined);
+  constructor(capacity: number | LRUCacheOptions<K, V>, onEvict?: ((key: K, value: V) => void) | undefined);
   get size(): number;
+  get totalSize(): number;
   get isFull(): boolean;
   get(key: K): V | undefined;
   set(key: K, value: V): void;
@@ -618,6 +623,13 @@ class LRUCache<K, V> {
   entries(): IterableIterator<[K, V]>;
 }
 
+/** Options for an `LRUCache`. It needs `capacity`, `size`, or the two together. */
+interface LRUCacheOptions<K, V> {
+  capacity?: number | undefined;
+  size?: LRUSizeBound<K, V> | undefined;
+  onEvict?: ((key: K, value: V) => void) | undefined;
+}
+
 /** Options for LRU behavior. */
 interface LRUOptions {
   capacity: number;
@@ -627,6 +639,12 @@ interface LRUOptions {
     timestamp: number;
   }) => void;
   clock?: Clock;
+}
+
+/** The bound of an `LRUCache` in a unit of the caller, for example bytes. */
+interface LRUSizeBound<K, V> {
+  max: number;
+  of: (value: V, key: K) => number;
 }
 
 /**
@@ -2174,9 +2192,11 @@ function listOf<T>(...elements: T[]): ArrayList<T>;
 /**
  * This function makes an LRU cache.
  *
- * @throws RangeError when `capacity` is not a positive whole number.
+ * @param capacity - The maximum number of entries, or the options: a capacity, a bound on the sum of the sizes, or the two.
+ * @param onEvict - The function that the cache starts for each entry that it evicts.
+ * @throws RangeError when `capacity` or `size.max` is not a positive whole number, or when the options have no bound.
  */
-function lruCache<K, V>(capacity: number, onEvict?: (key: K, value: V) => void): LRUCache<K, V>;
+function lruCache<K, V>(capacity: number | LRUCacheOptions<K, V>, onEvict?: (key: K, value: V) => void): LRUCache<K, V>;
 
 /**
  * This function makes an LRU Map middleware.

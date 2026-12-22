@@ -396,7 +396,6 @@ toArray: build/functions.d.ts#toArray
 ## ./testing (build/testing/index.d.ts): names
 
 ContractViolation: build/testing/index.d.ts#ContractViolation
-deepEqual: build/testing/index.d.ts#deepEqual
 holds: build/testing/index.d.ts#holds
 rejects: build/testing/index.d.ts#rejects
 same: build/testing/index.d.ts#same
@@ -2648,9 +2647,6 @@ declare function compose<const L extends readonly Layer[]>(...layers: L & Chain<
 export declare class ContractViolation extends Error {
   override readonly name = "ContractViolation";
 }
-
-### build/testing/index.d.ts#deepEqual
-export declare function deepEqual(actual: unknown, expected: unknown): boolean;
 
 ### build/testing/index.d.ts#holds
 export declare function holds(condition: boolean, what: string): void;

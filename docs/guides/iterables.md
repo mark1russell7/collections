@@ -202,7 +202,7 @@ assert.deepEqual(byLetter.get("b").toArray(), ["banana", "blueberry"]);
 assert.equal(byLetter.size, 3);
 ```
 
-The map compares keys with `===`, as a JavaScript `Map` does. Thus two arrays with the same values are two keys. To group by two fields, make a string key.
+The map compares keys as a JavaScript `Map` does. Thus two arrays with the same values are two keys. To group by two fields, make a string key.
 
 ```ts
 import assert from "node:assert/strict";
@@ -339,4 +339,4 @@ assert.equal(plainMap.get("pear"), 4);
 assert.equal(hashedMap.get("pear"), 4);
 ```
 
-The two kinds of result compare keys with `===`. Use a `HashSet` or a `HashMap` with the operations of this package. Use a `Set` or a `Map` with other code.
+The two kinds of result compare keys with SameValueZero. Use a `HashSet` or a `HashMap` with the operations of this package. Use a `Set` or a `Map` with other code.

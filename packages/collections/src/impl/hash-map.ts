@@ -52,7 +52,7 @@ export interface HashMapOptions<K, V> {
 
   /**
    * Equality function for keys.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   eq?: Eq<K>;
 
@@ -76,7 +76,7 @@ export interface HashMapOptions<K, V> {
 
   /**
    * Equality function for values (used in containsValue).
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   valueEq?: Eq<V>;
 }

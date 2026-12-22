@@ -19,21 +19,24 @@ A collection finds, removes and sorts its elements with three kinds of function.
 
 | Function | Two values are equal when |
 | --- | --- |
-| `defaultEq` | they are `===`. Two objects are equal only when they are the same object |
-| `shallowEq` | they are `===`, or two objects with the same own keys and `===` values |
+| `defaultEq` | they are `===`, or the two are `NaN`. Two objects are equal only when they are the same object |
+| `shallowEq` | `defaultEq` holds, or two objects have the same own keys, and `defaultEq` holds for each value |
 | `deepEq` | they have the same structure, at each depth |
-| `eqBy(key)` | one key or one function of the two values gives `===` results |
+| `eqBy(key)` | one key or one function of the two values gives results that `defaultEq` holds equal |
 
 ```ts
 import assert from "node:assert/strict";
 import { defaultEq, shallowEq, deepEq, eqBy } from "@mark1russell7/collections";
 
+// defaultEq is the equality of a native Set
 assert.equal(defaultEq({ x: 1 }, { x: 1 }), false);
+assert.equal(defaultEq(NaN, NaN), true);
+assert.equal(defaultEq(0, -0), true);
 
-// shallowEq compares one level, with ===
+// shallowEq compares one level, with defaultEq
 assert.equal(shallowEq({ x: 1 }, { x: 1 }), true);
 assert.equal(shallowEq({ a: { b: 1 } }, { a: { b: 1 } }), false);
-assert.equal(shallowEq({ x: NaN }, { x: NaN }), false);
+assert.equal(shallowEq({ x: NaN }, { x: NaN }), true);
 
 // deepEq compares each level, and NaN equals NaN
 assert.equal(deepEq({ a: { b: [1, 2] } }, { a: { b: [1, 2] } }), true);
@@ -47,9 +50,11 @@ const sameUser = eqBy<User>("id");
 assert.equal(sameUser({ id: 1, name: "Ada" }, { id: 1, name: "A. Lovelace" }), true);
 ```
 
-`deepEq` compares by SameValueZero: `NaN` equals `NaN`, and 0 equals -0. Two objects must have the same prototype, so `{}` differs from an instance of a class with no fields. `Map` and `Set` compare by their entries in any order. A cycle is safe.
+The four functions compare a primitive in one way: `NaN` equals `NaN`, and 0 equals -0. This is SameValueZero, the equality of a native `Map` and `Set`. Each structure has `defaultEq` as its default. Thus a list, a hash set and a hash map find `NaN`. Before version 0.13.0, `defaultEq`, `shallowEq` and `eqBy` compared with `===`, and only `deepEq` held `NaN` equal.
 
-`eqBy` compares the results with `===`. Thus a field that holds an object, or `NaN`, does not make two values equal.
+Under `deepEq`, two objects must have the same prototype, so `{}` differs from an instance of a class with no fields. `Map` and `Set` compare by their entries in any order. A cycle is safe.
+
+`eqBy` compares the results with `defaultEq`. Thus two different objects in the field do not make two values equal.
 
 ## Hashes: defaultHash, hashBy and combineHashes
 

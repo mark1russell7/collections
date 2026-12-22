@@ -29,7 +29,7 @@ export interface ArrayDequeOptions<T> {
 
   /**
    * Equality function for comparing elements.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   eq?: Eq<T>;
 }

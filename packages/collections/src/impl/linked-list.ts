@@ -38,7 +38,7 @@ class Node<T> {
 export interface LinkedListOptions<T> {
   /**
    * Equality function for comparing elements.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   eq?: Eq<T>;
 }

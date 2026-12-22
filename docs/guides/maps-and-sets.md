@@ -84,7 +84,7 @@ assert.equal(stock.has("apples"), false);
 
 ## Keys that are objects
 
-The default equality of keys is `===`. Thus two objects with the same fields are two keys. Give `eq` and `hash` to `hashMap` to find a key by its fields. Equal keys must have the same hash.
+The default equality of keys is `defaultEq`, the equality of a native `Map`. Thus two objects with the same fields are two keys. Give `eq` and `hash` to `hashMap` to find a key by its fields. Equal keys must have the same hash.
 
 ```ts
 import assert from "node:assert/strict";

@@ -41,7 +41,7 @@ export interface HashSetOptions<T> {
 
   /**
    * Equality function for elements.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   eq?: Eq<T>;
 

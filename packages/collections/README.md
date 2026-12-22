@@ -119,6 +119,10 @@ Each guide has examples, and a test runs each example:
 - [Summary trees](https://github.com/mark1russell7/collections/blob/main/docs/guides/summary-tree.md): the spec, a search by a summary, positions in a text, the edits and `merge`
 - [Contract checks](https://github.com/mark1russell7/collections/blob/main/docs/guides/testing.md): `holds`, `same`, `rejects`, `deepEqual` and a suite for each implementation
 
+## Reference
+
+The [reference](https://github.com/mark1russell7/collections/blob/main/docs/reference.md) has each export of each entry, with its doc comment and its declaration. The build of the package makes it.
+
 ## Contract checks
 
 The entry `./testing` gives the small checks of a contract suite: `holds`, `same`, `rejects`, `deepEqual`, `show` and `ContractViolation`. These checks import no test framework.

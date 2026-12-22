@@ -30,6 +30,20 @@ assert.deepEqual(seen, [1, 2, 3, 4]);
 
 `map` does not read a value before `toArray` asks for one. `take` stops after two values, so `map` does not read the element `5`.
 
+Thus a lazy function can also read a source with no end. Put `take` in the chain to stop it:
+
+```ts
+import assert from "node:assert/strict";
+import { filter, map, take, toArray } from "@mark1russell7/collections";
+
+function* naturals(): Generator<number> {
+  for (let n = 1; ; n++) yield n;
+}
+
+const squares = map(naturals(), (n) => n * n);
+assert.deepEqual(toArray(take(filter(squares, (n) => n % 2 === 1), 3)), [1, 9, 25]);
+```
+
 ## pipe: a chain from left to right
 
 `pipe` gives a value to the first function, and the result of each function to the next function. A lazy function takes two arguments, so each step is a function of the iterable.

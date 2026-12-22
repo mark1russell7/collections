@@ -70,6 +70,21 @@ assert.deepEqual(dropped, ["a (first)", "d (last)", "c (last)"]);
 
 The removal channel of the layer gives each element that the policy removes. An `eventedList` above the layer gives a `remove` event for it. The guide [Write a layer](writing-layers.md) tells how the channel works.
 
+With the policy `throw`, an add to a full list throws an error. The `eventedList` above the layer then gives no event for that add:
+
+```ts
+import assert from "node:assert/strict";
+import { arrayList, boundedList, compose, eventedList } from "@mark1russell7/collections";
+
+const list = compose(eventedList<number>(), boundedList<number>({ capacity: 1 }))(arrayList<number>());
+const added: number[] = [];
+list.on("add", ({ value }) => added.push(value));
+
+list.add(7);
+assert.throws(() => list.add(8));
+assert.deepEqual(added, [7]);
+```
+
 ## The policies `reject`, `drop-newest` and `grow`
 
 The policies `reject` and `drop-newest` keep the new element out. An add method that gives a boolean gives `false` for that element. The other add methods give `undefined`.

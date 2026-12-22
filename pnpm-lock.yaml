@@ -196,13 +196,13 @@ importers:
         version: 0.5.40
       '@mark1russell7/boundaries':
         specifier: ^0.4.0
-        version: 0.4.0(@swc/core@1.16.30)(dependency-cruiser@18.9.0)
+        version: 0.4.1(@swc/core@1.16.30)(dependency-cruiser@18.9.0)
       '@mark1russell7/conventions':
         specifier: ^0.70.0
         version: 0.70.1
       '@mark1russell7/cue':
         specifier: ^2.0.0
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/rigor-mutation':
         specifier: ^0.2.1
         version: 0.2.28
@@ -238,7 +238,7 @@ importers:
         version: 0.9.18(zod@4.6.7)
       '@mark1russell7/optional':
         specifier: ^1.2.0
-        version: 1.8.0
+        version: 1.9.0
       '@mark1russell7/otel-ts':
         specifier: ^0.16.1
         version: 0.16.1
@@ -248,7 +248,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/rigor-bench':
         specifier: ^0.3.12
         version: 0.3.30(esbuild@0.28.2)
@@ -307,12 +307,12 @@ importers:
         specifier: workspace:*
         version: link:../collections
       '@mark1russell7/text':
-        specifier: ^0.0.40
-        version: 0.0.40
+        specifier: ^0.0.43
+        version: 0.0.43
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
-        version: 2.1.5
+        version: 2.1.6
       '@mark1russell7/site-pages':
         specifier: ^0.9.1
         version: 0.9.9
@@ -967,8 +967,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/boundaries@0.4.0':
-    resolution: {integrity: sha512-DWWmDVLJle+Yp4SeuY4xMBDXcMo7vBBMUjR7u3idApHmgY73Yw7I3GByPBxw+w6HHPcqcpl/tlrFgunJktEBVw==}
+  '@mark1russell7/boundaries@0.4.1':
+    resolution: {integrity: sha512-OJN9sf3ebeAI2Z8/7CRka+TgEIq9laKgwTUAQ5sKwbXRNSfhdimnLqShNzucpxbpUlhMH47jMrnxLXN9Mkp2Og==}
     engines: {node: '>=22'}
     peerDependencies:
       '@swc/core': ^1.10.0
@@ -988,8 +988,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/cue@2.1.5':
-    resolution: {integrity: sha512-mmlHp9mw0YL7NCwF0bZclVclRkycDL7+hPTPyOqvKDjLz5U1ebSKlxb5VMKm5RMZyjGxwzEQdyJ+I15XaP63kQ==}
+  '@mark1russell7/cue@2.1.6':
+    resolution: {integrity: sha512-msYQ8yMDaI0Q0sRPPpy+uzvZvXNaBbddbvkKtfTCFcklVdfgDFzjuIynbI0OQpJwZrmrnNT/vm20mYnf0bOCPg==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1001,8 +1001,8 @@ packages:
     resolution: {integrity: sha512-i43ZLUa2jfIqz3FHm89S226usUWvgQ2dw7Vf58oGifLDNOWdOZAJ7H6ULKeYPpZItKJQkLn97RKxfC53QTZw9w==}
     engines: {node: '>=22'}
 
-  '@mark1russell7/optional@1.8.0':
-    resolution: {integrity: sha512-0Da4pHtDY0l48eC9C8vUMd4ZSEqL7bCmpsIhu1SDLDInuKulgKor8AvsoJUwsF/zd7ccXZeIBHtB8lLNBp82IQ==}
+  '@mark1russell7/optional@1.9.0':
+    resolution: {integrity: sha512-TdL32y996/LVHhfW0tYeKSnxlIde/441yUrAZrILlhtcr3TkZLWbjaKjaQexgqbw2PRofz56lTcinG/SlWWKNg==}
     engines: {node: '>=22.12'}
 
   '@mark1russell7/otel-ts@0.16.1':
@@ -1190,6 +1190,10 @@ packages:
 
   '@mark1russell7/text@0.0.40':
     resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.0.43':
+    resolution: {integrity: sha512-S40DLoVykNVrHJKg+04EfYmDmQHGb+5C1k0Y0mF7uwuyf0M9q5jFEAsiWeU57DWJXm/mZvHM9nUMIP+372/qUw==}
     engines: {node: '>=22.12'}
 
   '@opentelemetry/api@1.10.0':
@@ -3257,7 +3261,7 @@ snapshots:
     dependencies:
       '@mark1russell7/conventions': 0.70.1
 
-  '@mark1russell7/boundaries@0.4.0(@swc/core@1.16.30)(dependency-cruiser@18.9.0)':
+  '@mark1russell7/boundaries@0.4.1(@swc/core@1.16.30)(dependency-cruiser@18.9.0)':
     optionalDependencies:
       '@swc/core': 1.16.30
       dependency-cruiser: 18.9.0
@@ -3271,13 +3275,13 @@ snapshots:
       acorn: 8.19.0
       yaml: 2.9.1
 
-  '@mark1russell7/cue@2.1.5': {}
+  '@mark1russell7/cue@2.1.6': {}
 
   '@mark1russell7/files@0.0.12': {}
 
   '@mark1russell7/files@0.0.13': {}
 
-  '@mark1russell7/optional@1.8.0': {}
+  '@mark1russell7/optional@1.9.0': {}
 
   '@mark1russell7/otel-ts@0.16.1':
     dependencies:
@@ -3325,7 +3329,7 @@ snapshots:
   '@mark1russell7/site-pages@0.9.9':
     dependencies:
       '@mark1russell7/files': 0.0.13
-      '@mark1russell7/optional': 1.8.0
+      '@mark1russell7/optional': 1.9.0
       '@mark1russell7/rigor-statistics': 0.2.42
       '@mark1russell7/text': 0.0.40
 
@@ -3344,6 +3348,8 @@ snapshots:
   '@mark1russell7/text@0.0.33': {}
 
   '@mark1russell7/text@0.0.40': {}
+
+  '@mark1russell7/text@0.0.43': {}
 
   '@opentelemetry/api@1.10.0': {}
 

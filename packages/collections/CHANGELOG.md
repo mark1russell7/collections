@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1
+
+### Patch Changes
+
+- f2d233e: The declarations of the build mark each exported name with `export`, because the new version of the build tool prints them so. The API is the same.
+
 ## 0.13.0
 
 ### Minor Changes

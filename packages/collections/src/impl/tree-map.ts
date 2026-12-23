@@ -62,6 +62,36 @@ function leftOf<K, V>(node: TreeNode<K, V> | null): TreeNode<K, V> | null {
 function rightOf<K, V>(node: TreeNode<K, V> | null): TreeNode<K, V> | null {
   return node === null ? null : node.right;
 }
+/** This function gives the node with the first key of a subtree. */
+function firstOf<K, V>(node: TreeNode<K, V>): TreeNode<K, V> {
+  while (node.left !== null) node = node.left;
+  return node;
+}
+/** This function gives the node with the last key of a subtree. */
+function lastOf<K, V>(node: TreeNode<K, V>): TreeNode<K, V> {
+  while (node.right !== null) node = node.right;
+  return node;
+}
+/** This function gives the node with the next key: the first of the right subtree, or the first parent on the right. */
+function nextOf<K, V>(node: TreeNode<K, V>): TreeNode<K, V> | null {
+  if (node.right !== null) return firstOf(node.right);
+  let parent = node.parent;
+  while (parent !== null && node === parent.right) {
+    node = parent;
+    parent = node.parent;
+  }
+  return parent;
+}
+/** This function gives the node with the previous key. */
+function previousOf<K, V>(node: TreeNode<K, V>): TreeNode<K, V> | null {
+  if (node.left !== null) return lastOf(node.left);
+  let parent = node.parent;
+  while (parent !== null && node === parent.left) {
+    node = parent;
+    parent = node.parent;
+  }
+  return parent;
+}
 function setColor<K, V>(node: TreeNode<K, V> | null, color: Color): void {
   if (node !== null) node.color = color;
 }
@@ -98,6 +128,11 @@ export interface TreeMapOptions<K, V> {
 export class TreeMap<K, V> implements NavigableMap<K, V> {
   private _root: TreeNode<K, V> | null = null;
   private _size: number = 0;
+  /**
+   * The count of structural changes (a key added or removed, a clear). An iterator records it at its start and throws
+   * when it changes, as a HashMap does. Before, a delete in a loop made the loop skip an entry.
+   */
+  private _modCount = 0;
   private readonly _compare: Compare<K>;
   private readonly _eq: Eq<K>;
   private readonly _valueEq: Eq<V>;
@@ -180,6 +215,7 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
     if (this._root === null) {
       this._root = this.createNode(key, value, Color.BLACK);
       this._size++;
+      this._modCount++;
       return undefined;
     }
 
@@ -217,6 +253,7 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
     }
 
     this._size++;
+    this._modCount++;
     this.fixAfterInsertion(newNode);
     return undefined;
   }
@@ -254,6 +291,7 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
     const oldValue = node.value;
     this.deleteNode(node);
     this._size--;
+    this._modCount++;
     return oldValue;
   }
 
@@ -264,12 +302,14 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
     }
     this.deleteNode(node);
     this._size--;
+    this._modCount++;
     return true;
   }
 
   clear(): void {
     this._root = null;
     this._size = 0;
+    this._modCount++;
   }
 
   // ========================================================================
@@ -277,14 +317,8 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
   // ========================================================================
 
   putAll(other: NavigableMap<K, V> | Iterable<Entry<K, V>>): void {
-    if ('entries' in other && typeof other.entries === 'function') {
-      for (const entry of other.entries()) {
-        this.set(entry.key, entry.value);
-      }
-    } else {
-      for (const entry of other as Iterable<Entry<K, V>>) {
-        this.set(entry.key, entry.value);
-      }
+    for (const entry of other) {
+      this.set(entry.key, entry.value);
     }
   }
 
@@ -356,14 +390,14 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
     if (this._root === null) {
       throw new Error("Map is empty");
     }
-    return this.getFirstNode(this._root).key;
+    return firstOf(this._root).key;
   }
 
   lastKey(): K {
     if (this._root === null) {
       throw new Error("Map is empty");
     }
-    return this.getLastNode(this._root).key;
+    return lastOf(this._root).key;
   }
 
   headMap(toKey: K): SortedMap<K, V> {
@@ -519,31 +553,33 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
 
   firstEntry(): Entry<K, V> | undefined {
     if (this._root === null) return undefined;
-    const node = this.getFirstNode(this._root);
+    const node = firstOf(this._root);
     return { key: node.key, value: node.value };
   }
 
   lastEntry(): Entry<K, V> | undefined {
     if (this._root === null) return undefined;
-    const node = this.getLastNode(this._root);
+    const node = lastOf(this._root);
     return { key: node.key, value: node.value };
   }
 
   pollFirstEntry(): Entry<K, V> | undefined {
     if (this._root === null) return undefined;
-    const node = this.getFirstNode(this._root);
+    const node = firstOf(this._root);
     const entry = { key: node.key, value: node.value };
     this.deleteNode(node);
     this._size--;
+    this._modCount++;
     return entry;
   }
 
   pollLastEntry(): Entry<K, V> | undefined {
     if (this._root === null) return undefined;
-    const node = this.getLastNode(this._root);
+    const node = lastOf(this._root);
     const entry = { key: node.key, value: node.value };
     this.deleteNode(node);
     this._size--;
+    this._modCount++;
     return entry;
   }
 
@@ -563,7 +599,7 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
   }
 
   *descendingKeys(): IterableIterator<K> {
-    yield* this.reverseInOrderTraversal(this._root, (node) => node.key);
+    yield* this.reverseInOrderTraversal((node) => node.key);
   }
 
   // ========================================================================
@@ -571,15 +607,15 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
   // ========================================================================
 
   *keys(): IterableIterator<K> {
-    yield* this.inOrderTraversal(this._root, (node) => node.key);
+    yield* this.inOrderTraversal((node) => node.key);
   }
 
   *values(): IterableIterator<V> {
-    yield* this.inOrderTraversal(this._root, (node) => node.value);
+    yield* this.inOrderTraversal((node) => node.value);
   }
 
   *entries(): IterableIterator<Entry<K, V>> {
-    yield* this.inOrderTraversal(this._root, (node) => ({
+    yield* this.inOrderTraversal((node) => ({
       key: node.key,
       value: node.value,
     }));
@@ -631,44 +667,42 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
     return null;
   }
 
-  private getFirstNode(node: TreeNode<K, V>): TreeNode<K, V> {
-    while (node.left !== null) {
-      node = node.left;
-    }
-    return node;
-  }
-
-  private getLastNode(node: TreeNode<K, V>): TreeNode<K, V> {
-    while (node.right !== null) {
-      node = node.right;
-    }
-    return node;
-  }
-
   private findValue(node: TreeNode<K, V> | null, value: V): boolean {
     if (node === null) return false;
     if (this._valueEq(node.value, value)) return true;
     return this.findValue(node.left, value) || this.findValue(node.right, value);
   }
 
-  private *inOrderTraversal<T>(
-    node: TreeNode<K, V> | null,
-    mapper: (node: TreeNode<K, V>) => T
-  ): IterableIterator<T> {
-    if (node === null) return;
-    yield* this.inOrderTraversal(node.left, mapper);
-    yield mapper(node);
-    yield* this.inOrderTraversal(node.right, mapper);
+  /**
+   * This method gives a value of each node, in the order of the keys. It steps to the next node by the
+   * links of the tree. Thus a pass over n entries takes O(n) steps and no stack.
+   */
+  private *inOrderTraversal<T>(mapper: (node: TreeNode<K, V>) => T): IterableIterator<T> {
+    const expected = this._modCount;
+    let node = this._root && firstOf(this._root);
+    while (node !== null) {
+      yield mapper(node);
+      this.checkUnchanged(expected);
+      node = nextOf(node);
+    }
   }
 
-  private *reverseInOrderTraversal<T>(
-    node: TreeNode<K, V> | null,
-    mapper: (node: TreeNode<K, V>) => T
-  ): IterableIterator<T> {
-    if (node === null) return;
-    yield* this.reverseInOrderTraversal(node.right, mapper);
-    yield mapper(node);
-    yield* this.reverseInOrderTraversal(node.left, mapper);
+  /** This method gives a value of each node, in the reverse order of the keys. */
+  private *reverseInOrderTraversal<T>(mapper: (node: TreeNode<K, V>) => T): IterableIterator<T> {
+    const expected = this._modCount;
+    let node = this._root && lastOf(this._root);
+    while (node !== null) {
+      yield mapper(node);
+      this.checkUnchanged(expected);
+      node = previousOf(node);
+    }
+  }
+
+  /** This method throws when the map changed structurally after an iterator started. */
+  private checkUnchanged(expected: number): void {
+    if (this._modCount !== expected) {
+      throw new Error("TreeMap changed during iteration");
+    }
   }
 
   // ========================================================================
@@ -780,7 +814,7 @@ export class TreeMap<K, V> implements NavigableMap<K, V> {
     let node = target;
     // A node with two children takes the key and value of its successor, then the successor goes
     if (node.left !== null && node.right !== null) {
-      const successor = this.getFirstNode(node.right);
+      const successor = firstOf(node.right);
       node.key = successor.key;
       node.value = successor.value;
       node = successor;

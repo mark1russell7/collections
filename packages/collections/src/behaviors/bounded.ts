@@ -1,5 +1,5 @@
 /**
- * Bounded behavior - Enforces capacity limits on collections.
+ * Bounded behavior: this module enforces capacity limits on collections.
  *
  * This module wraps collections to prevent them from exceeding a maximum size.
  * This module gives various overflow policies to handle full collections.
@@ -15,16 +15,21 @@
  * }
  */
 
+import { checkCapacity } from "../core/capacity.js";
 import type { Middleware } from "../core/middleware.js";
 import type { List } from "../interfaces/list.js";
 import type { Queue, Deque } from "../interfaces/queue.js";
 import type { MapLike } from "../interfaces/map.js";
+import { removals, removalSource, type ElementRemoval, type MapRemoval } from "../core/removals.js";
 import type { Collection } from "../interfaces/collection.js";
 import type {
   OverflowPolicy,
   OverflowHandler,
   OverflowContext,
 } from "../core/policies.js";
+import { hasMembers } from "./members.js";
+import type { Clock } from "@mark1russell7/algebra/clock";
+import { systemClock } from "../core/system-clock.js";
 
 /**
  * Options for bounded behavior.
@@ -46,6 +51,12 @@ export interface BoundedOptions<T> {
    * The behavior calls this function before it applies the policy.
    */
   onOverflow?: OverflowHandler<T>;
+
+  /**
+   * The clock of the `timestamp` of `onOverflow`. A test gives `fakeClock()` of `@mark1russell7/algebra/clock`.
+   * The default clock reads `Date.now()`.
+   */
+  clock?: Clock;
 }
 
 /**
@@ -60,277 +71,127 @@ export interface BoundedCollection {
 /**
  * This function makes a bounded List middleware.
  *
- * Intercepts add operations to enforce capacity limits.
+ * The layer bounds each add method of the base, also the deque and queue methods of a linked list (C42).
  * This function supports multiple overflow policies.
  */
 export function boundedList<T>(
   options: BoundedOptions<T>
 ): Middleware<List<T>, List<T> & BoundedCollection> {
-  const { capacity, policy = "throw", onOverflow } = options;
-
-  return (next: List<T>): List<T> & BoundedCollection => {
-    // An unshift puts the element at the front, so drop-oldest drops the last element for it
-    const handleOverflow = (element: T, dropFrom: "first" | "last" = "first"): void => {
-      // Call overflow handler if provided
-      if (onOverflow) {
-        const context: OverflowContext<T> = {
-          newElement: element,
-          currentSize: next.size,
-          capacity,
-          timestamp: Date.now(),
-        };
-        onOverflow(context);
-      }
-
-      // Apply policy
-      switch (policy) {
-        case "throw":
-          throw new Error(`List is full (capacity: ${capacity})`);
-
-        case "drop-oldest":
-          // Remove one element: the first, or the last for an unshift
-          if (!next.isEmpty) {
-            if (dropFrom === "last") next.pop();
-            else next.shift();
-          }
-          break;
-
-        case "drop-newest":
-          // Don't add the new element (do nothing)
-          return;
-
-        case "reject":
-          // Silently reject (return false for add operations)
-          return;
-
-        case "grow":
-          // Allow growth (do nothing, element will be added)
-          return;
-
-        case "block":
-          throw new Error("Block policy not supported for sync collections");
-
-        default:
-          throw new Error(`Unknown overflow policy: ${policy}`);
-      }
-    };
-
-    // After drop-oldest removed the first element, an index of the caller is one place lower
-    const shifted = (index: number): number => (policy === "drop-oldest" ? Math.max(0, index - 1) : index);
-
-    return new Proxy(next, {
-      get(target, prop, receiver) {
-        // Capacity property
-        if (prop === "capacity") {
-          return capacity;
-        }
-
-        // isFull property
-        if (prop === "isFull") {
-          return target.size >= capacity;
-        }
-
-        // remainingCapacity property
-        if (prop === "remainingCapacity") {
-          return Math.max(0, capacity - target.size);
-        }
-
-        const value = Reflect.get(target, prop, receiver);
-
-        // Intercept methods that add elements
-        if (typeof value === "function") {
-          switch (prop) {
-            case "add":
-              return function (element: T): boolean {
-                if (target.size >= capacity && policy !== "grow") {
-                  handleOverflow(element);
-                  if (policy === "reject" || policy === "drop-newest") {
-                    return false;
-                  }
-                }
-                return (value as Function).call(target, element);
-              };
-
-            case "push":
-              return function (element: T): void {
-                if (target.size >= capacity && policy !== "grow") {
-                  handleOverflow(element);
-                  if (policy === "reject" || policy === "drop-newest") {
-                    return;
-                  }
-                }
-                (value as Function).call(target, element);
-              };
-
-            case "unshift":
-              return function (element: T): void {
-                if (target.size >= capacity && policy !== "grow") {
-                  // One element goes: the last one (before, the first and the last went: audit pass 2)
-                  handleOverflow(element, "last");
-                  if (policy === "reject" || policy === "drop-newest") {
-                    return;
-                  }
-                }
-                (value as Function).call(target, element);
-              };
-
-            case "insert":
-              return function (index: number, element: T): void {
-                let at = index;
-                if (target.size >= capacity && policy !== "grow") {
-                  handleOverflow(element);
-                  if (policy === "reject" || policy === "drop-newest") {
-                    return;
-                  }
-                  at = shifted(at);
-                }
-                (value as Function).call(target, at, element);
-              };
-
-            case "addAll":
-            case "insertAll":
-              return function (...args: any[]): boolean {
-                const elements = args[args.length - 1] as Iterable<T>;
-                const elementsArray = Array.from(elements);
-
-                // Check if adding all elements would exceed capacity
-                if (target.size + elementsArray.length > capacity && policy !== "grow") {
-                  // Add elements one by one with overflow handling. An insert keeps the order of
-                  // the elements, at an index that follows each drop.
-                  let added = false;
-                  let at = args[0] as number;
-                  for (const element of elementsArray) {
-                    if (target.size >= capacity) {
-                      handleOverflow(element);
-                      if (policy === "reject" || policy === "drop-newest") {
-                        break;
-                      }
-                      at = shifted(at);
-                    }
-                    if (prop === "addAll") {
-                      target.add(element);
-                    } else {
-                      target.insert(at, element);
-                      at++;
-                    }
-                    added = true;
-                  }
-                  return added;
-                }
-
-                return (value as Function).apply(target, args);
-              };
-          }
-        }
-
-        return value;
-      },
-    }) as List<T> & BoundedCollection;
-  };
+  return boundedElements<List<T>, T>("List", checkCapacity(options.capacity, "boundedList"), options);
 }
 
 /**
  * This function makes a bounded Queue middleware.
+ *
+ * The layer bounds each add method of the base, also `push`, `addFirst` and `addLast` of a deque (C42).
  */
 export function boundedQueue<T>(
   options: BoundedOptions<T>
 ): Middleware<Queue<T>, Queue<T> & BoundedCollection> {
-  const { capacity, policy = "throw", onOverflow } = options;
-
-  return (next: Queue<T>): Queue<T> & BoundedCollection => {
-    const handleOverflow = (element: T): void => {
-      if (onOverflow) {
-        const context: OverflowContext<T> = {
-          newElement: element,
-          currentSize: next.size,
-          capacity,
-          timestamp: Date.now(),
-        };
-        onOverflow(context);
-      }
-
-      switch (policy) {
-        case "throw":
-          throw new Error(`Queue is full (capacity: ${capacity})`);
-        case "drop-oldest":
-          if (!next.isEmpty) {
-            next.poll();
-          }
-          break;
-        case "drop-newest":
-        case "reject":
-          return;
-        case "grow":
-          return;
-        case "block":
-          throw new Error("Block policy not supported for sync collections");
-        default:
-          throw new Error(`Unknown overflow policy: ${policy}`);
-      }
-    };
-
-    return new Proxy(next, {
-      get(target, prop, receiver) {
-        if (prop === "capacity") return capacity;
-        if (prop === "isFull") return target.size >= capacity;
-        if (prop === "remainingCapacity") return Math.max(0, capacity - target.size);
-
-        const value = Reflect.get(target, prop, receiver);
-
-        if (typeof value === "function") {
-          switch (prop) {
-            case "offer":
-            case "enqueue":
-            case "add":
-              return function (element: T): boolean {
-                if (target.size >= capacity && policy !== "grow") {
-                  handleOverflow(element);
-                  if (policy === "reject" || policy === "drop-newest") {
-                    return false;
-                  }
-                }
-                return (value as Function).call(target, element);
-              };
-          }
-        }
-
-        return value;
-      },
-    }) as Queue<T> & BoundedCollection;
-  };
+  return boundedElements<Queue<T>, T>("Queue", checkCapacity(options.capacity, "boundedQueue"), options);
 }
 
 /**
  * This function makes a bounded Deque middleware.
+ *
+ * The layer bounds each add method of the base, also `insert` and `insertAll` of a linked list (C42).
  */
 export function boundedDeque<T>(
   options: BoundedOptions<T>
 ): Middleware<Deque<T>, Deque<T> & BoundedCollection> {
-  const { capacity, policy = "throw", onOverflow } = options;
+  return boundedElements<Deque<T>, T>("Deque", checkCapacity(options.capacity, "boundedDeque"), options);
+}
 
-  return (next: Deque<T>): Deque<T> & BoundedCollection => {
-    const handleOverflow = (element: T): void => {
+/** An end of a sequence. The policy `drop-oldest` removes the element at this end. */
+type End = "first" | "last";
+
+/**
+ * This table gives each add method of one element, and the end that `drop-oldest` takes for it.
+ * A front add drops the last element. Each other add drops the first element (C21).
+ */
+const addEnds: Readonly<Record<string, End>> = {
+  add: "first",
+  push: "first",
+  addLast: "first",
+  offer: "first",
+  offerLast: "first",
+  enqueue: "first",
+  unshift: "last",
+  addFirst: "last",
+  offerFirst: "last",
+};
+
+/** These add methods give a boolean, so they give false for an element that the layer refuses. */
+const givesBoolean: ReadonlySet<string> = new Set(["add", "offer", "offerLast", "offerFirst", "enqueue"]);
+
+/** The remove methods of a sequence that `dropAt` uses. Each base has some of them. */
+interface Ends<T> {
+  removeFirst?(): T;
+  removeLast?(): T;
+  shift?(): T | undefined;
+  pop?(): T | undefined;
+  poll?(): T | undefined;
+}
+
+/**
+ * This function removes the element at one end of a base and gives it.
+ * A deque has `removeFirst` and `removeLast`, a list has `shift` and `pop`, and a queue has `poll`.
+ */
+function dropAt<T>(base: Ends<T>, end: End): T {
+  if (end === "last") return (base.removeLast ? base.removeLast() : base.pop?.()) as T;
+  if (base.removeFirst) return base.removeFirst();
+  return (base.shift ? base.shift() : base.poll?.()) as T;
+}
+
+/**
+ * This function adds each element with `add`, one after the other, until `add` refuses one.
+ * It gives true when one element goes in. A throw of `add` stops it, and the earlier elements stay.
+ */
+function addEach<T>(elements: Iterable<T>, add: (element: T) => boolean): boolean {
+  let added = false;
+  for (const element of elements) {
+    if (!add(element)) break;
+    added = true;
+  }
+  return added;
+}
+
+/**
+ * This function makes the bounded layer of a list, a queue or a deque.
+ * The layer bounds each method of `addEnds`, and `insert`, `insertAll` and `addAll`, that the base has.
+ */
+function boundedElements<C extends Collection<T>, T>(
+  kind: "List" | "Queue" | "Deque",
+  capacity: number,
+  options: BoundedOptions<T>
+): Middleware<C, C & BoundedCollection> {
+  const { policy = "throw", onOverflow } = options;
+  const clock = options.clock ?? systemClock;
+
+  return (next: C): C & BoundedCollection => {
+    const source = removalSource<ElementRemoval<T>>(next);
+    const handleOverflow = (element: T, dropFrom: End): void => {
       if (onOverflow) {
         const context: OverflowContext<T> = {
           newElement: element,
           currentSize: next.size,
           capacity,
-          timestamp: Date.now(),
+          timestamp: clock.now(),
         };
         onOverflow(context);
       }
 
       switch (policy) {
         case "throw":
-          throw new Error(`Deque is full (capacity: ${capacity})`);
+          throw new Error(`${kind} is full (capacity: ${capacity})`);
         case "drop-oldest":
           if (!next.isEmpty) {
-            next.removeFirst();
+            const value = dropAt(next as unknown as Ends<T>, dropFrom);
+            source.emit({ value, end: dropFrom, reason: "drop" });
           }
           break;
         case "drop-newest":
         case "reject":
-          return;
         case "grow":
           return;
         case "block":
@@ -339,39 +200,88 @@ export function boundedDeque<T>(
           throw new Error(`Unknown overflow policy: ${policy}`);
       }
     };
+    // These policies keep the new element out of a full collection
+    const refuses = policy === "reject" || policy === "drop-newest";
+    const full = (): boolean => next.size >= capacity && policy !== "grow";
+
+    // After drop-oldest removed the first element, an index of the caller is one place lower
+    const shifted = (index: number): number => (policy === "drop-oldest" ? Math.max(0, index - 1) : index);
+    // A front insert drops the last element, as unshift does. Each other insert drops the first element, as push does.
+    const dropEnd = (index: number): End => (index === 0 ? "last" : "first");
+    // An index that the base refuses goes to the base before a drop, so the base throws and no element goes
+    const inRange = (index: unknown): boolean =>
+      Number.isInteger(index) && (index as number) >= 0 && (index as number) <= next.size;
 
     return new Proxy(next, {
+      has: hasMembers(removals, "capacity", "isFull", "remainingCapacity"),
       get(target, prop, receiver) {
+        if (prop === removals) return source.channel;
         if (prop === "capacity") return capacity;
         if (prop === "isFull") return target.size >= capacity;
         if (prop === "remainingCapacity") return Math.max(0, capacity - target.size);
 
         const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== "function" || typeof prop !== "string") return value;
 
-        if (typeof value === "function") {
-          switch (prop) {
-            case "addFirst":
-            case "addLast":
-            case "offerFirst":
-            case "offerLast":
-            case "push":
-            case "offer":
-            case "add":
-              return function (element: T): any {
-                if (target.size >= capacity && policy !== "grow") {
-                  handleOverflow(element);
-                  if (policy === "reject" || policy === "drop-newest") {
-                    return prop.startsWith("offer") || prop === "add" ? false : undefined;
-                  }
+        const end = Object.hasOwn(addEnds, prop) ? addEnds[prop] : undefined;
+        if (end !== undefined) {
+          return function (element: T): unknown {
+            if (full()) {
+              handleOverflow(element, end);
+              if (refuses) return givesBoolean.has(prop) ? false : undefined;
+            }
+            return (value as Function).call(target, element);
+          };
+        }
+
+        switch (prop) {
+          case "insert":
+            return function (index: number, element: T): void {
+              let at = index;
+              if (inRange(index) && full()) {
+                const dropFrom = dropEnd(index);
+                handleOverflow(element, dropFrom);
+                if (refuses) return;
+                if (dropFrom === "first") at = shifted(at);
+              }
+              (value as Function).call(target, at, element);
+            };
+
+          case "addAll":
+          case "insertAll":
+            return function (...args: any[]): boolean {
+              const elementsArray = Array.from(args[args.length - 1] as Iterable<T>);
+              const inserting = prop === "insertAll";
+              // Each element of addAll goes through add of the top proxy, so a layer above sees each add (C10)
+              if (!inserting) return addEach(elementsArray, (element) => (receiver as { add(element: T): unknown }).add(element) !== false);
+              if (!inRange(args[0]) || next.size + elementsArray.length <= capacity || policy === "grow") {
+                return (value as Function).call(target, ...args.slice(0, -1), elementsArray);
+              }
+              // Insert elements one by one with overflow handling. An insert keeps the order of
+              // the elements, at an index that follows each drop. The index of the call gives
+              // the drop end of each element: an insertAll at 0 is a front insert.
+              const base = target as unknown as { insert(index: number, element: T): void };
+              let added = false;
+              let at = args[0] as number;
+              const dropFrom = dropEnd(at);
+              for (const element of elementsArray) {
+                if (target.size >= capacity) {
+                  handleOverflow(element, dropFrom);
+                  if (refuses) break;
+                  // A drop from the last end can take an element of this call: then the index is the size
+                  at = dropFrom === "first" ? shifted(at) : Math.min(at, target.size);
                 }
-                return (value as Function).call(target, element);
-              };
-          }
+                base.insert(at, element);
+                at++;
+                added = true;
+              }
+              return added;
+            };
         }
 
         return value;
       },
-    }) as Deque<T> & BoundedCollection;
+    }) as C & BoundedCollection;
   };
 }
 
@@ -383,10 +293,16 @@ export function boundedMap<K, V>(
     onOverflow?: (context: Omit<OverflowContext<V>, "newElement"> & { key: K; value: V }) => void;
   }
 ): Middleware<MapLike<K, V>, MapLike<K, V> & BoundedCollection> {
-  const { capacity, policy = "throw", onOverflow } = options;
+  const { policy = "throw", onOverflow } = options;
+  const clock = options.clock ?? systemClock;
+  const capacity = checkCapacity(options.capacity, "boundedMap");
 
   return (next: MapLike<K, V>): MapLike<K, V> & BoundedCollection => {
     let insertionOrder: K[] = []; // Track insertion order for drop-oldest
+    // A removal below (for example an eviction of lruMap) takes its key out of the order
+    const source = removalSource<MapRemoval<K, V>>(next, ({ key }) => {
+      insertionOrder = insertionOrder.filter((k) => !next.keyEq(k, key));
+    });
 
     const handleOverflow = (key: K, value: V): void => {
       if (onOverflow) {
@@ -395,7 +311,7 @@ export function boundedMap<K, V>(
           value,
           currentSize: next.size,
           capacity,
-          timestamp: Date.now(),
+          timestamp: clock.now(),
         });
       }
 
@@ -404,9 +320,15 @@ export function boundedMap<K, V>(
           throw new Error(`Map is full (capacity: ${capacity})`);
         case "drop-oldest":
           // Remove oldest key
-          if (insertionOrder.length > 0) {
+          // The removal channel below keeps the order exact. A layer below with no channel can remove a key
+          // without this layer seeing it, so a drop skips each key that is gone.
+          while (insertionOrder.length > 0) {
             const oldestKey = insertionOrder.shift()!;
+            if (!next.has(oldestKey)) continue;
+            const value = next.get(oldestKey);
             next.delete(oldestKey);
+            source.emit({ key: oldestKey, value, reason: "drop" });
+            break;
           }
           break;
         case "drop-newest":
@@ -422,7 +344,9 @@ export function boundedMap<K, V>(
     };
 
     return new Proxy(next, {
+      has: hasMembers(removals, "capacity", "isFull", "remainingCapacity"),
       get(target, prop, receiver) {
+        if (prop === removals) return source.channel;
         if (prop === "capacity") return capacity;
         if (prop === "isFull") return target.size >= capacity;
         if (prop === "remainingCapacity") return Math.max(0, capacity - target.size);

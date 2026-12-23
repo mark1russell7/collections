@@ -1,7 +1,7 @@
 /**
  * TTL (Time-To-Live) expiration behavior.
  *
- * Automatically expires elements after a specified time period.
+ * The behavior removes each element when its time to live ends.
  * Perfect for temporary caches and time-limited data.
  *
  * @example
@@ -14,18 +14,36 @@
  */
 
 import type { Middleware } from "../core/middleware.js";
-import type { MapLike } from "../interfaces/map.js";
+import type { Entry, MapLike } from "../interfaces/map.js";
 import { compositeMapMethod } from "./composite.js";
+import { removals, removalSource, type ElementRemoval, type MapRemoval } from "../core/removals.js";
 import type { Collection } from "../interfaces/collection.js";
+import { hasMembers } from "./members.js";
+import type { Cancel, Clock } from "@mark1russell7/algebra/clock";
+import { systemClock } from "../core/system-clock.js";
 
 /**
- * Start the background expiration checker without keeping a Node.js process alive.
- * (In a browser, setInterval gives a number and there is nothing to unref.)
+ * This function starts the background expiration checker on a clock, and gives the function that stops it.
+ * The checker starts again before each check, so a check that throws does not stop it. An interval
+ * less than 1 ms is 1 ms, as with `setInterval`.
+ *
+ * The checker is a helper timer: no caller awaits it. Thus each of its timers uses `unref` (when the
+ * clock gives it), and a cache that is not disposed does not keep a Node process alive. Since algebra
+ * 0.9.0, the timers of `realClock` keep the process alive unless their owner unrefs them.
  */
-function startExpirationTimer(check: () => void, interval: number): ReturnType<typeof setInterval> {
-  const timer = setInterval(check, interval);
-  (timer as unknown as { unref?: () => void }).unref?.();
-  return timer;
+function startExpirationTimer(clock: Clock, check: () => void, interval: number): Cancel {
+  const every = Math.max(1, interval);
+  let cancel: Cancel;
+  const arm = (): void => {
+    cancel = clock.after(every, tick);
+    cancel.unref?.();
+  };
+  const tick = (): void => {
+    arm();
+    check();
+  };
+  arm();
+  return () => cancel();
 }
 
 /**
@@ -48,6 +66,13 @@ export interface TTLOptions {
    * Optional callback invoked when an element expires.
    */
   onExpire?: (info: { key: any; value: any; createdAt: number; expiredAt: number }) => void;
+
+  /**
+   * The clock of the times and of the background check. A test gives `fakeClock()` of
+   * `@mark1russell7/algebra/clock`, and the expiry times are then exact. The default clock reads `Date.now()`.
+   * A monotonic clock (`realClock`) keeps the order of expiry also when the wall clock goes back.
+   */
+  clock?: Clock;
 }
 
 /**
@@ -62,63 +87,54 @@ interface TTLEntry<V> {
 /**
  * This function makes a TTL Map middleware.
  *
- * Automatically removes entries after TTL expires.
- * This function uses a background interval to check for expired entries.
+ * An entry is live while the time is less than the time of its last `set` plus `ttl`.
+ * Each access to the map first removes the expired entries, so each read shows only live entries.
+ * The layer gives each expired entry to `onExpire` one time, in the order of expiry.
+ * A background interval also removes expired entries, so `onExpire` occurs with no access.
+ *
+ * The layer keeps the times in the order of expiry, so the removal before an access is amortized O(1).
+ * This order needs a clock that does not go back. If the clock goes back, an entry can stay until the entries before it expire.
  */
 export function ttlMap<K, V>(
   options: TTLOptions
 ): Middleware<MapLike<K, V>, MapLike<K, V> & { readonly dispose: () => void }> {
-  const { ttl, checkInterval = 1000, onExpire } = options;
+  const { ttl, checkInterval = 1000, onExpire, clock = systemClock } = options;
 
   return (
     next: MapLike<K, V>
   ): MapLike<K, V> & { readonly dispose: () => void } => {
+    // The times of the live keys, in the order of expiry: a set deletes its key before it adds it again
     const metadata = new Map<K, TTLEntry<V>>();
-    let intervalId: ReturnType<typeof setInterval> | null = null;
+    // A removal below (for example an eviction of lruMap) ends the time of its key, so it never expires
+    const source = removalSource<MapRemoval<K, V>>(next, ({ key }) => void metadata.delete(key));
 
-    const checkExpired = (): void => {
-      const now = Date.now();
-      const expired: K[] = [];
-
+    // This function removes the expired entries from the front of the order, and stops at the first live entry
+    const sweep = (): void => {
+      const now = clock.now();
       for (const [key, entry] of metadata) {
-        if (now >= entry.expiresAt) {
-          expired.push(key);
-        }
-      }
-
-      for (const key of expired) {
-        const entry = metadata.get(key);
-        if (entry) {
-          next.delete(key);
-          metadata.delete(key);
-
-          if (onExpire) {
-            onExpire({
-              key,
-              value: entry.value,
-              createdAt: entry.createdAt,
-              expiredAt: now,
-            });
-          }
-        }
+        if (now < entry.expiresAt) return;
+        metadata.delete(key);
+        next.delete(key);
+        onExpire?.({ key, value: entry.value, createdAt: entry.createdAt, expiredAt: now });
+        source.emit({ key, value: entry.value, reason: "expire" });
       }
     };
 
-    // Start background expiration checker
-    intervalId = startExpirationTimer(checkExpired, checkInterval);
+    let stop: Cancel | null = startExpirationTimer(clock, sweep, checkInterval);
 
     const dispose = (): void => {
-      if (intervalId) {
-        clearInterval(intervalId);
-        intervalId = null;
-      }
+      stop?.();
+      stop = null;
     };
 
     return new Proxy(next, {
+      has: hasMembers("dispose", removals),
       get(target, prop, receiver) {
-        // Add dispose method
         if (prop === "dispose") {
           return dispose;
+        }
+        if (prop === removals) {
+          return source.channel;
         }
 
         // Composite methods (setIfAbsent, compute, merge, putAll and others) go through this
@@ -128,64 +144,73 @@ export function ttlMap<K, V>(
           return composite;
         }
 
+        // A getter (size, isEmpty) reads only live entries
+        sweep();
         const value = Reflect.get(target, prop, receiver);
-
-        if (typeof value === "function") {
-          switch (prop) {
-            case "get":
-              return function (key: K): V {
-                // Check if expired before returning
-                const entry = metadata.get(key);
-                if (entry && Date.now() >= entry.expiresAt) {
-                  target.delete(key);
-                  metadata.delete(key);
-                  throw new Error(`Key expired: ${key}`);
-                }
-                return (value as Function).call(target, key);
-              };
-
-            case "has":
-              return function (key: K): boolean {
-                // Check if expired
-                const entry = metadata.get(key);
-                if (entry && Date.now() >= entry.expiresAt) {
-                  target.delete(key);
-                  metadata.delete(key);
-                  return false;
-                }
-                return (value as Function).call(target, key);
-              };
-
-            case "set":
-              return function (key: K, val: V): V | undefined {
-                const now = Date.now();
-                const result = (value as Function).call(target, key, val);
-
-                metadata.set(key, {
-                  value: val,
-                  expiresAt: now + ttl,
-                  createdAt: now,
-                });
-
-                return result;
-              };
-
-            case "delete":
-              return function (key: K): V | undefined {
-                const result = (value as Function).call(target, key);
-                metadata.delete(key);
-                return result;
-              };
-
-            case "clear":
-              return function (): void {
-                (value as Function).call(target);
-                metadata.clear();
-              };
-          }
+        if (typeof value !== "function") {
+          return value;
         }
 
-        return value;
+        switch (prop) {
+          case "set":
+            return function (key: K, val: V): V | undefined {
+              sweep();
+              const result = (value as Function).call(target, key, val);
+              const now = clock.now();
+              metadata.delete(key);
+              metadata.set(key, { value: val, expiresAt: now + ttl, createdAt: now });
+              return result;
+            };
+
+          case "delete":
+            return function (key: K): V | undefined {
+              sweep();
+              metadata.delete(key);
+              return (value as Function).call(target, key);
+            };
+
+          case "clear":
+            return function (): void {
+              metadata.clear();
+              (value as Function).call(target);
+            };
+
+          // The iteration gives the entries that are live when it starts. A removal while it runs (by a read in
+          // the loop, or by the interval between the steps of an async loop) does not change it, so the base
+          // iterator never sees a change and never throws.
+          case Symbol.iterator:
+          case "entries":
+            return function (): IterableIterator<Entry<K, V>> {
+              sweep();
+              return Array.from(target as Iterable<Entry<K, V>>).values();
+            };
+
+          case "keys":
+            return function (): IterableIterator<K> {
+              sweep();
+              return Array.from(target as Iterable<Entry<K, V>>, (e) => e.key).values();
+            };
+
+          case "values":
+            return function (): IterableIterator<V> {
+              sweep();
+              return Array.from(target as Iterable<Entry<K, V>>, (e) => e.value).values();
+            };
+
+          case "forEach":
+            return function (callback: (value: V, key: K, map: MapLike<K, V>) => void): void {
+              sweep();
+              for (const e of Array.from(target as Iterable<Entry<K, V>>)) callback(e.value, e.key, receiver as MapLike<K, V>);
+            };
+
+          default:
+            // Each other method (get, has, getOrUndefined, the iteration) reads only live entries,
+            // also when a caller keeps the method and calls it later
+            return function (this: unknown, ...args: unknown[]): unknown {
+              sweep();
+              return (value as Function).apply(target, args);
+            };
+        }
       },
     }) as MapLike<K, V> & { readonly dispose: () => void };
   };
@@ -202,16 +227,16 @@ export function ttlCollection<T>(
     onExpire?: (info: { element: T; createdAt: number; expiredAt: number }) => void;
   }
 ): Middleware<Collection<T>, Collection<T> & { readonly dispose: () => void }> {
-  const { ttl, checkInterval = 1000, onExpire } = options;
+  const { ttl, checkInterval = 1000, onExpire, clock = systemClock } = options;
 
   return (
     next: Collection<T>
   ): Collection<T> & { readonly dispose: () => void } => {
     const metadata = new Map<T, { expiresAt: number; createdAt: number }>();
-    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const source = removalSource<ElementRemoval<T>>(next, ({ value }) => void metadata.delete(value));
 
     const checkExpired = (): void => {
-      const now = Date.now();
+      const now = clock.now();
       const expired: T[] = [];
 
       for (const [element, entry] of metadata) {
@@ -233,23 +258,26 @@ export function ttlCollection<T>(
               expiredAt: now,
             });
           }
+          source.emit({ value: element, reason: "expire" });
         }
       }
     };
 
-    intervalId = startExpirationTimer(checkExpired, checkInterval);
+    let stop: Cancel | null = startExpirationTimer(clock, checkExpired, checkInterval);
 
     const dispose = (): void => {
-      if (intervalId) {
-        clearInterval(intervalId);
-        intervalId = null;
-      }
+      stop?.();
+      stop = null;
     };
 
     return new Proxy(next, {
+      has: hasMembers("dispose", removals),
       get(target, prop, receiver) {
         if (prop === "dispose") {
           return dispose;
+        }
+        if (prop === removals) {
+          return source.channel;
         }
 
         const value = Reflect.get(target, prop, receiver);
@@ -260,7 +288,7 @@ export function ttlCollection<T>(
               return function (element: T): boolean {
                 const result = (value as Function).call(target, element);
                 if (result) {
-                  const now = Date.now();
+                  const now = clock.now();
                   metadata.set(element, {
                     expiresAt: now + ttl,
                     createdAt: now,
@@ -306,13 +334,26 @@ export class TTLCache<K, V> {
   private readonly ttl: number;
   private readonly checkInterval: number;
   private readonly onExpire: ((key: K, value: V) => void) | undefined;
+  private readonly clock: Clock;
   private map = new Map<K, TTLEntry<V>>();
-  private intervalId: ReturnType<typeof setInterval> | null = null;
+  private stop: Cancel | null = null;
 
-  constructor(ttl: number, checkInterval: number = 1000, onExpire?: ((key: K, value: V) => void) | undefined) {
+  /**
+   * @param ttl - The time to live of an entry, in milliseconds.
+   * @param checkInterval - The time between two background checks, in milliseconds.
+   * @param onExpire - The function that gets each expired entry.
+   * @param clock - The clock of the times and of the background check. The default clock reads `Date.now()`.
+   */
+  constructor(
+    ttl: number,
+    checkInterval: number = 1000,
+    onExpire?: ((key: K, value: V) => void) | undefined,
+    clock: Clock = systemClock
+  ) {
     this.ttl = ttl;
     this.checkInterval = checkInterval;
     this.onExpire = onExpire;
+    this.clock = clock;
     this.startExpirationCheck();
   }
 
@@ -325,7 +366,7 @@ export class TTLCache<K, V> {
     const entry = this.map.get(key);
     if (!entry) return undefined;
 
-    if (Date.now() >= entry.expiresAt) {
+    if (this.clock.now() >= entry.expiresAt) {
       this.map.delete(key);
       if (this.onExpire) {
         this.onExpire(key, entry.value);
@@ -337,7 +378,7 @@ export class TTLCache<K, V> {
   }
 
   set(key: K, value: V, customTTL?: number): void {
-    const now = Date.now();
+    const now = this.clock.now();
     const ttlToUse = customTTL !== undefined ? customTTL : this.ttl;
 
     this.map.set(key, {
@@ -360,10 +401,10 @@ export class TTLCache<K, V> {
   }
 
   /**
-   * Manually trigger cleanup of expired entries.
+   * This method removes the expired entries at once.
    */
   cleanup(): void {
-    const now = Date.now();
+    const now = this.clock.now();
     const expired: K[] = [];
 
     for (const [key, entry] of this.map) {
@@ -384,46 +425,44 @@ export class TTLCache<K, V> {
   }
 
   /**
-   * Get remaining TTL for a key in milliseconds.
+   * This method gives the remaining TTL of a key, in milliseconds.
    * This method gives undefined if key doesn't exist or is expired.
    */
   getTTL(key: K): number | undefined {
     const entry = this.map.get(key);
     if (!entry) return undefined;
 
-    const remaining = entry.expiresAt - Date.now();
+    const remaining = entry.expiresAt - this.clock.now();
     return remaining > 0 ? remaining : undefined;
   }
 
   /**
-   * Update TTL for an existing key.
+   * This method updates the TTL of a key that is in the map.
    */
   touch(key: K, customTTL?: number): boolean {
     const entry = this.map.get(key);
     if (!entry) return false;
 
-    if (Date.now() >= entry.expiresAt) {
+    if (this.clock.now() >= entry.expiresAt) {
       this.map.delete(key);
       return false;
     }
 
     const ttlToUse = customTTL !== undefined ? customTTL : this.ttl;
-    entry.expiresAt = Date.now() + ttlToUse;
+    entry.expiresAt = this.clock.now() + ttlToUse;
     return true;
   }
 
   private startExpirationCheck(): void {
-    this.intervalId = startExpirationTimer(() => this.cleanup(), this.checkInterval);
+    this.stop = startExpirationTimer(this.clock, () => this.cleanup(), this.checkInterval);
   }
 
   /**
-   * Stop the background expiration checker and clean up.
+   * This method stops the background expiration checker and cleans up.
    */
   dispose(): void {
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
+    this.stop?.();
+    this.stop = null;
   }
 
   *keys(): IterableIterator<K> {
@@ -454,11 +493,14 @@ export function ttlCache<K, V>(
   options?: {
     checkInterval?: number;
     onExpire?: (key: K, value: V) => void;
+    /** The clock of the times and of the background check. The default clock reads `Date.now()`. */
+    clock?: Clock;
   }
 ): TTLCache<K, V> {
   return new TTLCache(
     ttl,
     options?.checkInterval,
-    options?.onExpire
+    options?.onExpire,
+    options?.clock
   );
 }

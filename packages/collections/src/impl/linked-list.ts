@@ -16,6 +16,8 @@ import type { List } from "../interfaces/list.js";
 import type { Deque } from "../interfaces/queue.js";
 import type { Eq, Compare } from "../core/traits.js";
 import { defaultEq, defaultCompare } from "../utils/defaults.js";
+import { isIndex, isRange } from "../utils/indexes.js";
+import { snapshot } from "../utils/snapshot.js";
 
 /**
  * Internal node structure for the linked list.
@@ -38,7 +40,7 @@ class Node<T> {
 export interface LinkedListOptions<T> {
   /**
    * Equality function for comparing elements.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   eq?: Eq<T>;
 }
@@ -254,7 +256,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   }
 
   insert(index: number, element: T): void {
-    if (index < 0 || index > this._size) {
+    if (!isIndex(index, this._size + 1)) {
       throw new RangeError(`Index ${index} out of bounds for size ${this._size}`);
     }
 
@@ -278,11 +280,11 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   }
 
   insertAll(index: number, other: Iterable<T>): boolean {
-    if (index < 0 || index > this._size) {
+    if (!isIndex(index, this._size + 1)) {
       throw new RangeError(`Index ${index} out of bounds for size ${this._size}`);
     }
 
-    const elements = Array.from(other);
+    const elements = snapshot(other);
     if (elements.length === 0) return false;
 
     for (let i = 0; i < elements.length; i++) {
@@ -298,7 +300,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   }
 
   removeRange(fromIndex: number, toIndex: number): void {
-    if (fromIndex < 0 || toIndex > this._size || fromIndex > toIndex) {
+    if (!isRange(fromIndex, toIndex, this._size)) {
       throw new RangeError(`Invalid range [${fromIndex}, ${toIndex})`);
     }
 
@@ -365,7 +367,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
 
   addAll(other: Iterable<T>): boolean {
     let modified = false;
-    for (const element of other) {
+    for (const element of snapshot(other)) {
       this.addLast(element);
       modified = true;
     }
@@ -480,7 +482,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   // ========================================================================
 
   subList(fromIndex: number, toIndex: number): List<T> {
-    if (fromIndex < 0 || toIndex > this._size || fromIndex > toIndex) {
+    if (!isRange(fromIndex, toIndex, this._size)) {
       throw new RangeError(`Invalid range [${fromIndex}, ${toIndex})`);
     }
 
@@ -539,7 +541,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   // ========================================================================
 
   private getNode(index: number): Node<T> {
-    if (index < 0 || index >= this._size) {
+    if (!isIndex(index, this._size)) {
       throw new RangeError(`Index ${index} out of bounds for size ${this._size}`);
     }
 

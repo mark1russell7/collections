@@ -17,6 +17,7 @@
 import type { PriorityQueue as IPriorityQueue } from "../interfaces/queue.js";
 import type { Eq, Compare } from "../core/traits.js";
 import { defaultEq, defaultCompare } from "../utils/defaults.js";
+import { snapshot } from "../utils/snapshot.js";
 
 /**
  * Options for making a PriorityQueue.
@@ -163,7 +164,7 @@ export class PriorityQueue<T> implements IPriorityQueue<T> {
 
   addAll(other: Iterable<T>): boolean {
     let modified = false;
-    for (const element of other) {
+    for (const element of snapshot(other)) {
       this.offer(element);
       modified = true;
     }
@@ -207,7 +208,7 @@ export class PriorityQueue<T> implements IPriorityQueue<T> {
 
   removeAll(other: Iterable<T>): boolean {
     let modified = false;
-    for (const element of other) {
+    for (const element of snapshot(other)) {
       while (this.remove(element)) {
         modified = true;
       }

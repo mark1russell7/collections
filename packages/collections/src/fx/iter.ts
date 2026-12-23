@@ -7,12 +7,14 @@
  * @example
  * const result = pipe(
  *   [1, 2, 3, 4, 5],
- *   map(x => x * 2),
- *   filter(x => x > 5),
- *   take(2),
+ *   (it) => map(it, x => x * 2),
+ *   (it) => filter(it, x => x > 5),
+ *   (it) => take(it, 2),
  *   toArray
  * ) // [6, 8]
  */
+
+import { runningMean, runningOf } from "@mark1russell7/rigor-statistics";
 
 // ============================================================================
 // Mapping and transformation
@@ -76,13 +78,14 @@ export function* flatten<T>(iterable: Iterable<Iterable<T>>): Generator<T> {
 // ============================================================================
 
 /**
- * This function takes the first n elements.
+ * This function takes the first n elements. It reads no element after the n-th one, and it reads nothing when n is 0.
  */
 export function* take<T>(iterable: Iterable<T>, n: number): Generator<T> {
+  if (n <= 0) return;
   let count = 0;
   for (const value of iterable) {
-    if (count++ >= n) break;
     yield value;
+    if (++count >= n) return;
   }
 }
 
@@ -141,16 +144,30 @@ export function* concat<T>(...iterables: Iterable<T>[]): Generator<T> {
 
 /**
  * Zips multiple iterables together.
+ *
+ * The result ends with the shortest iterable, and it is empty when there is no iterable. At its end, and when its reader
+ * stops early, it closes each iterable that has more elements.
  */
 export function* zip<T extends any[]>(
   ...iterables: { [K in keyof T]: Iterable<T[K]> }
 ): Generator<T> {
-  const iterators = iterables.map((it) => it[Symbol.iterator]());
-
-  while (true) {
-    const results = iterators.map((it) => it.next());
-    if (results.some((r) => r.done)) break;
-    yield results.map((r) => r.value) as T;
+  const iterators: Iterator<unknown>[] = iterables.map((it) => it[Symbol.iterator]());
+  const open = new Set(iterators);
+  try {
+    while (open.size > 0) {
+      const values: unknown[] = [];
+      for (const iterator of iterators) {
+        const next = iterator.next();
+        if (next.done) {
+          open.delete(iterator);
+          return;
+        }
+        values.push(next.value);
+      }
+      yield values as T;
+    }
+  } finally {
+    for (const iterator of open) iterator.return?.();
   }
 }
 
@@ -465,18 +482,12 @@ export function sum(iterable: Iterable<number>): number {
 }
 
 /**
- * This function gives the average of elements.
+ * This function gives the mean of the numbers, or `undefined` for no number. It folds with `runningOf` of
+ * `@mark1russell7/rigor-statistics`, so a NaN throws a `RangeError`.
  */
 export function average(iterable: Iterable<number>): number | undefined {
-  let total = 0;
-  let count = 0;
-
-  for (const value of iterable) {
-    total += value;
-    count++;
-  }
-
-  return count === 0 ? undefined : total / count;
+  const s = runningOf(iterable);
+  return s.n === 0 ? undefined : runningMean(s);
 }
 
 // ============================================================================

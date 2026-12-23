@@ -1,7 +1,7 @@
 /**
  * `@mark1russell7/collections`: collections with no dependencies.
  *
- * This entry gives the lists, sets, maps, queues, the summary tree, the behaviors, the channels and the lazy
+ * This entry gives the lists, sets, maps, queues, the summary tree, the behaviors, the async queues and the lazy
  * operations. The entries `./dag` and `./graph` give the graph code. The entry `./testing` gives the checks.
  */
 
@@ -10,10 +10,10 @@
 // ============================================================================
 
 export * from "./core/traits.js";
-export * from "./core/effects.js";
 export * from "./core/policies.js";
 export * from "./core/middleware.js";
 export * from "./core/events.js";
+export * from "./core/removals.js";
 // ============================================================================
 // Interfaces
 // ============================================================================
@@ -29,16 +29,16 @@ export { StorageListeners, reportListenerError, type ListenerErrorHandler } from
 // The order of a list as data: a rank between two neighbors, and the index of a drop
 export * from "./order/index.js";
 
+// Sets of integer ranges: normal form, union, intersection, difference, missing ranges and a chunk plan on a grid
+export * from "./ranges/index.js";
+
 // Export queue interfaces with disambiguation for PriorityQueue
 export type {
   ReadonlyQueue,
   Queue,
   Deque,
-  BlockingQueue,
   PriorityQueue as IPriorityQueue,
   AsyncQueue as IAsyncQueue,
-  TransferQueue,
-  DelayQueue,
 } from "./interfaces/queue.js";
 
 // ============================================================================
@@ -54,7 +54,16 @@ export * from "./impl/tree-set.js";
 export * from "./impl/linked-list.js";
 export * from "./impl/hash-set.js";
 export * from "./impl/priority-queue.js";
-export { SummaryTree, summaryTree, type SummaryLocation, type SummaryMonoid, type SummarySearch, type SummarySpec } from "./impl/summary-tree.js";
+export {
+  SummaryTree,
+  summaryTree,
+  type SummaryLocation,
+  type SummaryMonoid,
+  type SummaryNode,
+  type SummarySearch,
+  type SummarySpec,
+  type SummaryTreeRecord,
+} from "./impl/summary-tree.js";
 
 // ============================================================================
 // Behaviors
@@ -82,8 +91,9 @@ export * from "./behaviors/ttl.js";
 // ============================================================================
 
 export * from "./async/async-queue.js";
-export * from "./async/channels.js";
 export * from "./async/settled.js";
+export * from "./async/semaphore.js";
+export * from "./async/rw-lock.js";
 
 // ============================================================================
 // Functional Operations
@@ -126,19 +136,8 @@ export { ttlMap, ttlCache, TTLCache, ttlCollection } from "./behaviors/ttl.js";
 // Async/Concurrent
 export { asyncQueue, AsyncQueue } from "./async/async-queue.js";
 export { asSettled, type Settled } from "./async/settled.js";
-export {
-  channel,
-  Channel,
-  select,
-  timeout,
-  ticker,
-  pipeline,
-  fanOut,
-  fanIn,
-  merge,
-  workerPool,
-} from "./async/channels.js";
-
+export { semaphore, type Semaphore } from "./async/semaphore.js";
+export { rwLock, type RwLock, type LockMode, type LockOptions } from "./async/rw-lock.js";
 // Functional operations
 export {
   map,
@@ -215,23 +214,6 @@ export {
   mapOf,
   range,
   rangeTo,
-  toList,
   toMap,
   groupBy,
 } from "./utils/factories.js";
-
-// Effects
-export {
-  None,
-  Some,
-  type Option,
-  Ok,
-  Err,
-  type Result,
-  isSome,
-  isNone,
-  isOk,
-  isErr,
-  getOrElse,
-  unwrap,
-} from "./core/effects.js";

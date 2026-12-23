@@ -13,8 +13,8 @@
  *
  * // Custom equality for object keys
  * const userMap = hashMap<User, Data>({
- *   keyEq: (a, b) => a.id === b.id,
- *   keyHash: (u) => hashString(u.id)
+ *   eq: (a, b) => a.id === b.id,
+ *   hash: (u) => hashString(u.id)
  * })
  */
 
@@ -44,7 +44,7 @@ export interface HashMapOptions<K, V> {
   initialCapacity?: number;
 
   /**
-   * Load factor threshold for resizing (0-1).
+   * This option is the load factor threshold for a resize, from 0 to 1.
    * When size > capacity * loadFactor, the map resizes.
    * @default 0.75
    */
@@ -52,19 +52,31 @@ export interface HashMapOptions<K, V> {
 
   /**
    * Equality function for keys.
-   * @default defaultEq (===)
+   * @default defaultEq
    */
-  keyEq?: Eq<K>;
+  eq?: Eq<K>;
 
   /**
    * Hash function for keys.
    * @default defaultHash
    */
+  hash?: Hash<K>;
+
+  /**
+   * This option is the old name of `eq`. When both are given, `eq` wins.
+   * @deprecated Use `eq`, the name that `linkedHashMap` and `hashSet` take. Version 0.11.0 removes `keyEq`.
+   */
+  keyEq?: Eq<K>;
+
+  /**
+   * This option is the old name of `hash`. When both are given, `hash` wins.
+   * @deprecated Use `hash`, the name that `linkedHashMap` and `hashSet` take. Version 0.11.0 removes `keyHash`.
+   */
   keyHash?: Hash<K>;
 
   /**
    * Equality function for values (used in containsValue).
-   * @default defaultEq (===)
+   * @default defaultEq
    */
   valueEq?: Eq<V>;
 }
@@ -73,7 +85,7 @@ export interface HashMapOptions<K, V> {
  * HashMap<K, V> - Hash table implementation with custom equality/hashing.
  *
  * This class uses separate chaining for collision resolution.
- * Automatically resizes when load factor is exceeded.
+ * The map resizes when its load factor is more than the threshold.
  *
  * Not thread-safe. Use synchronized() behavior for concurrent access.
  */
@@ -96,8 +108,6 @@ export class HashMap<K, V> implements MapLike<K, V> {
     const {
       initialCapacity = 16,
       loadFactor = 0.75,
-      keyEq = defaultEq,
-      keyHash = defaultHash,
       valueEq = defaultEq,
     } = options;
 
@@ -105,8 +115,8 @@ export class HashMap<K, V> implements MapLike<K, V> {
     this._buckets = new Array(capacity).fill(null);
     this._size = 0;
     this._loadFactor = loadFactor;
-    this._keyEq = keyEq;
-    this._keyHash = keyHash;
+    this._keyEq = options.eq ?? options.keyEq ?? defaultEq;
+    this._keyHash = options.hash ?? options.keyHash ?? defaultHash;
     this._valueEq = valueEq;
     this._threshold = Math.floor(capacity * loadFactor);
   }
@@ -136,46 +146,36 @@ export class HashMap<K, V> implements MapLike<K, V> {
   // ========================================================================
 
   has(key: K): boolean {
-    const hash = this._keyHash(key);
-    const index = this.bucketIndex(hash);
-    let node = this._buckets[index] ?? null;
-
-    while (node !== null) {
-      if (node.hash === hash && this._keyEq(node.key, key)) {
-        return true;
-      }
-      node = node.next;
-    }
-
-    return false;
+    return this.findNode(key) !== null;
   }
 
   get(key: K): V {
-    const value = this.getOrUndefined(key);
-    if (value === undefined) {
+    // The node, not the value, tells if the key is present: a key can have the value undefined (C8)
+    const node = this.findNode(key);
+    if (node === null) {
       throw new Error(`Key not found: ${key}`);
     }
-    return value;
+    return node.value;
   }
 
   getOrUndefined(key: K): V | undefined {
-    const hash = this._keyHash(key);
-    const index = this.bucketIndex(hash);
-    let node = this._buckets[index] ?? null;
-
-    while (node !== null) {
-      if (node.hash === hash && this._keyEq(node.key, key)) {
-        return node.value;
-      }
-      node = node.next;
-    }
-
-    return undefined;
+    return this.findNode(key)?.value;
   }
 
   getOrDefault(key: K, defaultValue: V): V {
-    const value = this.getOrUndefined(key);
-    return value !== undefined ? value : defaultValue;
+    const node = this.findNode(key);
+    return node !== null ? node.value : defaultValue;
+  }
+
+  /** This method finds the node of a key, or gives `null`. */
+  private findNode(key: K): Node<K, V> | null {
+    const hash = this._keyHash(key);
+    let node = this._buckets[this.bucketIndex(hash)] ?? null;
+    while (node !== null) {
+      if (node.hash === hash && this._keyEq(node.key, key)) return node;
+      node = node.next;
+    }
+    return null;
   }
 
   containsValue(value: V): boolean {
@@ -230,9 +230,9 @@ export class HashMap<K, V> implements MapLike<K, V> {
   }
 
   setIfAbsent(key: K, value: V): V {
-    const existing = this.getOrUndefined(key);
-    if (existing !== undefined) {
-      return existing;
+    const existing = this.findNode(key);
+    if (existing !== null) {
+      return existing.value;
     }
     this.set(key, value);
     return value;
@@ -336,9 +336,9 @@ export class HashMap<K, V> implements MapLike<K, V> {
   // ========================================================================
 
   computeIfAbsent(key: K, mappingFunction: (key: K) => V): V {
-    const existing = this.getOrUndefined(key);
-    if (existing !== undefined) {
-      return existing;
+    const existing = this.findNode(key);
+    if (existing !== null) {
+      return existing.value;
     }
 
     const newValue = mappingFunction(key);
@@ -350,12 +350,12 @@ export class HashMap<K, V> implements MapLike<K, V> {
     key: K,
     remappingFunction: (key: K, value: V) => V | undefined
   ): V | undefined {
-    const existing = this.getOrUndefined(key);
-    if (existing === undefined) {
+    const existing = this.findNode(key);
+    if (existing === null) {
       return undefined;
     }
 
-    const newValue = remappingFunction(key, existing);
+    const newValue = remappingFunction(key, existing.value);
     if (newValue === undefined) {
       this.delete(key);
       return undefined;
@@ -369,11 +369,11 @@ export class HashMap<K, V> implements MapLike<K, V> {
     key: K,
     remappingFunction: (key: K, value: V | undefined) => V | undefined
   ): V | undefined {
-    const existing = this.getOrUndefined(key);
-    const newValue = remappingFunction(key, existing);
+    const existing = this.findNode(key);
+    const newValue = remappingFunction(key, existing?.value);
 
     if (newValue === undefined) {
-      if (existing !== undefined) {
+      if (existing !== null) {
         this.delete(key);
       }
       return undefined;
@@ -388,14 +388,14 @@ export class HashMap<K, V> implements MapLike<K, V> {
     value: V,
     remappingFunction: (oldValue: V, newValue: V) => V | undefined
   ): V | undefined {
-    const existing = this.getOrUndefined(key);
+    const existing = this.findNode(key);
 
-    if (existing === undefined) {
+    if (existing === null) {
       this.set(key, value);
       return value;
     }
 
-    const merged = remappingFunction(existing, value);
+    const merged = remappingFunction(existing.value, value);
     if (merged === undefined) {
       this.delete(key);
       return undefined;
@@ -602,8 +602,8 @@ export class HashMap<K, V> implements MapLike<K, V> {
  * @example
  * const map = hashMap<string, number>()
  * const mapWithOptions = hashMap<User, Data>({
- *   keyEq: (a, b) => a.id === b.id,
- *   keyHash: (u) => hashString(u.id)
+ *   eq: (a, b) => a.id === b.id,
+ *   hash: (u) => hashString(u.id)
  * })
  * const mapFromEntries = hashMap([['a', 1], ['b', 2]])
  */

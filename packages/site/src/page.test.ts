@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { CacheModel, nextValue, planOf, startNeeds, TreeModel } from "./model.ts";
 
 const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const structuresPage = readFileSync(new URL("../structures/index.html", import.meta.url), "utf8");
+const benchesPage = readFileSync(new URL("../benches/index.html", import.meta.url), "utf8");
+const benchesCode = readFileSync(new URL("./benches.ts", import.meta.url), "utf8");
+const structuresCode = readFileSync(new URL("./structures.ts", import.meta.url), "utf8");
 
 describe("the home page", () => {
   it("names the package and gives the install command", () => {
@@ -13,9 +17,47 @@ describe("the home page", () => {
   });
 
   it("links to the pages of site-pages and to the repository", () => {
+    expect(page).toContain('href="./structures/"');
+    expect(page).toContain('href="./benches/"');
     expect(page).toContain('href="./releases/"');
     expect(page).toContain('href="./status/"');
     expect(page).toContain('href="https://github.com/mark1russell7/collections"');
+  });
+});
+
+describe("the structures page", () => {
+  it("has its own title, and links back to the home page and the pages of site-pages", () => {
+    expect(structuresPage).toContain("<title>Structures · collections</title>");
+    expect(structuresPage).toContain('href="../"');
+    expect(structuresPage).toContain('href="../releases/"');
+    expect(structuresPage).toContain('href="../status/"');
+    expect(structuresPage).toContain('<script type="module" src="../src/structures.ts"></script>');
+  });
+
+  it("has an element for each id that the page code finds", () => {
+    const ids = [...structuresCode.matchAll(/byId(?:<[^>]+>)?\("([^"]+)"\)/g)].map((match) => match[1]);
+    expect(ids.length).toBeGreaterThan(10);
+    for (const id of ids) expect(structuresPage, id).toContain(`id="${String(id)}"`);
+  });
+});
+
+describe("the benches page", () => {
+  it("has its own title, and links to each other page", () => {
+    expect(benchesPage).toContain("<title>Benches · collections</title>");
+    for (const target of ["../", "../structures/", "../releases/", "../status/"]) expect(benchesPage).toContain(`href="${target}"`);
+    expect(structuresPage).toContain('href="../benches/"');
+    expect(benchesPage).toContain('<script type="module" src="../src/benches.ts"></script>');
+  });
+
+  it("has an element for each id that the page code finds", () => {
+    const ids = [...benchesCode.matchAll(/byId(?:<[^>]+>)?\("([^"]+)"\)/g)].map((match) => match[1]);
+    expect(ids).toHaveLength(2);
+    for (const id of ids) expect(benchesPage, id).toContain(`id="${String(id)}"`);
+  });
+
+  it("is a page of the build and of the site check", () => {
+    expect(readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8")).toContain("benches/index.html");
+    expect(readFileSync(new URL("../../../.github/site.json", import.meta.url), "utf8")).toContain("/benches/");
   });
 });
 

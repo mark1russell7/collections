@@ -4,6 +4,8 @@
  */
 import { lruCache, summaryTree, type LRUCache, type SummarySpec, type SummaryTree } from "@mark1russell7/collections";
 import { buildLeveledDAG, type DAGNode, type DependencyDAG } from "@mark1russell7/collections/dag";
+import { stronglyConnectedComponents } from "@mark1russell7/collections/graph";
+import { listOf } from "@mark1russell7/text/english";
 
 /** The result of one read of the cache. */
 export interface CacheRead {
@@ -128,4 +130,52 @@ export function planOf(needs: Needs): Plan {
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** The cycles of the tasks, and the tasks that wait for a cycle. */
+export interface Cycles {
+  /** The tasks of each cycle, in the order of the tasks. A task that needs itself is a cycle of one task. */
+  readonly loops: readonly (readonly string[])[];
+  /** The tasks on no cycle that need a task of a cycle, directly or through other tasks. */
+  readonly waiting: readonly string[];
+}
+
+/**
+ * This function gives the cycles of the tasks. A cycle is a strongly connected component of the graph of the needs,
+ * from `stronglyConnectedComponents` of the entry `./graph`. The message of the package names each task with no
+ * step, so it also names the tasks that only wait for a cycle. This function keeps the two sets apart.
+ */
+export function cyclesOf(needs: Needs): Cycles {
+  const order = [...needs.keys()];
+  const successors = (task: string): Iterable<string> => needs.get(task) ?? [];
+  // A component comes after each component that it needs, so a task can read the state of its needs.
+  const components = stronglyConnectedComponents(order, successors);
+  const blocked = new Set<string>();
+  const loops: string[][] = [];
+  for (const component of components) {
+    const [first] = component;
+    const isLoop = component.length > 1 || (first !== undefined && needs.get(first)?.has(first) === true);
+    if (isLoop) loops.push(component);
+    if (isLoop || component.some((task) => [...successors(task)].some((need) => blocked.has(need)))) {
+      for (const task of component) blocked.add(task);
+    }
+  }
+  const onLoop = new Set(loops.flat());
+  const rank = (task: string | undefined): number => (task === undefined ? -1 : order.indexOf(task));
+  return {
+    loops: loops.sort((a, b) => rank(a[0]) - rank(b[0])),
+    waiting: order.filter((task) => blocked.has(task) && !onLoop.has(task)),
+  };
+}
+
+/** This function tells the cycles of the tasks in words, with one sentence for each cycle. */
+export function cycleText({ loops, waiting }: Cycles): string {
+  const sentences = loops.map((loop) =>
+    loop.length === 1 ? `${listOf(loop)} needs itself, so it cannot start.` : `${listOf(loop)} need each other, so none of them can start.`,
+  );
+  if (waiting.length > 0) {
+    const them = loops.length === 1 && loops[0]?.length === 1 ? "it" : "them";
+    sentences.push(`${listOf(waiting)} ${waiting.length === 1 ? "waits" : "wait"} for ${them}.`);
+  }
+  return sentences.join(" ");
 }

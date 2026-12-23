@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>collections</title>
-<meta name="description" content="Collections with no dependencies: lists, maps, queues, a summary tree, channels, lazy operations and dependency graphs.">
+<meta name="description" content="Collections with no dependencies: lists, maps, queues, a summary tree, async queues, lazy operations and dependency graphs.">
 <script>
   // The theme before the first paint: the choice of the visitor, else the theme of the system.
   try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
@@ -16,6 +16,8 @@
 <header class="top">
   <a class="brand" href="./">collections</a>
   <nav aria-label="Site">
+    <a href="./structures/">Structures</a>
+    <a href="./benches/">Benches</a>
     <a href="./releases/">Releases</a>
     <a href="./status/">Status</a>
     <a href="https://github.com/mark1russell7/collections">GitHub</a>
@@ -25,7 +27,7 @@
 
 <main>
   <h1>collections</h1>
-  <p class="lead">Collections with no dependencies: lists, maps, queues, a summary tree, channels, lazy operations and dependency graphs.</p>
+  <p class="lead">Collections with no dependencies: lists, maps, queues, a summary tree, async queues, lazy operations and dependency graphs.</p>
 
   <section class="demo" aria-labelledby="cache-title">
     <h2 id="cache-title">Press a key. Watch the oldest one leave.</h2>
@@ -50,7 +52,7 @@
     <code id="install">pnpm add @mark1russell7/collections</code>
     <button id="copy" type="button">Copy</button>
   </div>
-  <p class="note">This package is <a href="https://www.npmjs.com/package/@mark1russell7/collections">on npm</a>, with provenance. <a href="./releases/">Releases</a> shows each version, and <a href="./status/">Status</a> shows the open work.</p>
+  <p class="note">This package is <a href="https://www.npmjs.com/package/@mark1russell7/collections">on npm</a>, with provenance. The <a href="https://github.com/mark1russell7/collections/blob/main/docs/reference.md">reference</a> has each export with its doc comment. <a href="./releases/">Releases</a> shows each version, and <a href="./status/">Status</a> shows the open work.</p>
 
   <section class="demo" aria-labelledby="tree-title">
     <h2 id="tree-title">Change a list. Keep each old version.</h2>
@@ -72,7 +74,7 @@
 
   <section class="demo" aria-labelledby="graph-title">
     <h2 id="graph-title">Tasks that wait for each other.</h2>
-    <p>This is <code>buildLeveledDAG</code> and <code>executeDAG</code> from the entry <code>./dag</code>. Select a task, change what it needs, then run the graph.</p>
+    <p>This is <code>buildLeveledDAG</code> and <code>executeDAG</code> from the entry <code>./dag</code>. Select a task, change what it needs, then run the graph. Make a cycle, and <code>stronglyConnectedComponents</code> from the entry <code>./graph</code> shows its tasks.</p>
     <ol id="graph-levels" class="levels" aria-label="The steps of the graph"></ol>
     <p id="graph-error" class="error" role="alert" hidden></p>
     <p class="needs-title"><strong id="graph-selected">build</strong> needs:</p>

@@ -307,8 +307,8 @@ importers:
         specifier: workspace:*
         version: link:../collections
       '@mark1russell7/text':
-        specifier: ^0.0.43
-        version: 0.0.43
+        specifier: ^0.0.44
+        version: 0.0.44
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -1181,8 +1181,8 @@ packages:
     resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/text@0.0.43':
-    resolution: {integrity: sha512-S40DLoVykNVrHJKg+04EfYmDmQHGb+5C1k0Y0mF7uwuyf0M9q5jFEAsiWeU57DWJXm/mZvHM9nUMIP+372/qUw==}
+  '@mark1russell7/text@0.0.44':
+    resolution: {integrity: sha512-sQoUeMqoYJj8d+JxZ+O3IPKi1ucFuwGnrGQ5FE1kA1ljXWG3xIXru6cDnm7rchzUjCdALmuzt8DECtqsz6xXuQ==}
     engines: {node: '>=22.12'}
 
   '@opentelemetry/api@1.10.0':
@@ -3337,7 +3337,7 @@ snapshots:
 
   '@mark1russell7/text@0.0.40': {}
 
-  '@mark1russell7/text@0.0.43': {}
+  '@mark1russell7/text@0.0.44': {}
 
   '@opentelemetry/api@1.10.0': {}
 

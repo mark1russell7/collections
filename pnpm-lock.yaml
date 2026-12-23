@@ -202,7 +202,7 @@ importers:
         version: 0.70.1
       '@mark1russell7/cue':
         specifier: ^2.0.0
-        version: 2.1.8
+        version: 2.1.9
       '@mark1russell7/rigor-mutation':
         specifier: ^0.2.1
         version: 0.2.34
@@ -248,7 +248,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
-        version: 2.1.8
+        version: 2.1.9
       '@mark1russell7/rigor-bench':
         specifier: ^0.3.12
         version: 0.3.38(esbuild@0.28.2)
@@ -312,7 +312,7 @@ importers:
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
-        version: 2.1.8
+        version: 2.1.9
       '@mark1russell7/site-pages':
         specifier: ^0.9.1
         version: 0.9.9
@@ -985,8 +985,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/cue@2.1.8':
-    resolution: {integrity: sha512-faMot0gtHuIiAF8oAOlb9zGN2Aggks3oyqqu5zWZ4UycMoXAr5xElol8S7TH1fgSYImP+PyZND/6G+jrU3p6iQ==}
+  '@mark1russell7/cue@2.1.9':
+    resolution: {integrity: sha512-vQbbDZzjyNkCFqHh7011VvnCA+GS6rDC5NWlKbMHXXaw9pnVcURq96vMFl0KNXrgBmBZt9nSntQbPhmm0bm14Q==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3265,7 +3265,9 @@ snapshots:
       acorn: 8.19.2
       yaml: 2.9.1
 
-  '@mark1russell7/cue@2.1.8': {}
+  '@mark1russell7/cue@2.1.9':
+    dependencies:
+      '@mark1russell7/text': 0.0.40
 
   '@mark1russell7/files@0.0.13': {}
 

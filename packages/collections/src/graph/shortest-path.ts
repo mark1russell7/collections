@@ -76,7 +76,9 @@ export interface AlternativePathsOptions<Node> extends ShortestPathOptions<Node>
  * `rounds` counts the searches.
  */
 export interface AlternativePaths<Node> {
+  /** The paths, with the cheapest path first. The list is empty when no path goes to the target. */
   readonly paths: readonly AlternativePath<Node>[];
+  /** The count of the searches. */
   readonly rounds: number;
 }
 

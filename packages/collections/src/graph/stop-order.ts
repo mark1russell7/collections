@@ -76,6 +76,7 @@ export interface StopVisit {
  * - `none`: the search finds no order that arrives at the fixed end in time. For the exact search, no such order exists.
  */
 export interface StopOrder {
+  /** The kind of the result: `exact`, `local` or `none`. */
   readonly kind: "exact" | "local" | "none";
   /** The nodes of the trip in their order, from the start to the end. A round trip ends with the start again. */
   readonly visits: readonly StopVisit[];

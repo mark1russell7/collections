@@ -52,6 +52,7 @@ Listener: build/index.d.ts#Listener
 type ListenerErrorHandler: build/index.d.ts#ListenerErrorHandler
 LockMode: build/index.d.ts#LockMode
 LockOptions: build/index.d.ts#LockOptions
+LruMemo: build/index.d.ts#LruMemo
 MapEvents: build/index.d.ts#MapEvents
 MapLike: build/index.d.ts#MapLike
 MapRemoval: build/index.d.ts#MapRemoval
@@ -193,6 +194,7 @@ linkedList: build/index.d.ts#linkedList
 listOf: build/index.d.ts#listOf
 lruCache: build/index.d.ts#lruCache
 lruMap: build/index.d.ts#lruMap
+lruMemo: build/index.d.ts#lruMemo
 map: build/index.d.ts#map
 mapOf: build/index.d.ts#mapOf
 mapping: build/index.d.ts#mapping
@@ -306,6 +308,7 @@ type AlternativePathsOptions: build/graph/index.d.ts#AlternativePathsOptions
 type Antichain: build/graph/index.d.ts#Antichain
 type ComponentHeightsOptions: build/graph/index.d.ts#ComponentHeightsOptions
 type CriticalPath: build/graph/index.d.ts#CriticalPath
+type DirectedCycle: build/graph/index.d.ts#DirectedCycle
 type HittingSet: build/graph/index.d.ts#HittingSet
 type HittingSetChoice: build/graph/index.d.ts#HittingSetChoice
 type HittingSetOptions: build/graph/index.d.ts#HittingSetOptions
@@ -341,7 +344,9 @@ type WeightedPath: build/graph/index.d.ts#WeightedPath
 alternativePaths: build/graph/index.d.ts#alternativePaths
 componentHeights: build/graph/index.d.ts#componentHeights
 criticalPath: build/graph/index.d.ts#criticalPath
+cycleThrough: build/graph/index.d.ts#cycleThrough
 cyclicComponents: build/graph/index.d.ts#cyclicComponents
+directedCycles: build/graph/index.d.ts#directedCycles
 hubBreadthFirstOrder: build/graph/index.d.ts#hubBreadthFirstOrder
 listSchedule: build/graph/index.d.ts#listSchedule
 maxWeightAntichain: build/graph/index.d.ts#maxWeightAntichain
@@ -637,6 +642,12 @@ type CriticalPath<K> = {
   readonly path: readonly K[];
 } | ScheduleProblem<K>;
 
+### build/graph/index.d.ts#DirectedCycle
+interface DirectedCycle<Id> {
+  readonly nodes: readonly Id[];
+  readonly path: readonly Id[];
+}
+
 ### build/graph/index.d.ts#HittingSet
 type HittingSet<T> = (HittingSetChoice<T> & {
   readonly kind: "exact";
@@ -922,8 +933,14 @@ export declare function componentHeights(components: StrongComponents, start: Ar
 ### build/graph/index.d.ts#criticalPath
 export declare function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
 
+### build/graph/index.d.ts#cycleThrough
+export declare function cycleThrough<Id>(start: Id, successors: (node: Id) => Iterable<Id>): Id[] | undefined;
+
 ### build/graph/index.d.ts#cyclicComponents
 export declare function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
+
+### build/graph/index.d.ts#directedCycles
+export declare function directedCycles<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): DirectedCycle<Id>[];
 
 ### build/graph/index.d.ts#hubBreadthFirstOrder
 export declare function hubBreadthFirstOrder(n: number, edges?: readonly WeightedEdge[], compare?: (i: number, j: number) => number): number[];
@@ -1550,6 +1567,13 @@ export type LockMode = "shared" | "exclusive";
 ### build/index.d.ts#LockOptions
 export interface LockOptions {
   readonly signal?: AbortSignal | undefined;
+}
+
+### build/index.d.ts#LruMemo
+export interface LruMemo<K, V> {
+  (key: K): V;
+  readonly size: () => number;
+  readonly clear: () => void;
 }
 
 ### build/index.d.ts#MapEvents
@@ -2358,6 +2382,9 @@ export declare function lruCache<K, V>(capacity: number | LRUCacheOptions<K, V>,
 export declare function lruMap<K, V>(options: LRUOptions): Middleware<MapLike<K, V>, MapLike<K, V> & {
   readonly isFull: boolean;
 }>;
+
+### build/index.d.ts#lruMemo
+export declare function lruMemo<K, V>(make: (key: K) => V, bound: number | LRUCacheOptions<K, V>): LruMemo<K, V>;
 
 ### build/index.d.ts#map
 export declare function map<T, U>(iterable: Iterable<T>, fn: (value: T, index: number) => U): Generator<U>;

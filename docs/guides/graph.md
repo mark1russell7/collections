@@ -1,6 +1,6 @@
 # Graph orders
 
-The entry `@mark1russell7/collections/graph` has pure functions on graphs. It imports no other package. It has `hubBreadthFirstOrder`, a search of the strongly connected components, a search of the minimum hitting set and the two-terminal reliability. For a directed graph, it gives the heights and the cycles of the components, the nodes that a set reaches, and the postorder. It also has three schedules of tasks with dependencies, the shortest path, different alternative paths and the antichain with the largest weight.
+The entry `@mark1russell7/collections/graph` has pure functions on graphs. It imports no other package. It has `hubBreadthFirstOrder`, a search of the strongly connected components, a search of the minimum hitting set and the two-terminal reliability. For a directed graph, it gives the heights and the cycles of the components, the nodes that a set reaches, and the postorder. It also gives a shortest cycle through a node. It also has three schedules of tasks with dependencies, the shortest path, different alternative paths and the antichain with the largest weight.
 
 ## The order from the hubs
 
@@ -151,6 +151,36 @@ const components = strongComponentsCompact(5, start, targets);
 const heights = componentHeights(components, start, targets, { isJoint: (node) => node === 4 });
 assert.deepEqual([0, 1, 2, 3].map((node) => heights[components.of[node]!]), [1, 1, 0, 0]);
 ```
+
+## The cycle that stops a set of tasks
+
+`directedCycles(nodes, successors)` gives one cycle for each component that has a cycle. `nodes` has each node of the component, and `path` is a shortest way around from the first one. The first item and the last item of `path` are the same node, so a message can show the path as it is.
+
+```ts
+import assert from "node:assert/strict";
+import { directedCycles } from "@mark1russell7/collections/graph";
+
+const waitsOn: Record<string, string[]> = { build: ["test"], test: ["deploy"], deploy: ["build"], docs: ["build"] };
+const [cycle] = directedCycles(Object.keys(waitsOn), (task) => waitsOn[task] ?? []);
+assert.deepEqual(cycle?.nodes, ["build", "test", "deploy"]);
+assert.equal(cycle?.path.join(" -> "), "build -> test -> deploy -> build");
+```
+
+`cycleThrough(start, successors)` gives a shortest cycle through one node, or `undefined`. It reads only the nodes that `start` reaches, and it stops at the first way back. Use it before you save one new edge: the check does not read the full graph.
+
+```ts
+import assert from "node:assert/strict";
+import { cycleThrough } from "@mark1russell7/collections/graph";
+
+const waitsOn: Record<string, string[]> = { a: ["b"], b: [], c: ["c"] };
+assert.equal(cycleThrough("a", (task) => waitsOn[task] ?? []), undefined);
+// The new edge from b to a makes a cycle
+assert.deepEqual(cycleThrough("a", (task) => (task === "b" ? ["a"] : (waitsOn[task] ?? []))), ["a", "b", "a"]);
+// An edge from a node to itself is a cycle
+assert.deepEqual(cycleThrough("c", (task) => waitsOn[task] ?? []), ["c", "c"]);
+```
+
+The two functions compare the nodes as a `Map` compares its keys. Remove the edges from a node to itself in `successors` when they do not count for you.
 
 ## The nodes that a set reaches
 

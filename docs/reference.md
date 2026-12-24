@@ -16,26 +16,27 @@ import {
   HashMapOptions, HashSet, HashSetOptions, type IAsyncQueue, type IPriorityQueue, IntegerRange,
   type KeyCheckOptions, type KeyedItem, LRUCache, LRUCacheOptions, LRUOptions, LRUSizeBound,
   LinkedHashMap, LinkedHashMapOptions, LinkedList, LinkedListOptions, List, ListEvents, Listener,
-  type ListenerErrorHandler, LockMode, LockOptions, MapEvents, MapLike, MapRemoval, Middleware,
-  NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy, PartsLimit,
-  type Point, PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents, RandomAccess, RangeSet,
-  Readonly, ReadonlyCollection, ReadonlyList, ReadonlyMapLike, ReadonlyOptions, type ReadonlyQueue,
-  ReadonlySet, RemovalChannel, RemovalReason, RemovalSource, RwLock, SafeDequeOperations,
-  SafeListOperations, SafeMapOperations, SafeQueueOperations, Semaphore, Set, Settled, SortedMap,
-  SortedSet, Stack, StorageListeners, type SummaryLocation, type SummaryMonoid, type SummaryNode,
-  type SummarySearch, type SummarySpec, SummaryStatistics, SummaryTree, type SummaryTreeRecord,
-  TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet, TreeSetOptions, UniqueKeysOptions,
-  Unsubscribe, addRange, arrayDeque, arrayList, asSettled, asyncQueue, average, averagingNumber,
-  blockMethods, booleanCompare, bounded, boundedDeque, boundedList, boundedMap, boundedQueue,
-  buildList, buildMap, bundle, chunk, collect, collectToArray, collectToList, collectToMap,
-  collectToSet, combineHashes, compareKeys, comparing, comparingKey, compose, concat, count,
-  counting, createEmitter, dateCompare, deepEq, defaultCompare, defaultEq, defaultHash, delegate,
-  distinct, distinctConsecutive, dropIndex, emptyList, emptyMap, emptyQueue, enhanceMethod,
-  enumerate, eqBy, evented, eventedDeque, eventedList, eventedMap, eventedQueue, every, filter,
-  filtering, find, first, flatMap, flatMapping, flatten, groupBy, groupingBy, groupingByWith,
-  hasCapability, hashBy, hashMap, hashNumber, hashSet, hashString, immutableListOf, immutableMapOf,
-  interceptMethods, intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween,
-  keysBetween, keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, map, mapOf,
+  type ListenerErrorHandler, LockMode, LockOptions, LruMemo, MapEvents, MapLike, MapRemoval,
+  Middleware, NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy,
+  PartsLimit, type Point, PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents,
+  RandomAccess, RangeSet, Readonly, ReadonlyCollection, ReadonlyList, ReadonlyMapLike,
+  ReadonlyOptions, type ReadonlyQueue, ReadonlySet, RemovalChannel, RemovalReason, RemovalSource,
+  RwLock, SafeDequeOperations, SafeListOperations, SafeMapOperations, SafeQueueOperations,
+  Semaphore, Set, Settled, SortedMap, SortedSet, Stack, StorageListeners, type SummaryLocation,
+  type SummaryMonoid, type SummaryNode, type SummarySearch, type SummarySpec, SummaryStatistics,
+  SummaryTree, type SummaryTreeRecord, TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet,
+  TreeSetOptions, UniqueKeysOptions, Unsubscribe, addRange, arrayDeque, arrayList, asSettled,
+  asyncQueue, average, averagingNumber, blockMethods, booleanCompare, bounded, boundedDeque,
+  boundedList, boundedMap, boundedQueue, buildList, buildMap, bundle, chunk, collect,
+  collectToArray, collectToList, collectToMap, collectToSet, combineHashes, compareKeys, comparing,
+  comparingKey, compose, concat, count, counting, createEmitter, dateCompare, deepEq,
+  defaultCompare, defaultEq, defaultHash, delegate, distinct, distinctConsecutive, dropIndex,
+  emptyList, emptyMap, emptyQueue, enhanceMethod, enumerate, eqBy, evented, eventedDeque,
+  eventedList, eventedMap, eventedQueue, every, filter, filtering, find, first, flatMap,
+  flatMapping, flatten, groupBy, groupingBy, groupingByWith, hasCapability, hashBy, hashMap,
+  hashNumber, hashSet, hashString, immutableListOf, immutableMapOf, interceptMethods,
+  intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween, keysBetween,
+  keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, lruMemo, map, mapOf,
   mapping, max, maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst,
   nullsLast, numberCompare, partition, partitioningBy, partsOf, pipe, planChunks, priorityQueue,
   queueOf, range, rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList,
@@ -826,6 +827,13 @@ type LockMode = "shared" | "exclusive";
 /** The options of a request for the lock. */
 interface LockOptions {
   readonly signal?: AbortSignal | undefined;
+}
+
+/** A function that keeps its results in an LRU cache. */
+interface LruMemo<K, V> {
+  (key: K): V;
+  readonly size: () => number;
+  readonly clear: () => void;
 }
 
 /** Events emitted by Map collections. */
@@ -2242,6 +2250,24 @@ function lruMap<K, V>(options: LRUOptions): Middleware<MapLike<K, V>, MapLike<K,
 }>;
 
 /**
+ * This function gives a pure function of one argument a memory of its results. An LRU cache keeps the results, so the
+ * memory has a bound.
+ *
+ * - The key is the argument, compared as a `Map` compares its keys. Two objects with the same fields are two keys.
+ * - Each read of a kept result is a use. A new result in a full cache removes the result with the oldest use.
+ * - A result of `undefined` is a result, and the cache keeps it too.
+ * - A call that throws keeps nothing, so the next call starts the function again.
+ * - The callers share one result. Give a result that no caller changes, for example a string or a readonly record.
+ * - With the bound `size`, the cache does not keep a result that is larger than the bound. The call gives it.
+ *
+ * @param make - The function. It gives the same result for the same key.
+ * @param bound - The largest count of the results, or the options of `lruCache`.
+ * @returns The function with the memory.
+ * @throws RangeError when the bound is not a positive whole number, or when the options have no bound.
+ */
+function lruMemo<K, V>(make: (key: K) => V, bound: number | LRUCacheOptions<K, V>): LruMemo<K, V>;
+
+/**
  * This function maps each element through a function.
  *
  * @example
@@ -2931,15 +2957,16 @@ function visualizeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>): string;
 ```ts
 import {
   type AlternativePath, type AlternativePaths, type AlternativePathsOptions, type Antichain,
-  type ComponentHeightsOptions, type CriticalPath, type HittingSet, type HittingSetChoice,
-  type HittingSetOptions, type ListSchedule, type ListScheduleOptions, NUMBER_RING,
-  type OrderedRing, type PathEdge, type PathSetReliability, type PathSetReliabilityOptions,
-  type PeriodSchedule, type PeriodScheduleOptions, type PeriodTask, type ReliabilityEdge,
-  type ReliabilityOptions, type ReliabilityPath, STOP_ORDER_EXACT_LIMIT, type ScheduleProblem,
-  type ScheduleTask, type ScheduledTask, type ShortestPath, type ShortestPathOptions,
-  type StopOrder, type StopOrderInput, type StopOrderOptions, type StopVisit, type StopWindow,
-  type StrongComponents, type TaskTimes, type TwoTerminalReliability, type WeightedEdge,
-  type WeightedPath, alternativePaths, componentHeights, criticalPath, cyclicComponents,
+  type ComponentHeightsOptions, type CriticalPath, type DirectedCycle, type HittingSet,
+  type HittingSetChoice, type HittingSetOptions, type ListSchedule, type ListScheduleOptions,
+  NUMBER_RING, type OrderedRing, type PathEdge, type PathSetReliability,
+  type PathSetReliabilityOptions, type PeriodSchedule, type PeriodScheduleOptions, type PeriodTask,
+  type ReliabilityEdge, type ReliabilityOptions, type ReliabilityPath, STOP_ORDER_EXACT_LIMIT,
+  type ScheduleProblem, type ScheduleTask, type ScheduledTask, type ShortestPath,
+  type ShortestPathOptions, type StopOrder, type StopOrderInput, type StopOrderOptions,
+  type StopVisit, type StopWindow, type StrongComponents, type TaskTimes,
+  type TwoTerminalReliability, type WeightedEdge, type WeightedPath, alternativePaths,
+  componentHeights, criticalPath, cycleThrough, cyclicComponents, directedCycles,
   hubBreadthFirstOrder, listSchedule, maxWeightAntichain, minimumHittingSet, pathSetReliability,
   periodSchedule, postorder, reachableCompact, shortestPath, stopOrder, strongComponentsCompact,
   stronglyConnectedComponents, twoTerminalReliability,
@@ -2990,6 +3017,12 @@ type CriticalPath<K> = {
   readonly times: ReadonlyMap<K, TaskTimes>;
   readonly path: readonly K[];
 } | ScheduleProblem<K>;
+
+/** A cycle of a directed graph: the nodes of its component, and one shortest way around. */
+interface DirectedCycle<Id> {
+  readonly nodes: readonly Id[];
+  readonly path: readonly Id[];
+}
 
 /**
  * The result of `minimumHittingSet`.
@@ -3367,6 +3400,24 @@ function componentHeights(components: StrongComponents, start: ArrayLike<number>
 function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
 
 /**
+ * This function gives a shortest cycle through the node `start` of a directed graph. The result is `undefined` when
+ * `start` is on no cycle.
+ *
+ * - The first item and the last item of the cycle are `start`. An edge from `start` to itself gives `[start, start]`.
+ * - The search is breadth-first from `start`, and it stops at the first way back. So it calls `successors` at most one
+ *   time for each node that `start` reaches, and for no other node. A check of one node does not read the full graph.
+ * - Of two cycles with the same length, the result is the cycle that the order of `successors` gives first.
+ * - The function compares the nodes as a `Map` compares its keys.
+ *
+ * The time is linear in the count of the edges that the search reads.
+ *
+ * @param start - The node that the cycle goes through.
+ * @param successors - The function that gives the nodes that an edge from a node reaches.
+ * @returns The nodes of the cycle in the order of its edges, or `undefined`.
+ */
+function cycleThrough<Id>(start: Id, successors: (node: Id) => Iterable<Id>): Id[] | undefined;
+
+/**
  * This function tells which strongly connected components have a cycle. Such a component has two or more nodes, or one
  * node with an edge to itself.
  *
@@ -3379,6 +3430,23 @@ function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
  * @returns One flag for each component, by the index of the component: `true` for a component with a cycle.
  */
 function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
+
+/**
+ * This function gives the cycles of a directed graph: one for each strongly connected component that has a cycle. Use
+ * it to tell a person which tasks wait on each other, and on which way.
+ *
+ * - The order of the cycles is the order of `stronglyConnectedComponents`: the deepest component is first.
+ * - A component can have more cycles than one. The result has a shortest cycle through its first node only.
+ * - A successor that is not in `nodes` is not an edge. An edge from a node to itself is a cycle of one node.
+ * - The function calls `successors` one time for each node.
+ *
+ * The time is linear in the count of the nodes and the edges. A graph with no cycle gives an empty list.
+ *
+ * @param nodes - The nodes. Their order gives the order of the search, and the order in each component.
+ * @param successors - The function that gives the nodes that an edge from a node reaches.
+ * @returns One cycle for each component with a cycle.
+ */
+function directedCycles<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): DirectedCycle<Id>[];
 
 /**
  * This function gives a breadth-first order of the nodes `0` to `n - 1` of an undirected weighted graph.

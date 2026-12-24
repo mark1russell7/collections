@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.4
+
+### Patch Changes
+
+- ae7d7b7: `uniqueKeys(keys, { separator, first })` makes the keys of a list unique. The first item of a key keeps it, and each next item gets a suffix.
+  A suffixed key is not the own key of a different item. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.13.3
 
 ### Patch Changes

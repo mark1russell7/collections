@@ -24,28 +24,28 @@ import {
   SafeListOperations, SafeMapOperations, SafeQueueOperations, Semaphore, Set, Settled, SortedMap,
   SortedSet, Stack, StorageListeners, type SummaryLocation, type SummaryMonoid, type SummaryNode,
   type SummarySearch, type SummarySpec, SummaryStatistics, SummaryTree, type SummaryTreeRecord,
-  TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet, TreeSetOptions, Unsubscribe, addRange,
-  arrayDeque, arrayList, asSettled, asyncQueue, average, averagingNumber, blockMethods,
-  booleanCompare, bounded, boundedDeque, boundedList, boundedMap, boundedQueue, buildList, buildMap,
-  bundle, chunk, collect, collectToArray, collectToList, collectToMap, collectToSet, combineHashes,
-  compareKeys, comparing, comparingKey, compose, concat, count, counting, createEmitter,
-  dateCompare, deepEq, defaultCompare, defaultEq, defaultHash, delegate, distinct,
-  distinctConsecutive, dropIndex, emptyList, emptyMap, emptyQueue, enhanceMethod, enumerate, eqBy,
-  evented, eventedDeque, eventedList, eventedMap, eventedQueue, every, filter, filtering, find,
-  first, flatMap, flatMapping, flatten, groupBy, groupingBy, groupingByWith, hasCapability, hashBy,
-  hashMap, hashNumber, hashSet, hashString, immutableListOf, immutableMapOf, interceptMethods,
-  intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween, keysBetween,
-  keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, map, mapOf, mapping, max,
-  maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst, nullsLast,
-  numberCompare, partition, partitioningBy, partsOf, pipe, planChunks, priorityQueue, queueOf,
-  range, rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList,
+  TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet, TreeSetOptions, UniqueKeysOptions,
+  Unsubscribe, addRange, arrayDeque, arrayList, asSettled, asyncQueue, average, averagingNumber,
+  blockMethods, booleanCompare, bounded, boundedDeque, boundedList, boundedMap, boundedQueue,
+  buildList, buildMap, bundle, chunk, collect, collectToArray, collectToList, collectToMap,
+  collectToSet, combineHashes, compareKeys, comparing, comparingKey, compose, concat, count,
+  counting, createEmitter, dateCompare, deepEq, defaultCompare, defaultEq, defaultHash, delegate,
+  distinct, distinctConsecutive, dropIndex, emptyList, emptyMap, emptyQueue, enhanceMethod,
+  enumerate, eqBy, evented, eventedDeque, eventedList, eventedMap, eventedQueue, every, filter,
+  filtering, find, first, flatMap, flatMapping, flatten, groupBy, groupingBy, groupingByWith,
+  hasCapability, hashBy, hashMap, hashNumber, hashSet, hashString, immutableListOf, immutableMapOf,
+  interceptMethods, intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween,
+  keysBetween, keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, map, mapOf,
+  mapping, max, maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst,
+  nullsLast, numberCompare, partition, partitioningBy, partsOf, pipe, planChunks, priorityQueue,
+  queueOf, range, rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList,
   readonlyMap, readonlyQueue, reduce, reducing, reducingWith, removalSource, removals, removalsOf,
   removeRange, reportListenerError, reverse, reversed, rwLock, safeDeque, safeList, safeMap,
   safeQueue, scan, semaphore, shallowEq, singletonList, singletonMap, skip, skipWhile, some, sort,
   stringCompare, stringCompareIgnoreCase, subtractRanges, sum, summarizingNumber, summaryTree,
   summingNumber, synchronized, synchronizedCollection, synchronizedList, synchronizedMap,
   synchronizedSet, take, takeWhile, tap, teeing, thenComparing, toArray, toList, toMap, toSet,
-  treeMap, treeSet, ttlCache, ttlCollection, ttlMap, unionRanges, window, zip,
+  treeMap, treeSet, ttlCache, ttlCollection, ttlMap, unionRanges, uniqueKeys, window, zip,
 } from "@mark1russell7/collections";
 ```
 
@@ -1550,6 +1550,18 @@ interface TreeSetOptions<T> {
   eq?: Eq<T>;
 }
 
+/**
+ * The options of `uniqueKeys`.
+ *
+ * - `separator` stands between a key and its suffix. The default is `#`.
+ * - `first` gives the first suffix that a repeated key tries: a whole number of 0 or more. The default is `copy`.
+ *   `index` is the place of the item in the list. `copy` is the count of its key up to that place, 2 for the second item.
+ */
+interface UniqueKeysOptions {
+  readonly separator?: string;
+  readonly first?: (index: number, copy: number) => number;
+}
+
 /** A function to unsubscribe from an event. */
 type Unsubscribe = () => void;
 
@@ -2768,6 +2780,17 @@ function ttlMap<K, V>(options: TTLOptions): Middleware<MapLike<K, V>, MapLike<K,
 
 /** This function gives each integer that is in one of the two sets, in the normal form. */
 function unionRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): IntegerRange[];
+
+/**
+ * This function makes the keys of a list unique. A renderer that keys the children of a list needs one key for each child.
+ *
+ * - The result has one key for each key of the list, in the same order, and no key two times.
+ * - The first item of a key keeps the key. Each next item gets the key with a suffix, for example `a#2`.
+ * - A suffixed key is not the own key of a different item. For `a`, `a` and `a#2`, the second item gets `a#3`.
+ * - The same list gives the same keys.
+ * - A `first` that is not a whole number of 0 or more gives a `RangeError`.
+ */
+function uniqueKeys(keys: Iterable<string>, options?: UniqueKeysOptions): string[];
 
 /** This function makes a sliding window of specified size. */
 function window<T>(iterable: Iterable<T>, size: number): Generator<T[]>;

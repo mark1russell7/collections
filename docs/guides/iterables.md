@@ -97,6 +97,24 @@ assert.deepEqual(partsOf(["one", "two", "three"], { count: 2, bytes: 12, bytesOf
 assert.deepEqual(partsOf(["a very long row", "b"], { bytes: 12, bytesOf }), [["a very long row"], ["b"]]);
 ```
 
+## One key for each item: uniqueKeys
+
+`uniqueKeys` makes the keys of a list unique. Use it for the children of a list in a renderer that needs one key for each child.
+
+- The first item of a key keeps the key. Each next item gets the key with a suffix, for example `a#2`.
+- A suffixed key is not the own key of a different item.
+- `separator` gives the text before the suffix, and `first` gives the first suffix that a repeated key tries.
+
+```ts
+import assert from "node:assert/strict";
+import { uniqueKeys } from "@mark1russell7/collections";
+
+assert.deepEqual(uniqueKeys(["a", "b", "a"]), ["a", "b", "a#2"]);
+// The third item has the key a#2, so the second item gets a#3
+assert.deepEqual(uniqueKeys(["a", "a", "a#2"]), ["a", "a#3", "a#2"]);
+assert.deepEqual(uniqueKeys(["b", "a", "a"], { separator: "~", first: (index) => index }), ["b", "a", "a~2"]);
+```
+
 ## Parts of an iterable: skip, the conditions, flatten and tap
 
 `skip` removes the first values. `takeWhile` gives the values until the first value that fails the condition. `skipWhile` removes the values until that value.

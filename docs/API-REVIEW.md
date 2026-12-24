@@ -193,6 +193,14 @@ The next release adds these names to the root entry.
 |---|---|---|
 | `partsOf`, `PartsLimit` | keep | A sender with a limit of bytes for each request splits its list with it. `chunk` has only a count of values. |
 
+## Unique keys
+
+The next release adds these names to the root entry.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `uniqueKeys`, `UniqueKeysOptions` | keep | A renderer needs one key for each child of a list. `distinct` removes the repeated values, and this function keeps each one. |
+
 ## The decisions for Mark
 
 Each decision changes the API. Before 1.0, a change of the API raises the MINOR version.

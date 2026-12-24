@@ -103,6 +103,8 @@ export * from "./fx/iter.js";
 export * from "./fx/collectors.js";
 // A list in parts, each under a limit of values or bytes
 export * from "./fx/parts.js";
+// The keys of a list with no key two times
+export * from "./fx/unique-keys.js";
 
 // ============================================================================
 // Utilities

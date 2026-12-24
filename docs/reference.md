@@ -17,9 +17,9 @@ import {
   type KeyCheckOptions, type KeyedItem, LRUCache, LRUCacheOptions, LRUOptions, LRUSizeBound,
   LinkedHashMap, LinkedHashMapOptions, LinkedList, LinkedListOptions, List, ListEvents, Listener,
   type ListenerErrorHandler, LockMode, LockOptions, MapEvents, MapLike, MapRemoval, Middleware,
-  NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy, type Point,
-  PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents, RandomAccess, RangeSet, Readonly,
-  ReadonlyCollection, ReadonlyList, ReadonlyMapLike, ReadonlyOptions, type ReadonlyQueue,
+  NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy, PartsLimit,
+  type Point, PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents, RandomAccess, RangeSet,
+  Readonly, ReadonlyCollection, ReadonlyList, ReadonlyMapLike, ReadonlyOptions, type ReadonlyQueue,
   ReadonlySet, RemovalChannel, RemovalReason, RemovalSource, RwLock, SafeDequeOperations,
   SafeListOperations, SafeMapOperations, SafeQueueOperations, Semaphore, Set, Settled, SortedMap,
   SortedSet, Stack, StorageListeners, type SummaryLocation, type SummaryMonoid, type SummaryNode,
@@ -37,15 +37,15 @@ import {
   intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween, keysBetween,
   keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, map, mapOf, mapping, max,
   maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst, nullsLast,
-  numberCompare, partition, partitioningBy, pipe, planChunks, priorityQueue, queueOf, range,
-  rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList, readonlyMap,
-  readonlyQueue, reduce, reducing, reducingWith, removalSource, removals, removalsOf, removeRange,
-  reportListenerError, reverse, reversed, rwLock, safeDeque, safeList, safeMap, safeQueue, scan,
-  semaphore, shallowEq, singletonList, singletonMap, skip, skipWhile, some, sort, stringCompare,
-  stringCompareIgnoreCase, subtractRanges, sum, summarizingNumber, summaryTree, summingNumber,
-  synchronized, synchronizedCollection, synchronizedList, synchronizedMap, synchronizedSet, take,
-  takeWhile, tap, teeing, thenComparing, toArray, toList, toMap, toSet, treeMap, treeSet, ttlCache,
-  ttlCollection, ttlMap, unionRanges, window, zip,
+  numberCompare, partition, partitioningBy, partsOf, pipe, planChunks, priorityQueue, queueOf,
+  range, rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList,
+  readonlyMap, readonlyQueue, reduce, reducing, reducingWith, removalSource, removals, removalsOf,
+  removeRange, reportListenerError, reverse, reversed, rwLock, safeDeque, safeList, safeMap,
+  safeQueue, scan, semaphore, shallowEq, singletonList, singletonMap, skip, skipWhile, some, sort,
+  stringCompare, stringCompareIgnoreCase, subtractRanges, sum, summarizingNumber, summaryTree,
+  summingNumber, synchronized, synchronizedCollection, synchronizedList, synchronizedMap,
+  synchronizedSet, take, takeWhile, tap, teeing, thenComparing, toArray, toList, toMap, toSet,
+  treeMap, treeSet, ttlCache, ttlCollection, ttlMap, unionRanges, window, zip,
 } from "@mark1russell7/collections";
 ```
 
@@ -955,6 +955,23 @@ type OverflowHandler<T> = (context: OverflowContext<T>) => void;
  * - 'block': For async collections, wait until space is available
  */
 type OverflowPolicy = "throw" | "drop-oldest" | "drop-newest" | "reject" | "grow" | "block";
+
+/**
+ * The limit of one part of a list: a count of values, a sum of bytes, or the two.
+ *
+ * - `count` is the largest number of values in a part. It is a whole number of 1 or more.
+ * - `bytes` is the largest sum of `bytesOf` in a part. It is a finite number above 0.
+ * - `bytesOf` gives the bytes of one value. Add the bytes of a separator here, for example 1 for a comma of JSON.
+ */
+type PartsLimit<T> = {
+  readonly count: number;
+  readonly bytes?: undefined;
+  readonly bytesOf?: undefined;
+} | {
+  readonly count?: number | undefined;
+  readonly bytes: number;
+  readonly bytesOf: (value: T) => number;
+};
 
 /**
  * A point, for example the center of an item on the screen.
@@ -2308,6 +2325,19 @@ function partition<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): 
  * // Map<boolean, ArrayList<number>>
  */
 function partitioningBy<T>(predicate: (element: T) => boolean): Collector<T, HashMap<boolean, ArrayList<T>>, HashMap<boolean, ArrayList<T>>>;
+
+/**
+ * This function splits a list into parts, each under a limit of values or bytes. A sender with a limit for each
+ * request sends one part in each request.
+ *
+ * - The parts hold each value one time, in the order of the list. No part is empty, and an empty list has no parts.
+ * - A part ends only when the next value does not fit. No split in this order has fewer parts.
+ * - A value over the limit of bytes is alone in its part. This is the only part that can be over the limit.
+ * - A limit that is not valid, or a size that is negative or not finite, gives a `RangeError`.
+ *
+ * The function uses `bytesOf` one time for each value. For a limit of values on a lazy iterable, use `chunk`.
+ */
+function partsOf<T>(values: Iterable<T>, limit: PartsLimit<T>): T[][];
 
 /**
  * This function pipes a value through a series of transformations.

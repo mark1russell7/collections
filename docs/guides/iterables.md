@@ -79,6 +79,24 @@ assert.deepEqual(toArray(zip(["a", "b", "c"], [1, 2])), [["a", 1], ["b", 2]]);
 assert.deepEqual(toArray(enumerate(["x", "y"])), [[0, "x"], [1, "y"]]);
 ```
 
+## Parts under a limit of bytes: partsOf
+
+`partsOf` splits a list into parts, each under a limit of values, a limit of bytes, or the two. Use it for a service with a limit for each request.
+
+- The order stays, no part is empty, and no split in this order has fewer parts.
+- A value over the limit of bytes is alone in its part. Thus only a part with one value can be over the limit.
+- `bytesOf` gives the bytes of one value. Add the bytes of a separator there.
+
+```ts
+import assert from "node:assert/strict";
+import { partsOf } from "@mark1russell7/collections";
+
+// The service accepts 2 rows and 12 bytes in each request
+const bytesOf = (row: string) => new TextEncoder().encode(row).length;
+assert.deepEqual(partsOf(["one", "two", "three"], { count: 2, bytes: 12, bytesOf }), [["one", "two"], ["three"]]);
+assert.deepEqual(partsOf(["a very long row", "b"], { bytes: 12, bytesOf }), [["a very long row"], ["b"]]);
+```
+
 ## Parts of an iterable: skip, the conditions, flatten and tap
 
 `skip` removes the first values. `takeWhile` gives the values until the first value that fails the condition. `skipWhile` removes the values until that value.

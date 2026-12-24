@@ -61,6 +61,7 @@ NavigableSet: build/index.d.ts#NavigableSet
 OverflowContext: build/index.d.ts#OverflowContext
 OverflowHandler: build/index.d.ts#OverflowHandler
 OverflowPolicy: build/index.d.ts#OverflowPolicy
+PartsLimit: build/index.d.ts#PartsLimit
 type Point: build/index.d.ts#Point
 PriorityQueue: build/index.d.ts#PriorityQueue$1
 PriorityQueueOptions: build/index.d.ts#PriorityQueueOptions
@@ -207,6 +208,7 @@ nullsLast: build/index.d.ts#nullsLast
 numberCompare: build/index.d.ts#numberCompare
 partition: build/index.d.ts#partition
 partitioningBy: build/index.d.ts#partitioningBy
+partsOf: build/index.d.ts#partsOf
 pipe: build/index.d.ts#pipe
 planChunks: build/index.d.ts#planChunks
 priorityQueue: build/index.d.ts#priorityQueue
@@ -1633,6 +1635,17 @@ export type OverflowHandler<T> = (context: OverflowContext<T>) => void;
 ### build/index.d.ts#OverflowPolicy
 export type OverflowPolicy = "throw" | "drop-oldest" | "drop-newest" | "reject" | "grow" | "block";
 
+### build/index.d.ts#PartsLimit
+export type PartsLimit<T> = {
+  readonly count: number;
+  readonly bytes?: undefined;
+  readonly bytesOf?: undefined;
+} | {
+  readonly count?: number | undefined;
+  readonly bytes: number;
+  readonly bytesOf: (value: T) => number;
+};
+
 ### build/index.d.ts#Point
 interface Point {
   readonly x: number;
@@ -2385,6 +2398,9 @@ export declare function partition<T>(iterable: Iterable<T>, predicate: (value: T
 
 ### build/index.d.ts#partitioningBy
 export declare function partitioningBy<T>(predicate: (element: T) => boolean): Collector<T, HashMap<boolean, ArrayList<T>>, HashMap<boolean, ArrayList<T>>>;
+
+### build/index.d.ts#partsOf
+export declare function partsOf<T>(values: Iterable<T>, limit: PartsLimit<T>): T[][];
 
 ### build/index.d.ts#pipe
 export declare function pipe<T>(value: T, ...fns: Array<(value: any) => any>): any;

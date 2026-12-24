@@ -105,6 +105,7 @@ TreeMap: build/index.d.ts#TreeMap
 TreeMapOptions: build/index.d.ts#TreeMapOptions
 TreeSet: build/index.d.ts#TreeSet
 TreeSetOptions: build/index.d.ts#TreeSetOptions
+UniqueKeysOptions: build/index.d.ts#UniqueKeysOptions
 Unsubscribe: build/index.d.ts#Unsubscribe
 addRange: build/index.d.ts#addRange
 arrayDeque: build/index.d.ts#arrayDeque
@@ -273,6 +274,7 @@ ttlCache: build/index.d.ts#ttlCache
 ttlCollection: build/index.d.ts#ttlCollection
 ttlMap: build/index.d.ts#ttlMap
 unionRanges: build/index.d.ts#unionRanges
+uniqueKeys: build/index.d.ts#uniqueKeys
 window: build/index.d.ts#window
 zip: build/index.d.ts#zip
 
@@ -2085,6 +2087,12 @@ export interface TreeSetOptions<T> {
   eq?: Eq<T>;
 }
 
+### build/index.d.ts#UniqueKeysOptions
+export interface UniqueKeysOptions {
+  readonly separator?: string;
+  readonly first?: (index: number, copy: number) => number;
+}
+
 ### build/index.d.ts#Unsubscribe
 export type Unsubscribe = () => void;
 
@@ -2628,6 +2636,9 @@ export declare function ttlMap<K, V>(options: TTLOptions): Middleware<MapLike<K,
 
 ### build/index.d.ts#unionRanges
 export declare function unionRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): IntegerRange[];
+
+### build/index.d.ts#uniqueKeys
+export declare function uniqueKeys(keys: Iterable<string>, options?: UniqueKeysOptions): string[];
 
 ### build/index.d.ts#window
 export declare function window<T>(iterable: Iterable<T>, size: number): Generator<T[]>;

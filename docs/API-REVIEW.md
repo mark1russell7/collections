@@ -185,6 +185,14 @@ Version 0.11.1 adds these names to the root entry.
 |---|---|---|
 | `rwLock`, `RwLock`, `LockMode`, `LockOptions` | keep | A lock with shared and exclusive holds is an async tool, next to `semaphore`. The behavior `readWriteLock` can use it later. |
 
+## Parts under a limit
+
+The next release adds these names to the root entry.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `partsOf`, `PartsLimit` | keep | A sender with a limit of bytes for each request splits its list with it. `chunk` has only a count of values. |
+
 ## The decisions for Mark
 
 Each decision changes the API. Before 1.0, a change of the API raises the MINOR version.

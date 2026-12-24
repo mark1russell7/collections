@@ -16,26 +16,27 @@ import {
   HashMapOptions, HashSet, HashSetOptions, type IAsyncQueue, type IPriorityQueue, IntegerRange,
   type KeyCheckOptions, type KeyedItem, LRUCache, LRUCacheOptions, LRUOptions, LRUSizeBound,
   LinkedHashMap, LinkedHashMapOptions, LinkedList, LinkedListOptions, List, ListEvents, Listener,
-  type ListenerErrorHandler, LockMode, LockOptions, MapEvents, MapLike, MapRemoval, Middleware,
-  NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy, PartsLimit,
-  type Point, PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents, RandomAccess, RangeSet,
-  Readonly, ReadonlyCollection, ReadonlyList, ReadonlyMapLike, ReadonlyOptions, type ReadonlyQueue,
-  ReadonlySet, RemovalChannel, RemovalReason, RemovalSource, RwLock, SafeDequeOperations,
-  SafeListOperations, SafeMapOperations, SafeQueueOperations, Semaphore, Set, Settled, SortedMap,
-  SortedSet, Stack, StorageListeners, type SummaryLocation, type SummaryMonoid, type SummaryNode,
-  type SummarySearch, type SummarySpec, SummaryStatistics, SummaryTree, type SummaryTreeRecord,
-  TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet, TreeSetOptions, UniqueKeysOptions,
-  Unsubscribe, addRange, arrayDeque, arrayList, asSettled, asyncQueue, average, averagingNumber,
-  blockMethods, booleanCompare, bounded, boundedDeque, boundedList, boundedMap, boundedQueue,
-  buildList, buildMap, bundle, chunk, collect, collectToArray, collectToList, collectToMap,
-  collectToSet, combineHashes, compareKeys, comparing, comparingKey, compose, concat, count,
-  counting, createEmitter, dateCompare, deepEq, defaultCompare, defaultEq, defaultHash, delegate,
-  distinct, distinctConsecutive, dropIndex, emptyList, emptyMap, emptyQueue, enhanceMethod,
-  enumerate, eqBy, evented, eventedDeque, eventedList, eventedMap, eventedQueue, every, filter,
-  filtering, find, first, flatMap, flatMapping, flatten, groupBy, groupingBy, groupingByWith,
-  hasCapability, hashBy, hashMap, hashNumber, hashSet, hashString, immutableListOf, immutableMapOf,
-  interceptMethods, intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween,
-  keysBetween, keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, map, mapOf,
+  type ListenerErrorHandler, LockMode, LockOptions, LruMemo, MapEvents, MapLike, MapRemoval,
+  Middleware, NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy,
+  PartsLimit, type Point, PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents,
+  RandomAccess, RangeSet, Readonly, ReadonlyCollection, ReadonlyList, ReadonlyMapLike,
+  ReadonlyOptions, type ReadonlyQueue, ReadonlySet, RemovalChannel, RemovalReason, RemovalSource,
+  RwLock, SafeDequeOperations, SafeListOperations, SafeMapOperations, SafeQueueOperations,
+  Semaphore, Set, Settled, SortedMap, SortedSet, Stack, StorageListeners, type SummaryLocation,
+  type SummaryMonoid, type SummaryNode, type SummarySearch, type SummarySpec, SummaryStatistics,
+  SummaryTree, type SummaryTreeRecord, TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet,
+  TreeSetOptions, UniqueKeysOptions, Unsubscribe, addRange, arrayDeque, arrayList, asSettled,
+  asyncQueue, average, averagingNumber, blockMethods, booleanCompare, bounded, boundedDeque,
+  boundedList, boundedMap, boundedQueue, buildList, buildMap, bundle, chunk, collect,
+  collectToArray, collectToList, collectToMap, collectToSet, combineHashes, compareKeys, comparing,
+  comparingKey, compose, concat, count, counting, createEmitter, dateCompare, deepEq,
+  defaultCompare, defaultEq, defaultHash, delegate, distinct, distinctConsecutive, dropIndex,
+  emptyList, emptyMap, emptyQueue, enhanceMethod, enumerate, eqBy, evented, eventedDeque,
+  eventedList, eventedMap, eventedQueue, every, filter, filtering, find, first, flatMap,
+  flatMapping, flatten, groupBy, groupingBy, groupingByWith, hasCapability, hashBy, hashMap,
+  hashNumber, hashSet, hashString, immutableListOf, immutableMapOf, interceptMethods,
+  intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween, keysBetween,
+  keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, lruMemo, map, mapOf,
   mapping, max, maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst,
   nullsLast, numberCompare, partition, partitioningBy, partsOf, pipe, planChunks, priorityQueue,
   queueOf, range, rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList,
@@ -826,6 +827,13 @@ type LockMode = "shared" | "exclusive";
 /** The options of a request for the lock. */
 interface LockOptions {
   readonly signal?: AbortSignal | undefined;
+}
+
+/** A function that keeps its results in an LRU cache. */
+interface LruMemo<K, V> {
+  (key: K): V;
+  readonly size: () => number;
+  readonly clear: () => void;
 }
 
 /** Events emitted by Map collections. */
@@ -2240,6 +2248,24 @@ function lruCache<K, V>(capacity: number | LRUCacheOptions<K, V>, onEvict?: (key
 function lruMap<K, V>(options: LRUOptions): Middleware<MapLike<K, V>, MapLike<K, V> & {
   readonly isFull: boolean;
 }>;
+
+/**
+ * This function gives a pure function of one argument a memory of its results. An LRU cache keeps the results, so the
+ * memory has a bound.
+ *
+ * - The key is the argument, compared as a `Map` compares its keys. Two objects with the same fields are two keys.
+ * - Each read of a kept result is a use. A new result in a full cache removes the result with the oldest use.
+ * - A result of `undefined` is a result, and the cache keeps it too.
+ * - A call that throws keeps nothing, so the next call starts the function again.
+ * - The callers share one result. Give a result that no caller changes, for example a string or a readonly record.
+ * - With the bound `size`, the cache does not keep a result that is larger than the bound. The call gives it.
+ *
+ * @param make - The function. It gives the same result for the same key.
+ * @param bound - The largest count of the results, or the options of `lruCache`.
+ * @returns The function with the memory.
+ * @throws RangeError when the bound is not a positive whole number, or when the options have no bound.
+ */
+function lruMemo<K, V>(make: (key: K) => V, bound: number | LRUCacheOptions<K, V>): LruMemo<K, V>;
 
 /**
  * This function maps each element through a function.

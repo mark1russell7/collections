@@ -202,6 +202,14 @@ The next release adds these names to the root entry.
 |---|---|---|
 | `uniqueKeys`, `UniqueKeysOptions` | keep | A renderer needs one key for each child of a list. `distinct` removes the repeated values, and this function keeps each one. |
 
+## A function with a memory
+
+The next release adds these names to the root entry.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `lruMemo`, `LruMemo` | keep | A read of many records starts the same slow function of a text again. An `LRUCache` alone does not make a missing value. |
+
 ## The decisions for Mark
 
 Each decision changes the API. Before 1.0, a change of the API raises the MINOR version.

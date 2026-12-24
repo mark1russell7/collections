@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.5
+
+### Patch Changes
+
+- 90538a7: The entry `./graph` gets `directedCycles(nodes, successors)` and `cycleThrough(start, successors)`. They give a shortest way around for each component with a cycle, and for one node.
+  `cycleThrough` reads only the nodes that the start reaches. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- 90538a7: `lruMemo(make, bound)` gives a pure function of one argument a memory of its results, in an `LRUCache` with a bound on the count or on the size.
+  A result of `undefined` is kept, and a call that throws keeps nothing. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.13.4
 
 ### Patch Changes

@@ -1868,7 +1868,7 @@ const defaultEq: Eq<any>;
  *   and of the entries of a `Map` or a `Set`, has no effect.
  * - The hash reads 16 levels, so a cyclic or very deep value ends. Two values that differ only
  *   below that depth have one hash, and `deepEq` then tells them apart.
- * - A shared part costs one visit per level, so a dense graph ends.
+ * - After 65536 visits, a shared part costs one visit per level, so a dense graph ends.
  * - The hash of an object can change in a new version. Do not store it.
  */
 const defaultHash: Hash<any>;

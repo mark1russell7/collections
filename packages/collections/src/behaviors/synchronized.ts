@@ -226,8 +226,10 @@ export function readWriteLock<C extends object>(): Middleware<C> {
     const ITERATOR_READS = new Set(["keys", "values", "entries", "descendingIterator"]);
 
     return new Proxy(next, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
+      get(target, prop) {
+        // The receiver is the layer below, not this proxy. A layer calls its own methods on the receiver (`addAll` calls
+        // `add`), and a call back into this proxy waits for the lock that the first call holds.
+        const value = Reflect.get(target, prop, target);
 
         if (typeof value !== "function") {
           return value;

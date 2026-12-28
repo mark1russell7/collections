@@ -3182,14 +3182,15 @@ interface ReliabilityPath<N> {
 const STOP_ORDER_EXACT_LIMIT = 16;
 
 /** A problem in the tasks that stops each schedule. */
-type ScheduleProblem<K> = {
+type ScheduleProblem<K> =
+{
   readonly kind: "duplicate";
   readonly task: K;
-} | {
+} |   {
   readonly kind: "missing";
   readonly task: K;
   readonly dependency: K;
-} | {
+} |   {
   readonly kind: "cycle";
   readonly cycle: readonly K[];
 };

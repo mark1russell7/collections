@@ -549,4 +549,10 @@ describe("bounded", () => {
     expect([set.add(1), set.add(2), set.add(3)]).toEqual([true, true, false]);
     expect([set.size, set.isFull, set.remainingCapacity, set.capacity]).toEqual([2, true, 0, 2]);
   });
+
+  // A set gives false for an element that it has. The layer read this as a refusal, and it lost the next elements
+  it("adds the elements that come after a duplicate in addAll over a set", () => {
+    const set = bounded<ReturnType<typeof hashSet<number>>>({ capacity: 3, policy: "reject" })(hashSet([1]));
+    expect([set.addAll([1, 2, 1, 3, 4]), set.toArray().sort()]).toEqual([true, [1, 2, 3]]);
+  });
 });

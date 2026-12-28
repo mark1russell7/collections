@@ -144,14 +144,15 @@ function dropAt<T>(base: Ends<T>, end: End): T {
 }
 
 /**
- * This function adds each element with `add`, one after the other, until `add` refuses one.
+ * This function adds each element with `add`, one after the other, until `add` refuses one and `stops` gives true.
+ * A set also gives false for an element that it has: then the next elements still go in.
  * It gives true when one element goes in. A throw of `add` stops it, and the earlier elements stay.
  */
-function addEach<T>(elements: Iterable<T>, add: (element: T) => boolean): boolean {
+function addEach<T>(elements: Iterable<T>, add: (element: T) => boolean, stops: () => boolean): boolean {
   let added = false;
   for (const element of elements) {
-    if (!add(element)) break;
-    added = true;
+    if (add(element)) added = true;
+    else if (stops()) break;
   }
   return added;
 }
@@ -253,7 +254,7 @@ function boundedElements<C extends Collection<T>, T>(
               const elementsArray = Array.from(args[args.length - 1] as Iterable<T>);
               const inserting = prop === "insertAll";
               // Each element of addAll goes through add of the top proxy, so a layer above sees each add (C10)
-              if (!inserting) return addEach(elementsArray, (element) => (receiver as { add(element: T): unknown }).add(element) !== false);
+              if (!inserting) return addEach(elementsArray, (element) => (receiver as { add(element: T): unknown }).add(element) !== false, full);
               if (!inRange(args[0]) || next.size + elementsArray.length <= capacity || policy === "grow") {
                 return (value as Function).call(target, ...args.slice(0, -1), elementsArray);
               }

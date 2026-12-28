@@ -1,5 +1,6 @@
 /** These tests give the checks of a contract suite: each check passes or throws `ContractViolation`. */
 
+import fc from "fast-check";
 import { describe, it, expect } from "vitest";
 import { ContractViolation, holds, rejects, same, show } from "./check.js";
 import { deepEq } from "../utils/defaults.js";
@@ -34,6 +35,38 @@ describe("the checks of the contract suite", () => {
     }
     for (const [actual, expected] of equal) expect(() => same(actual, expected, "the pair")).not.toThrow();
     for (const [actual, expected] of different) expect(() => same(actual, expected, "the pair")).toThrow(ContractViolation);
+  });
+
+  it("same gives the result of deepEq for each pair of generated values", () => {
+    // Few leaves and few keys, so that many pairs are equal
+    const value = fc.anything({
+      key: fc.constantFrom("a", "b"),
+      values: [fc.constantFrom(0, -0, 1, Number.NaN, "", "a", null, undefined, true)],
+      maxDepth: 2,
+      maxKeys: 2,
+      withMap: true,
+      withSet: true,
+      withDate: true,
+    });
+    const passes = (actual: unknown, expected: unknown): boolean => {
+      try {
+        same(actual, expected, "the pair");
+        return true;
+      } catch (error) {
+        expect(error).toBeInstanceOf(ContractViolation);
+        return false;
+      }
+    };
+    const seen = { equal: 0, different: 0 };
+    fc.assert(
+      fc.property(value, value, (a, b) => {
+        expect(passes(a, structuredClone(a))).toBe(deepEq(a, structuredClone(a)));
+        expect(passes(a, b)).toBe(deepEq(a, b));
+        seen[deepEq(a, b) ? "equal" : "different"]++;
+      }),
+      { seed: 20261228, numRuns: 1000 },
+    );
+    expect(Math.min(seen.equal, seen.different)).toBeGreaterThan(10);
   });
 
   it("show gives JSON, a map as its entries, and undefined", () => {

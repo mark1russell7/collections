@@ -1,0 +1,9 @@
+--- a/.github/workflows/mutation.yml
++++ b/.github/workflows/mutation.yml
+@@ -1,5 +1,5 @@
+ # The mutation tests of collections (reusable-mutation.yml, CI.md). The lane file mutation.json divides the package
+-# into 6 parts, and each part has its own runner. The lane has no gate yet: the first full runs give the baseline.
++# into 6 parts, and each part has its own runner and its own gate. A score under its gate fails the run.
+ # A pull request that changes the lane or the test config starts a dry run: the tests of each part under Stryker, with
+ # no mutant. Each other pull request starts the plan only: it fails a new source file in no part. A person starts a
+ # full run on a branch with: gh workflow run mutation.yml --ref <branch>

@@ -1,6 +1,6 @@
 /**
- * The MapLike contract (HashMap, LinkedHashMap, TreeMap) against a JavaScript Map, the order of
- * each kind, and the red-black invariants of TreeMap.
+ * The parts of the MapLike contract that a random sequence does not show, the red-black invariants of TreeMap, and the
+ * access order of LinkedHashMap. The random sequences of the contract are in `structures.test.ts`.
  *
  * Regressions: BUGS-2026-07 C10 (LinkedHashMap corrupted on the first collision or resize) and
  * L10 (TreeMap's delete did not rebalance).
@@ -12,33 +12,18 @@ import { hashMap } from "../impl/hash-map.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeMap } from "../impl/tree-map.js";
 import type { MapLike } from "../interfaces/map.js";
-import { checkEntries, mapSteps } from "./map-steps.js";
-import { runModel } from "./model.js";
-
-type S = MapLike<number, string>;
-type M = Map<number, string>;
 
 // Every key in one of four buckets: chains and collisions on every insert (C10)
 const colliding = { hash: (k: number) => Math.abs(k) % 4, eq: (a: number, b: number) => a === b };
 
-for (const [name, create, order] of [
-  ["HashMap", () => hashMap<number, string>(), "any"],
-  ["HashMap (colliding hash)", () => hashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 }), "any"],
-  ["LinkedHashMap", () => linkedHashMap<number, string>(), "insertion"],
-  ["LinkedHashMap (colliding hash)", () => linkedHashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 }), "insertion"],
-  ["TreeMap", () => treeMap<number, string>(), "sorted"],
+for (const [name, create] of [
+  ["HashMap", () => hashMap<number, string>()],
+  ["HashMap (colliding hash)", () => hashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 })],
+  ["LinkedHashMap", () => linkedHashMap<number, string>()],
+  ["LinkedHashMap (colliding hash)", () => linkedHashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 })],
+  ["TreeMap", () => treeMap<number, string>()],
 ] as const) {
   describe(`${name} follows the MapLike contract`, () => {
-    it("matches a JavaScript Map for random operation sequences", () => {
-      runModel<S, M>({
-        create: () => ({ sut: create() as S, model: new Map() }),
-        steps: mapSteps,
-        check: (s, m) => checkEntries(s, m, order),
-        maxSteps: 150,
-      });
-      // The sequences have the size "medium" since 0.8.0: on a loaded machine the first base took 5.2 s of 5 s
-    }, 15_000);
-
     // C8: before the fix, HashMap.get threw "Key not found" for this key, and getOrDefault gave the default
     it("keeps a key whose value is undefined: get and getOrDefault give the value, not an error or the default", () => {
       const map = create() as unknown as MapLike<number, string | undefined>;

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { firstArm, readGateRecord, type GateRecord } from "@mark1russell7/rigor-bench";
+import { firstArm, gateCaseMargin, readGateRecord, type GateRecord } from "@mark1russell7/rigor-bench";
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { suiteOf } from "./suites.js";
@@ -45,7 +45,7 @@ function reportRun(suite: string, ratioOf: (index: number) => number, keep = tru
     delete env["GITHUB_STEP_SUMMARY"];
     delete env["GATE_RECORD_DIR"];
     if (keep) env["GATE_RECORD_DIR"] = kept;
-    const { status, stdout, stderr } = spawnSync(process.execPath, ["--import", "tsx", REPORT, "--jobs", jobs, "--out", join(root, "report.json")], { encoding: "utf8", env });
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["--import", "tsx", REPORT, "--jobs", jobs, "--out", join(root, "report.json")], { encoding: "utf8", env, timeout: 60_000 });
     const records = existsSync(kept) ? readdirSync(kept).map((name) => readGateRecord(JSON.parse(readFileSync(join(kept, name), "utf8")))) : [];
     return { status, output: `${stdout}${stderr}`, records };
   } finally {
@@ -53,7 +53,7 @@ function reportRun(suite: string, ratioOf: (index: number) => number, keep = tru
   }
 }
 
-describe("the gate record of the report", () => {
+describe("the gate record of the report", { timeout: 70_000 }, () => {
   it("has a record for a pass, with the interval of the pooled verdict", () => {
     const { status, output, records } = reportRun("layers", () => 1);
     expect(status, output).toBe(0);
@@ -62,6 +62,7 @@ describe("the gate record of the report", () => {
     expect(pooled).toMatchObject({ case: "the pooled verdict", outcome: "same", unit: "ratio" });
     expect(pooled!.low).toBeGreaterThan(0.95);
     expect(pooled!.high).toBeLessThan(1.05);
+    expect(gateCaseMargin(pooled!)).toBeGreaterThan(0);
   });
 
   it("gives a slower time as a block, and the line of the check tells it too", () => {
@@ -79,6 +80,7 @@ describe("the gate record of the report", () => {
 
   it("does not call a faster rival a fault", () => {
     const { records } = reportRun("structures", () => 1.3);
+    expect(records[0]!.cases[0]).not.toHaveProperty("limit");
     expect(records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-structures", "pass"]]);
   });
 

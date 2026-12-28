@@ -60,7 +60,9 @@ const suite = suiteOf(first.suite);
 
 const records = jobs.map(({ job, candidate, aa }) => ({ job, candidate, aa }));
 const pool = poolRecords(records);
-const verdict = pooledVerdict(records);
+/** The margin of the pooled verdict on a log scale: a change of 5 percent. The gate record has it as a limit of the ratio. */
+const MARGIN = 0.05;
+const verdict = pooledVerdict(records, { margin: MARGIN });
 const band = aaBand(pool.aa);
 
 const round = (value: number, digits: number): number => Number(value.toFixed(digits));
@@ -116,7 +118,9 @@ const reads: GateRecordCase[] = [
   {
     case: "the pooled verdict",
     outcome: suite.regression ? verdict.outcome : "same",
-    ...(interval === undefined ? {} : { low: interval.low, high: interval.high, unit: "ratio" }),
+    ...(interval === undefined ? {} : { value: interval.estimate, low: interval.low, high: interval.high, unit: "ratio" }),
+    // A suite against other libraries makes no claim, so it has no limit.
+    ...(suite.regression ? { limit: Math.exp(MARGIN) } : {}),
   },
   ...verdict.dropped.map((id): GateRecordCase => ({ case: id, outcome: "cannot decide" })),
 ];

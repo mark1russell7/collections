@@ -1,0 +1,28 @@
+diff --git a/.github/workflows/bench.yml b/.github/workflows/bench.yml
+index 2af493f..c8ddc3f 100644
+--- a/.github/workflows/bench.yml
++++ b/.github/workflows/bench.yml
+@@ -103,6 +103,10 @@ jobs:
+           pattern: bench-job-*
+           merge-multiple: true
+           path: packages/collections/bench-out
++      # The folder of the gate record (gate-run/1). The report writes the record of its suite there
++      - uses: mark1russell7/template/.github/actions/gate-record@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
++        with:
++          mode: start
+       - name: Pool the jobs
+         working-directory: packages/collections
+         env:
+@@ -112,6 +116,12 @@ jobs:
+         run: |
+           node --import tsx bench/report.ts --jobs bench-out --out bench-report.json --run "$RUN" --commit "$COMMIT"
+           { echo "Prediction: $PREDICTION"; echo '```json'; cat bench-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
++      # The record of the gate, kept as the artifact gate-run-<suite>. A read of the speed gates finds it by this name
++      - uses: mark1russell7/template/.github/actions/gate-record@a55d71a690c38429fdaee0ec15e8863f1df45970 # main
++        if: always()
++        with:
++          mode: upload
++          name: ${{ inputs.suite }}
+       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+         with:
+           name: bench-report

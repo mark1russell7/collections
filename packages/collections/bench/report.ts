@@ -9,6 +9,9 @@
  * The report also writes a gate line on the check of the run. The line tells a pooled verdict that is `slower` or
  * `cannot decide`, and each case that a job skipped. The bench only reports, so the line is a warning. A suite against
  * other libraries has no such line for its verdict, because a faster rival is not a fault of a change.
+ *
+ * The report writes the same reads into a gate record (`gate-run/1`), also when the line has nothing to tell. Each suite has a
+ * record of its own. The variable `GATE_RECORD_DIR` names the folder. Without it, the report writes no record.
  */
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,11 +22,14 @@ import {
   caseIntervals,
   caseRatios,
   gateLine,
+  gateRecord,
+  gateRunPlace,
   jobModels,
   poolRecords,
   pooledVerdict,
   writeGateLine,
-  type CaseRead,
+  writeGateRecord,
+  type GateRecordCase,
   type JobEnv,
   type PairedTime,
 } from "@mark1russell7/rigor-bench";
@@ -105,16 +111,25 @@ const report = {
 };
 writeFileSync(values.out, `${JSON.stringify(report, null, 2)}\n`);
 
-const reads: CaseRead[] = [
-  { case: "the pooled verdict", outcome: suite.regression ? verdict.outcome : "same" },
-  ...verdict.dropped.map((id): CaseRead => ({ case: id, outcome: "cannot decide" })),
+const { interval } = verdict.pooled;
+const reads: GateRecordCase[] = [
+  {
+    case: "the pooled verdict",
+    outcome: suite.regression ? verdict.outcome : "same",
+    ...(interval === undefined ? {} : { low: interval.low, high: interval.high, unit: "ratio" }),
+  },
+  ...verdict.dropped.map((id): GateRecordCase => ({ case: id, outcome: "cannot decide" })),
 ];
+const TITLE = "collections bench";
 const skipped =
   verdict.dropped.length === 0 ? "" : ` A job skipped ${verdict.dropped.length} cases, and the verdict uses no record of them.`;
 writeGateLine(
   gateLine(reads, {
-    title: "collections bench",
+    title: TITLE,
     reason: `${verdict.reason}${skipped}`,
     models: jobModels(jobs.map(({ env }) => env), { cores: true }),
   }),
+);
+writeGateRecord(
+  gateRecord({ gate: `collections-${suite.name}`, title: `${TITLE}, suite ${suite.name}`, at: new Date(), ...gateRunPlace(process.env), cases: reads }),
 );

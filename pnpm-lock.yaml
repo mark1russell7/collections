@@ -254,7 +254,7 @@ importers:
         specifier: ^7.0.0
         version: 7.0.0
       '@mark1russell7/rigor-bench':
-        specifier: ^0.3.12
+        specifier: ^0.3.34
         version: 0.3.38(esbuild@0.28.2)
       '@mark1russell7/rigor-generators':
         specifier: ^0.2.0

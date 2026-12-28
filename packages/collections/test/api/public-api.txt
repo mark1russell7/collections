@@ -2330,14 +2330,15 @@ interface ReliabilityPath<N> {
 export declare const STOP_ORDER_EXACT_LIMIT = 16;
 
 ### ./graph#ScheduleProblem
-type ScheduleProblem<K> = {
+type ScheduleProblem<K> =
+{
   readonly kind: "duplicate";
   readonly task: K;
-} | {
+} |   {
   readonly kind: "missing";
   readonly task: K;
   readonly dependency: K;
-} | {
+} |   {
   readonly kind: "cycle";
   readonly cycle: readonly K[];
 };

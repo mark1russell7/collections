@@ -5,7 +5,7 @@
  */
 
 import { globSync, readFileSync } from "node:fs";
-import { matchesGlob, sep } from "node:path";
+import { dirname, join, matchesGlob, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -27,7 +27,8 @@ interface LanePackage {
   readonly gate?: number;
 }
 
-const lane = JSON.parse(readFileSync(new URL("../../../../mutation.json", import.meta.url), "utf8")) as {
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const lane = JSON.parse(readFileSync(join(root, "mutation.json"), "utf8")) as {
   readonly packages: Readonly<Record<string, LanePackage>>;
 };
 

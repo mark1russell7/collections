@@ -119,9 +119,10 @@ describe("the register of the laws", () => {
       .filter((part) => /^(export )?declare class /m.test(part))
       .map(nameOf)
       .filter((name) => !(name in NOT_STRUCTURES));
-    const made = structures.map(({ create }) => create()).flatMap((x) => [x, ...Object.values(x)]);
-    const missing = names.filter((name) => !made.some((x) => x instanceof (api as unknown as Record<string, new () => object>)[name]!));
-    expect(missing).toEqual([]);
+    // The exact class: a TreeSet holds a TreeMap, and that is not a line for TreeMap. A plain object is a holder of one structure
+    const made = structures.map(({ create }) => create()).flatMap((x) => (x.constructor === Object ? Object.values(x) : [x]));
+    const classes = new Set(made.map((x) => x.constructor));
+    expect(names.filter((name) => !classes.has((api as unknown as Record<string, Function>)[name]!))).toEqual([]);
     expect(names).toHaveLength(13);
   });
 

@@ -291,4 +291,4 @@ export const views: readonly Layer[] = [
 ];
 
 /** Each layer whose methods give promises. */
-export const locks: readonly Layer[] = [layer("readWriteLock", () => readWriteLock(), ...COLLECTIONS)];
+export const locks: readonly Layer[] = [layer("readWriteLock", () => readWriteLock(), ...COLLECTIONS, "map")];

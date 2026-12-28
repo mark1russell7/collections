@@ -84,20 +84,48 @@ describe.each(views)("$name, over other layers", (view) => {
   }, TIME);
 });
 
+type Call = readonly [method: string, ...args: unknown[]];
+
+/**
+ * The calls that start at one time: only writes, which keep their order, or only reads. A waiting writer goes before a
+ * waiting reader, so a batch of the two has no one order. A map has other methods than a collection.
+ */
+const batchOf = (kind: Kind): fc.Arbitrary<readonly Call[]> => {
+  const few = fc.integer({ min: 0, max: 5 });
+  const letter = fc.constantFrom("a", "b");
+  const some = fc.array(few, { maxLength: 4 });
+  const [writes, reads]: readonly [fc.Arbitrary<Call>, fc.Arbitrary<Call>] =
+    kind === "map"
+      ? [
+          fc.oneof(fc.tuple(fc.constantFrom("set", "setIfAbsent", "replace"), few, letter), fc.tuple(fc.constant("delete"), few)),
+          fc.oneof(fc.tuple(fc.constantFrom("has", "getOrUndefined"), few), fc.tuple(fc.constantFrom("keys", "values", "entries"))),
+        ]
+      : [
+          fc.oneof(fc.tuple(fc.constantFrom("add", "remove"), few), fc.tuple(fc.constantFrom("addAll", "removeAll", "retainAll"), some)),
+          fc.oneof(fc.tuple(fc.constant("contains"), few), fc.tuple(fc.constant("toArray"))),
+        ];
+  return fc.oneof(fc.array(writes, { maxLength: 6 }), fc.array(reads, { maxLength: 6 }));
+};
+
+/** The value of a result to compare: the elements of an iterable, and each other value as it is. */
+const plainOf = (result: any): unknown => (typeof result?.[Symbol.iterator] === "function" && typeof result !== "string" ? [...result] : result);
+
 describe.each(locks)("$name, over other layers", (lock) => {
   it("gives the results of its base to calls that start at one time", async () => {
-    const call = fc.tuple(fc.constantFrom("add", "remove"), fc.integer({ min: 0, max: 5 }));
+    const run = stacksOf(lock).chain((stack) =>
+      fc.record({ stack: fc.constant(stack), batches: fc.array(batchOf(stack.base.contract.kind), { maxLength: 8 }) }),
+    );
     await fc.assert(
-      fc.asyncProperty(stacksOf(lock), fc.array(fc.array(call, { maxLength: 6 }), { maxLength: 6 }), async ({ base, below }, batches) => {
+      fc.asyncProperty(run, async ({ stack: { base, below }, batches }) => {
         const locked = stackOn(base.create(), [lock, ...below]);
         const plain = base.create() as any;
         for (const batch of batches) {
-          const results = await Promise.all(batch.map(([method, x]) => locked[method](x)));
-          expect(results).toEqual(batch.map(([method, x]) => plain[method](x)));
-          expect(await locked.toArray()).toEqual(plain.toArray());
+          const results = await Promise.all(batch.map(([method, ...args]) => locked[method](...args)));
+          expect(results.map(plainOf)).toEqual(batch.map(([method, ...args]) => plainOf(plain[method](...args))));
+          expect([...locked]).toEqual([...plain]);
         }
       }),
-      { numRuns: 100 },
+      { numRuns: 200 },
     );
   }, TIME);
 });

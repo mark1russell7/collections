@@ -52,6 +52,7 @@ Listener: build/index.d.ts#Listener
 type ListenerErrorHandler: build/index.d.ts#ListenerErrorHandler
 LockMode: build/index.d.ts#LockMode
 LockOptions: build/index.d.ts#LockOptions
+LruMemo: build/index.d.ts#LruMemo
 MapEvents: build/index.d.ts#MapEvents
 MapLike: build/index.d.ts#MapLike
 MapRemoval: build/index.d.ts#MapRemoval
@@ -61,6 +62,7 @@ NavigableSet: build/index.d.ts#NavigableSet
 OverflowContext: build/index.d.ts#OverflowContext
 OverflowHandler: build/index.d.ts#OverflowHandler
 OverflowPolicy: build/index.d.ts#OverflowPolicy
+PartsLimit: build/index.d.ts#PartsLimit
 type Point: build/index.d.ts#Point
 PriorityQueue: build/index.d.ts#PriorityQueue$1
 PriorityQueueOptions: build/index.d.ts#PriorityQueueOptions
@@ -104,6 +106,7 @@ TreeMap: build/index.d.ts#TreeMap
 TreeMapOptions: build/index.d.ts#TreeMapOptions
 TreeSet: build/index.d.ts#TreeSet
 TreeSetOptions: build/index.d.ts#TreeSetOptions
+UniqueKeysOptions: build/index.d.ts#UniqueKeysOptions
 Unsubscribe: build/index.d.ts#Unsubscribe
 addRange: build/index.d.ts#addRange
 arrayDeque: build/index.d.ts#arrayDeque
@@ -191,6 +194,7 @@ linkedList: build/index.d.ts#linkedList
 listOf: build/index.d.ts#listOf
 lruCache: build/index.d.ts#lruCache
 lruMap: build/index.d.ts#lruMap
+lruMemo: build/index.d.ts#lruMemo
 map: build/index.d.ts#map
 mapOf: build/index.d.ts#mapOf
 mapping: build/index.d.ts#mapping
@@ -207,6 +211,7 @@ nullsLast: build/index.d.ts#nullsLast
 numberCompare: build/index.d.ts#numberCompare
 partition: build/index.d.ts#partition
 partitioningBy: build/index.d.ts#partitioningBy
+partsOf: build/index.d.ts#partsOf
 pipe: build/index.d.ts#pipe
 planChunks: build/index.d.ts#planChunks
 priorityQueue: build/index.d.ts#priorityQueue
@@ -271,6 +276,7 @@ ttlCache: build/index.d.ts#ttlCache
 ttlCollection: build/index.d.ts#ttlCollection
 ttlMap: build/index.d.ts#ttlMap
 unionRanges: build/index.d.ts#unionRanges
+uniqueKeys: build/index.d.ts#uniqueKeys
 window: build/index.d.ts#window
 zip: build/index.d.ts#zip
 
@@ -302,6 +308,7 @@ type AlternativePathsOptions: build/graph/index.d.ts#AlternativePathsOptions
 type Antichain: build/graph/index.d.ts#Antichain
 type ComponentHeightsOptions: build/graph/index.d.ts#ComponentHeightsOptions
 type CriticalPath: build/graph/index.d.ts#CriticalPath
+type DirectedCycle: build/graph/index.d.ts#DirectedCycle
 type HittingSet: build/graph/index.d.ts#HittingSet
 type HittingSetChoice: build/graph/index.d.ts#HittingSetChoice
 type HittingSetOptions: build/graph/index.d.ts#HittingSetOptions
@@ -337,7 +344,9 @@ type WeightedPath: build/graph/index.d.ts#WeightedPath
 alternativePaths: build/graph/index.d.ts#alternativePaths
 componentHeights: build/graph/index.d.ts#componentHeights
 criticalPath: build/graph/index.d.ts#criticalPath
+cycleThrough: build/graph/index.d.ts#cycleThrough
 cyclicComponents: build/graph/index.d.ts#cyclicComponents
+directedCycles: build/graph/index.d.ts#directedCycles
 hubBreadthFirstOrder: build/graph/index.d.ts#hubBreadthFirstOrder
 listSchedule: build/graph/index.d.ts#listSchedule
 maxWeightAntichain: build/graph/index.d.ts#maxWeightAntichain
@@ -633,6 +642,12 @@ type CriticalPath<K> = {
   readonly path: readonly K[];
 } | ScheduleProblem<K>;
 
+### build/graph/index.d.ts#DirectedCycle
+interface DirectedCycle<Id> {
+  readonly nodes: readonly Id[];
+  readonly path: readonly Id[];
+}
+
 ### build/graph/index.d.ts#HittingSet
 type HittingSet<T> = (HittingSetChoice<T> & {
   readonly kind: "exact";
@@ -918,8 +933,14 @@ export declare function componentHeights(components: StrongComponents, start: Ar
 ### build/graph/index.d.ts#criticalPath
 export declare function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
 
+### build/graph/index.d.ts#cycleThrough
+export declare function cycleThrough<Id>(start: Id, successors: (node: Id) => Iterable<Id>): Id[] | undefined;
+
 ### build/graph/index.d.ts#cyclicComponents
 export declare function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
+
+### build/graph/index.d.ts#directedCycles
+export declare function directedCycles<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): DirectedCycle<Id>[];
 
 ### build/graph/index.d.ts#hubBreadthFirstOrder
 export declare function hubBreadthFirstOrder(n: number, edges?: readonly WeightedEdge[], compare?: (i: number, j: number) => number): number[];
@@ -1548,6 +1569,13 @@ export interface LockOptions {
   readonly signal?: AbortSignal | undefined;
 }
 
+### build/index.d.ts#LruMemo
+export interface LruMemo<K, V> {
+  (key: K): V;
+  readonly size: () => number;
+  readonly clear: () => void;
+}
+
 ### build/index.d.ts#MapEvents
 export interface MapEvents<K, V> {
   set: {
@@ -1632,6 +1660,17 @@ export type OverflowHandler<T> = (context: OverflowContext<T>) => void;
 
 ### build/index.d.ts#OverflowPolicy
 export type OverflowPolicy = "throw" | "drop-oldest" | "drop-newest" | "reject" | "grow" | "block";
+
+### build/index.d.ts#PartsLimit
+export type PartsLimit<T> = {
+  readonly count: number;
+  readonly bytes?: undefined;
+  readonly bytesOf?: undefined;
+} | {
+  readonly count?: number | undefined;
+  readonly bytes: number;
+  readonly bytesOf: (value: T) => number;
+};
 
 ### build/index.d.ts#Point
 interface Point {
@@ -2072,6 +2111,12 @@ export interface TreeSetOptions<T> {
   eq?: Eq<T>;
 }
 
+### build/index.d.ts#UniqueKeysOptions
+export interface UniqueKeysOptions {
+  readonly separator?: string;
+  readonly first?: (index: number, copy: number) => number;
+}
+
 ### build/index.d.ts#Unsubscribe
 export type Unsubscribe = () => void;
 
@@ -2338,6 +2383,9 @@ export declare function lruMap<K, V>(options: LRUOptions): Middleware<MapLike<K,
   readonly isFull: boolean;
 }>;
 
+### build/index.d.ts#lruMemo
+export declare function lruMemo<K, V>(make: (key: K) => V, bound: number | LRUCacheOptions<K, V>): LruMemo<K, V>;
+
 ### build/index.d.ts#map
 export declare function map<T, U>(iterable: Iterable<T>, fn: (value: T, index: number) => U): Generator<U>;
 
@@ -2385,6 +2433,9 @@ export declare function partition<T>(iterable: Iterable<T>, predicate: (value: T
 
 ### build/index.d.ts#partitioningBy
 export declare function partitioningBy<T>(predicate: (element: T) => boolean): Collector<T, HashMap<boolean, ArrayList<T>>, HashMap<boolean, ArrayList<T>>>;
+
+### build/index.d.ts#partsOf
+export declare function partsOf<T>(values: Iterable<T>, limit: PartsLimit<T>): T[][];
 
 ### build/index.d.ts#pipe
 export declare function pipe<T>(value: T, ...fns: Array<(value: any) => any>): any;
@@ -2612,6 +2663,9 @@ export declare function ttlMap<K, V>(options: TTLOptions): Middleware<MapLike<K,
 
 ### build/index.d.ts#unionRanges
 export declare function unionRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): IntegerRange[];
+
+### build/index.d.ts#uniqueKeys
+export declare function uniqueKeys(keys: Iterable<string>, options?: UniqueKeysOptions): string[];
 
 ### build/index.d.ts#window
 export declare function window<T>(iterable: Iterable<T>, size: number): Generator<T[]>;

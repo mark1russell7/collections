@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.13.6
+
+### Patch Changes
+
+- fd1bb17: `addAll` of the `bounded` layer over a set adds each new element. Before, it stopped at the first element that the set had.
+  
+  `readWriteLock` over a layer that calls its own methods holds its lock for the full call. Before, `addAll` over an evented or a bounded list gave its result before the elements were in the list. `setIfAbsent` over an evented map waited for its own lock and did not end.
+  
+  The tests have one register of the laws: each structure and each layer has one line, and a test fails when an export has no line. The mutation lane has a gate for each part.
+
+## 0.13.5
+
+### Patch Changes
+
+- 90538a7: The entry `./graph` gets `directedCycles(nodes, successors)` and `cycleThrough(start, successors)`. They give a shortest way around for each component with a cycle, and for one node.
+  `cycleThrough` reads only the nodes that the start reaches. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- 90538a7: `lruMemo(make, bound)` gives a pure function of one argument a memory of its results, in an `LRUCache` with a bound on the count or on the size.
+  A result of `undefined` is kept, and a call that throws keeps nothing. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
+## 0.13.4
+
+### Patch Changes
+
+- ae7d7b7: `uniqueKeys(keys, { separator, first })` makes the keys of a list unique. The first item of a key keeps it, and each next item gets a suffix.
+  A suffixed key is not the own key of a different item. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
+## 0.13.3
+
+### Patch Changes
+
+- 3ae847b: `partsOf(values, { count, bytes, bytesOf })` splits a list into parts, each under a limit of values, a limit of bytes, or the two. The order stays,
+  and no split in this order has fewer parts. A value over the limit is alone in its part. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.13.2
 
 ### Patch Changes

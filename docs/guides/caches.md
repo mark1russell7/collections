@@ -359,6 +359,30 @@ assert.equal(bodies.size, 2);
 
 With `capacity` and `size` together, the cache stays in the two bounds. The size of an entry is a whole number of 0 or more. The cache measures an entry one time for each `set`.
 
+### A function with a memory of its results
+
+`lruMemo(make, bound)` gives a pure function of one argument with an `LRUCache` for its results. The bound is a count, or the options of `lruCache`. A read is a use, a result of `undefined` is kept, and a call that throws keeps nothing.
+
+```ts
+import assert from "node:assert/strict";
+import { lruMemo } from "@mark1russell7/collections";
+
+let calls = 0;
+const words = lruMemo((text: string): readonly string[] => {
+  calls += 1;
+  return text.split(" ");
+}, 2);
+assert.equal(words("a b").length, 2);
+assert.equal(words("a b"), words("a b"));
+assert.equal(calls, 1);
+
+// The callers share one result. After clear, the function starts again.
+words.clear();
+assert.deepEqual([words.size(), words("a b").length, calls], [0, 2, 2]);
+```
+
+Use it only where a measurement shows that the function is slow for keys that come again. A fast function costs less than the read of a cache.
+
 ## Known differences
 
 The reading for this guide found three differences between the layers and the classes. Item C37 of the roadmap removes them.

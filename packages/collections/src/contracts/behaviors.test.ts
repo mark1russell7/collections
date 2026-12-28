@@ -14,9 +14,12 @@ import { arrayList } from "../impl/array-list.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeSet } from "../impl/tree-set.js";
 import { boundedList } from "../behaviors/bounded.js";
+import { eventedList, eventedMap } from "../behaviors/evented.js";
 import { safeDeque } from "../behaviors/safe.js";
 import { readonly, readonlyCollection, readonlyList, readonlyMap, readonlyQueue } from "../behaviors/readonly.js";
 import { synchronized, readWriteLock } from "../behaviors/synchronized.js";
+import type { List } from "../interfaces/list.js";
+import type { MapLike } from "../interfaces/map.js";
 import { isNone, isSome } from "@mark1russell7/optional";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -238,6 +241,23 @@ class Resource {
   add = (): Promise<string> => this.run("write");
 }
 const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+describe("readWriteLock over a layer that calls its own methods (C10)", () => {
+  it.each([["evented", eventedList<number>()], ["bounded", boundedList<number>({ capacity: 9 })]] as const)(
+    "gives the result of addAll after the elements are in the list: %s",
+    async (_name, layer) => {
+      const list = readWriteLock<List<number>>()(layer(arrayList<number>()));
+      expect(await list.addAll([1, 2])).toBe(true);
+      expect([...list]).toEqual([1, 2]);
+    },
+  );
+
+  it("does not wait for its own lock in setIfAbsent of an evented map", async () => {
+    const map = readWriteLock<MapLike<number, string>>()(eventedMap<number, string>()(hashMap<number, string>()));
+    expect(await map.setIfAbsent(1, "a")).toBe("a");
+    expect(await map.has(1)).toBe(true);
+  }, 2000);
+});
 
 describe("readWriteLock admits many readers or one writer (C10)", () => {
   it("never runs a writer with another operation, runs readers together, and finishes each operation", async () => {

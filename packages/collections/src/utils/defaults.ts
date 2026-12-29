@@ -6,7 +6,7 @@
  */
 
 import type { Eq, Hash, Compare } from "../core/traits.js";
-import { identityOf } from "./identity.js";
+import { identityNumbers } from "./identity.js";
 
 // ============================================================================
 // Default Equality
@@ -390,6 +390,9 @@ const typeRank = (value: unknown): number => {
       return value instanceof Date ? 6 : 8;
   }
 };
+
+/** This function gives each object, function and symbol a number in the order of its first comparison. */
+const identityOf = identityNumbers();
 
 /** This function gives the text of a value with `String`. For a value that `String` refuses, for example an object with no prototype, it gives the tag of `Object.prototype.toString`. */
 const textOf = (value: unknown): string => {

@@ -15,16 +15,22 @@
  *   same as in one native `Map`.
  *
  * The index grows and shrinks by one small map at a time (linear hashing), so no operation moves all entries.
+ *
+ * `LinkedHashMap` cannot do this work. Its iteration throws when an entry changes, and its table does not shrink. It compares
+ * the keys with the same hash one by one, so many equal hashes make each operation slow.
  */
 
 import { hashNumber, hashString } from "../utils/defaults.js";
-import { identityOf } from "../utils/identity.js";
+import { identityNumbers } from "../utils/identity.js";
 
 /** The average count of the entries in a small map, at which the index gets one more. */
 const PART_SIZE = 16;
 
-/** The largest count of the characters that the hash of a string reads. */
-const HASHED_CHARACTERS = 256;
+/** The count of the last characters of a string that its hash reads. A longer string gives up to the same count from its other part, at equal steps. */
+const HASHED_CHARACTERS = 64;
+
+/** The numbers of the objects, functions and symbols that are keys. */
+const identityOf = identityNumbers();
 
 /** An entry in the linked list. The list is a ring, and its root stands before the first entry and after the last one. */
 interface Link<K, V> {
@@ -39,15 +45,17 @@ interface Link<K, V> {
 function hashOf(key: unknown): number {
   switch (typeof key) {
     case "number":
-      return hashNumber(key);
+      // The hash of an integer has its low 32 bits only
+      return Number.isInteger(key) ? key ^ (key / 2 ** 32) : hashNumber(key);
     case "string": {
-      const step = Math.ceil(key.length / HASHED_CHARACTERS);
+      const end = key.length - HASHED_CHARACTERS;
+      const step = Math.ceil(end / HASHED_CHARACTERS);
       let hash = key.length;
-      for (let i = key.length - 1; i >= 0; i -= step) hash = (Math.imul(hash, 31) + key.charCodeAt(i)) | 0;
+      for (let i = key.length - 1; i >= 0; i -= i >= end ? 1 : step) hash = (Math.imul(hash, 31) + key.charCodeAt(i)) | 0;
       return hash;
     }
     case "bigint":
-      return Number(BigInt.asIntN(32, key));
+      return Number(BigInt.asIntN(32, key ^ (key >> 32n)));
     case "symbol": {
       // A registered symbol cannot be a key of a WeakMap, and its text is different from all other registered symbols
       const name = Symbol.keyFor(key);

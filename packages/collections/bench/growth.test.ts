@@ -112,6 +112,14 @@ describe("the verdict on the times", () => {
     expect(reads.filter(({ outcome }) => outcome === "beyond").map((read) => read.case)).toEqual(["tree-map/get is logarithmic"]);
   });
 
+  it("finds a fault that only 1,000,000 entries show, and does not decide without their records", () => {
+    const jobs = jobsOf(({ id, law }, size) => COST[law](size) * (id === "ttl-cache/delete-set" && size === 1_000_000 ? 10 : 1));
+    const others = (reads: ReturnType<typeof growthReads>): unknown[] => reads.filter(({ outcome }) => outcome !== "within").map((read) => [read.case, read.outcome]);
+    expect(others(growthReads(jobs))).toEqual([["ttl-cache/delete-set is constant", "beyond"]]);
+    const without = jobs.map(({ job, candidate }) => ({ job, candidate: candidate.filter((record) => record.case !== "ttl-cache/delete-set/1000000") }));
+    expect(others(growthReads(without))).toEqual([["ttl-cache/delete-set is constant", "cannot decide"]]);
+  });
+
   it("does not decide a case that has no record of a size", () => {
     const jobs = jobsOf(() => 1).map(({ job, candidate }) => ({ job, candidate: candidate.filter((record) => record.case !== "array-list/get/100000") }));
     expect(growthReads(jobs).filter(({ outcome }) => outcome !== "within")).toEqual([{ case: "array-list/get is constant", outcome: "cannot decide" }]);

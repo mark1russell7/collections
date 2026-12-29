@@ -12,7 +12,7 @@ const partsOf = (map: SteadyMap<never, unknown>): Map<unknown, unknown>[] => (ma
 
 /** Keys of each type, with pairs that a wrong equality or a wrong hash mixes up. The two texts differ in a character that the hash does not read. */
 const SPECIAL: readonly unknown[] = [
-  0, -0, NaN, -NaN, 1, 1.5, 2 ** 32, 2 ** 32 + 1, Infinity, -Infinity, "", "1", "NaN", `${"a".repeat(597)}bcc`, `${"a".repeat(597)}ccc`,
+  0, -0, NaN, -NaN, 1, 1.5, 2 ** 32, 2 ** 32 + 1, Infinity, -Infinity, "", "1", "NaN", `${"a".repeat(470)}b${"a".repeat(129)}`, `${"a".repeat(470)}c${"a".repeat(129)}`,
   true, false, null, undefined, 1n, 2n ** 64n, 2n ** 64n + 1n, Symbol("a"), Symbol("a"), Symbol.for("a"), Symbol.for("b"), {}, {}, [], () => 1,
 ];
 const key: fc.Arbitrary<unknown> = fc.oneof(
@@ -107,7 +107,10 @@ describe("SteadyMap", () => {
     ["numbers with the same low bits", (x: number) => x * 65_536],
     ["fractions", (x: number) => x + 0.5],
     ["texts", (x: number) => `session/${String(x).padStart(60, "0")}/settings`],
+    ["texts of 600 characters with a number at the end", (x: number) => String(x).padStart(600, "/path")],
+    ["numbers above 2^32", (x: number) => x * 2 ** 32],
     ["big integers", (x: number) => BigInt(x)],
+    ["big integers above 2^32", (x: number) => BigInt(x) << 32n],
     ["objects", (x: number) => ({ x })],
     ["symbols", (x: number) => Symbol(`${x % 2}`)],
     ["registered symbols", (x: number) => Symbol.for(`steady ${x}`)],
@@ -118,6 +121,14 @@ describe("SteadyMap", () => {
     expect(parts).toHaveLength(125);
     expect(parts.reduce((a, b) => a + b)).toBe(2_000);
     expect(Math.max(...parts)).toBeLessThan(80);
+  });
+
+  it("finds a text key of each length", () => {
+    const map = new SteadyMap<string, number>();
+    // The hash reads a long text in another way than a short one, so each length near the limit is here
+    const lengths = Array.from({ length: 300 }, (_, length) => length);
+    for (const length of lengths) map.set("k".repeat(length), length);
+    expect(lengths.map((length) => map.get("k".repeat(length)))).toEqual(lengths);
   });
 
   it("gives its parts back when the entries leave, and each entry stays in its place", () => {

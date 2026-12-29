@@ -36,12 +36,28 @@ const stepRuns: fc.Arbitrary<Step[]> = fc
       { weight: 5, arbitrary: fc.record({ kind: fc.constant("put" as const), timeout: fc.option(fc.integer({ min: 1, max: 40 }), { nil: undefined }) }) },
       { weight: 5, arbitrary: fc.record({ kind: fc.constantFrom("tryPut" as const, "tryTake" as const, "waitTake" as const) }) },
       { weight: 3, arbitrary: fc.record({ kind: fc.constant("cancel" as const), percent: fc.nat({ max: 99 }) }) },
-      { weight: 1, arbitrary: fc.record({ kind: fc.constant("advance" as const), ms: fc.integer({ min: 1, max: 20 }) }) },
+      { weight: 3, arbitrary: fc.record({ kind: fc.constant("advance" as const), ms: fc.integer({ min: 1, max: 20 }) }) },
       { weight: 1, arbitrary: fc.constant({ kind: "drain" as const }) },
     ),
     fc.integer({ min: 1, max: 12 }),
   )
   .map(([step, count]) => Array.from({ length: count }, () => step));
+
+/**
+ * A long line of waits, and then waits that leave from its middle: takes that a call withdraws, or puts whose times end at
+ * different moments. After the turns at the start, such a line goes past the end of its ring in most runs.
+ */
+const longLines: fc.Arbitrary<Step[]> = fc.oneof(
+  fc.array(fc.nat({ max: 99 }), { minLength: 1, maxLength: 6 }).map((percents): Step[] => [
+    { kind: "drain" },
+    ...Array.from({ length: 12 }, (): Step => ({ kind: "waitTake" })),
+    ...percents.map((percent): Step => ({ kind: "cancel", percent })),
+  ]),
+  fc.array(fc.integer({ min: 1, max: 40 }), { minLength: 12, maxLength: 12 }).map((timeouts): Step[] => [
+    ...timeouts.map((timeout): Step => ({ kind: "put", timeout })),
+    { kind: "advance", ms: 15 },
+  ]),
+);
 
 interface WaitingPut {
   readonly id: number;
@@ -126,7 +142,7 @@ describe("AsyncQueue against a model", () => {
       fc.asyncProperty(
         fc.constantFrom(0, 1, 3, 14, 30, Infinity),
         fc.nat({ max: 15 }),
-        fc.array(stepRuns, { minLength: 1, maxLength: 25 }),
+        fc.tuple(longLines, fc.array(stepRuns, { minLength: 1, maxLength: 25 })).map(([line, others]) => [line, ...others]),
         fc.boolean(),
         async (capacity, turns, runs, closes) => {
           const queue = asyncQueue<number>({ capacity });

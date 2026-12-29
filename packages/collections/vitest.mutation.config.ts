@@ -20,6 +20,7 @@ const notRead: readonly string[] = [
   "src/contracts/mutation-lane.test.ts",
   "src/contracts/planted-faults.test.ts",
   "src/contracts/property-awaits.test.ts",
+  "bench/steps.test.ts",
 ];
 
 export default mergeConfig(

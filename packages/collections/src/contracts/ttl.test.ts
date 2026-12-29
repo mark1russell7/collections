@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { hashMap } from "../impl/hash-map.js";
 import { hashSet } from "../impl/hash-set.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
@@ -112,8 +112,8 @@ for (const [name, base] of [
 ] as const) {
   describe(`ttlMap over ${name}`, () => {
     // An interval of 1 sweeps at each time, 4 between the expiries, and 1000 never in a sequence
-    it.each([1, 4, 1000])("follows the laws of expiry with a check interval of %i", (checkInterval) => {
-      runModel<S, M>({
+    it.each([1, 4, 1000])("follows the laws of expiry with a check interval of %i", async (checkInterval) => {
+      await runModel<S, M>({
         create: () => {
           const expired: Expiry[] = [];
           const sut = ttlMap<number, string>({
@@ -169,7 +169,7 @@ function ttlStructures(checkInterval: number) {
 }
 
 describe("TTLCache (C10)", () => {
-  it("follows a model of the entries with their times, with a time-to-live for one entry and touch", () => {
+  it("follows a model of the entries with their times, with a time-to-live for one entry and touch", async () => {
     type Cache = ReturnType<typeof ttlCache<number, string>>;
     type Model = Map<number, { value: string; end: number }>;
     const live = (m: Model): Model => {
@@ -204,7 +204,7 @@ describe("TTLCache (C10)", () => {
       fc.constant(step<Cache, Model>("clear()", (s, m) => (s.clear(), m.clear()))),
     );
     for (const checkInterval of [1, 1000]) {
-      runModel<Cache, Model>({
+      await runModel<Cache, Model>({
         create: () => ({ sut: ttlCache<number, string>(TTL, { checkInterval }), model: new Map() }),
         steps: cacheSteps,
         check: (s, m) => {

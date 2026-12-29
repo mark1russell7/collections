@@ -3,7 +3,7 @@
  * and a plain JavaScript model, with a check after each operation (ARCHITECTURE-PROPOSALS P8).
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 export { asyncStep, runModel, runModelAsync, step, type AsyncStep, type Step } from "@mark1russell7/rigor-testkit/model";
 

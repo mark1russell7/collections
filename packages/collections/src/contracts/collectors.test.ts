@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   averagingNumber,
   collect,
@@ -34,8 +34,8 @@ import { average } from "../fx/iter.js";
 const numbers = fc.array(fc.integer({ min: -50, max: 50 }), { maxLength: 40 });
 
 describe("collectors", () => {
-  it("counting, summing, averaging, min, max, first, last and reducing match the array methods", () => {
-    fc.assert(
+  it("counting, summing, averaging, min, max, first, last and reducing match the array methods", async () => {
+    await fc.assert(
       fc.property(numbers, (xs) => {
         expect(collect(xs, counting())).toBe(xs.length);
         expect(collect(xs, summingNumber((x: number) => x))).toBe(xs.reduce((a, b) => a + b, 0));
@@ -55,8 +55,8 @@ describe("collectors", () => {
   });
 
   // C12: the mean collectors fold with the running summary of rigor-statistics, its home.
-  it("the mean collectors and average give the mean of the list, and refuse a NaN", () => {
-    fc.assert(
+  it("the mean collectors and average give the mean of the list, and refuse a NaN", async () => {
+    await fc.assert(
       fc.property(numbers, (xs) => {
         const mean = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined;
         expect(average(xs)).toBe(mean);

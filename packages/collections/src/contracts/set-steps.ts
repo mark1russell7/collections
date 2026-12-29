@@ -1,6 +1,6 @@
 /** The operations of the Set contract as steps against a JavaScript Set. */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vitest";
 import type { Set as SetLike } from "../interfaces/set.js";
 import { readAll, smallInt, step, type Step } from "./model.js";

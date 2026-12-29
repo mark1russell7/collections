@@ -15,6 +15,7 @@ const notRead: readonly string[] = [
   "src/contracts/bundle-weight.test.ts",
   "src/core/layers-entry.test.ts",
   "src/contracts/mutation-lane.test.ts",
+  "src/contracts/property-awaits.test.ts",
 ];
 
 export default mergeConfig(

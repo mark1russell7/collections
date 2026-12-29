@@ -4,7 +4,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { compose } from "../core/middleware.js";
 import * as api from "../index.js";
@@ -18,7 +18,7 @@ describe.each(structures)("$name", ({ create, contract }) => {
   it("follows its plain model for random operation sequences", async () => {
     const options = { create: () => ({ sut: create() as any, model: contract.model() }), check: contract.check, maxSteps: 150 };
     if (contract.kind === "async queue") await runModelAsync({ ...options, steps: contract.steps });
-    else runModel({ ...options, steps: contract.steps as fc.Arbitrary<Step<any, any>> });
+    else await runModel({ ...options, steps: contract.steps as fc.Arbitrary<Step<any, any>> });
   }, TIME);
 });
 
@@ -43,8 +43,8 @@ const stacksOf = (layer: Layer): fc.Arbitrary<Stack> =>
 const stackOn = (base: object, stack: readonly Layer[]): any => compose(...stack.map(({ make }) => make()))(base);
 
 describe.each(layers)("$name, between other layers", (layer) => {
-  it("does not change the operations of its base", () => {
-    fc.assert(
+  it("does not change the operations of its base", async () => {
+    await fc.assert(
       fc.property(stacksOf(layer), ({ base, below, above, steps }) => {
         const { check, model: newModel } = base.contract;
         const sut = stackOn(base.create(), [...above, layer, ...below]);
@@ -60,8 +60,8 @@ describe.each(layers)("$name, between other layers", (layer) => {
 });
 
 describe.each(views)("$name, over other layers", (view) => {
-  it("reads as its base, and a write through it changes nothing", () => {
-    fc.assert(
+  it("reads as its base, and a write through it changes nothing", async () => {
+    await fc.assert(
       fc.property(stacksOf(view), ({ base, below, steps }) => {
         const { check, model: newModel } = base.contract;
         const written = stackOn(base.create(), below);

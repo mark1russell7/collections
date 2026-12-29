@@ -1,6 +1,6 @@
 /** These tests give the checks of a contract suite: each check passes or throws `ContractViolation`. */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 import { ContractViolation, holds, rejects, same, show } from "./check.js";
 import { deepEq } from "../utils/defaults.js";
@@ -37,7 +37,7 @@ describe("the checks of the contract suite", () => {
     for (const [actual, expected] of different) expect(() => same(actual, expected, "the pair")).toThrow(ContractViolation);
   });
 
-  it("same gives the result of deepEq for each pair of generated values", () => {
+  it("same gives the result of deepEq for each pair of generated values", async () => {
     // Few leaves and few keys, so that many pairs are equal
     const value = fc.anything({
       key: fc.constantFrom("a", "b"),
@@ -58,7 +58,7 @@ describe("the checks of the contract suite", () => {
       }
     };
     const seen = { equal: 0, different: 0 };
-    fc.assert(
+    await fc.assert(
       fc.property(value, value, (a, b) => {
         expect(passes(a, structuredClone(a))).toBe(deepEq(a, structuredClone(a)));
         expect(passes(a, b)).toBe(deepEq(a, b));

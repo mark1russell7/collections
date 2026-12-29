@@ -3,7 +3,7 @@
  * The structures and the stacks of layers over them follow the same steps (C10, `structures.test.ts`).
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vitest";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import type { MapLike } from "../interfaces/map.js";

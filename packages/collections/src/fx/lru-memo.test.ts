@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { lruMemo } from "../index.js";
 
 describe("lruMemo", () => {
-  it("gives the result of the function for each key, and keeps the last used keys only", () => {
-    fc.assert(
+  it("gives the result of the function for each key, and keeps the last used keys only", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat(8)), fc.integer({ min: 1, max: 6 }), (keys, bound) => {
         const made: number[] = [];
         const memo = lruMemo((key: number) => (made.push(key), key * 2), bound);

@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { chunk, partsOf, toArray, type PartsLimit } from "../index.js";
 
@@ -25,8 +25,8 @@ function fewestParts(values: readonly number[], fits: (part: readonly number[]) 
 }
 
 describe("the laws of partsOf", () => {
-  it("keeps each value one time and in order, with no empty part, and each part is under the limits", () => {
-    fc.assert(
+  it("keeps each value one time and in order, with no empty part, and each part is under the limits", async () => {
+    await fc.assert(
       fc.property(sizesArb, countArb, bytesArb, (values, count, bytes) => {
         const parts = partsOf(values, { count, bytes, bytesOf: self });
         expect(parts.flat()).toEqual(values);
@@ -41,8 +41,8 @@ describe("the laws of partsOf", () => {
     );
   });
 
-  it("gives the fewest parts of each split in this order", () => {
-    fc.assert(
+  it("gives the fewest parts of each split in this order", async () => {
+    await fc.assert(
       fc.property(sizesArb, countArb, bytesArb, (values, count, bytes) => {
         const fits = (part: readonly number[]): boolean => part.length <= count && sum(part) <= bytes;
         expect(partsOf(values, { count, bytes, bytesOf: self })).toHaveLength(fewestParts(values, fits));
@@ -51,8 +51,8 @@ describe("the laws of partsOf", () => {
     );
   });
 
-  it("is chunk for a limit of values, and a limit of bytes with a size of 1 is the same limit", () => {
-    fc.assert(
+  it("is chunk for a limit of values, and a limit of bytes with a size of 1 is the same limit", async () => {
+    await fc.assert(
       fc.property(sizesArb, countArb, (values, count) => {
         const chunks = toArray(chunk(values, count));
         expect(partsOf(values, { count })).toEqual(chunks);

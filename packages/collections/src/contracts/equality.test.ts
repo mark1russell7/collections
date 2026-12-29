@@ -4,7 +4,7 @@
  * equalities differ: NaN, 0 and -0, a value and its text, and two objects with the same fields.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { boundedMap } from "../behaviors/bounded.js";
 import { LRUCache, lruMap } from "../behaviors/lru.js";
@@ -40,8 +40,8 @@ describe("defaultEq is the equality of a native Map and Set", () => {
     for (const a of EDGES) for (const b of EDGES) expect(defaultEq(a, b), `${String(a)} and ${String(b)}`).toBe(new Set([a]).has(b));
   });
 
-  it("agrees with deepEq on primitives, and two equal values have one hash", () => {
-    fc.assert(
+  it("agrees with deepEq on primitives, and two equal values have one hash", async () => {
+    await fc.assert(
       fc.property(edge, edge, (a, b) => {
         if (typeof a !== "object" || typeof b !== "object") expect(defaultEq(a, b)).toBe(deepEq(a, b));
         if (defaultEq(a, b)) expect(defaultHash(a)).toBe(defaultHash(b));
@@ -67,8 +67,8 @@ for (const [name, make] of [
   ["hashSet", () => hashSet<unknown>()],
 ] as const) {
   describe(`${name} finds a value as its native model finds it`, () => {
-    it("contains agrees with includes, and remove takes each value that contains finds", () => {
-      fc.assert(
+    it("contains agrees with includes, and remove takes each value that contains finds", async () => {
+      await fc.assert(
         fc.property(edges, edge, (values, wanted) => {
           const collection: Collection<unknown> = make();
           for (const value of values) collection.add(value);
@@ -88,8 +88,8 @@ for (const [name, make] of [
   ["arrayList", arrayList],
   ["linkedList", linkedList],
 ] as const) {
-  it(`${name}: indexOf and lastIndexOf use the equality of includes`, () => {
-    fc.assert(
+  it(`${name}: indexOf and lastIndexOf use the equality of includes`, async () => {
+    await fc.assert(
       fc.property(edges, edge, (values, wanted) => {
         const list = make<unknown>();
         list.addAll(values);
@@ -107,8 +107,8 @@ describe("hashSet and treeSet hold the elements of a native Set", () => {
     ["hashSet", () => hashSet<number>()],
     ["treeSet", () => treeSet<number>()],
   ] as const) {
-    it(`${name}: the size and the members agree`, () => {
-      fc.assert(
+    it(`${name}: the size and the members agree`, async () => {
+      await fc.assert(
         fc.property(numbers, numbers, (values, probes) => {
           const set = make();
           const model = new Set<number>();
@@ -135,8 +135,8 @@ const maps: readonly (readonly [string, () => MapLike<number, unknown>])[] = [
 ];
 
 describe.each(maps)("%s holds the entries of a native Map", (_name, make) => {
-  it("finds each key and compares each value as the native model", () => {
-    fc.assert(
+  it("finds each key and compares each value as the native model", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(fc.constantFrom(Number.NaN, 0, -0, 1), edge), { maxLength: 12 }), edge, (entries, wanted) => {
         const map = make();
         const model = new Map<number, unknown>();

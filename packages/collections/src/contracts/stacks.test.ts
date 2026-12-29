@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { compose } from "../core/middleware.js";
 import { hashMap } from "../impl/hash-map.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
@@ -135,10 +135,10 @@ for (const [name, base] of [
   ["TreeMap", () => treeMap<number, string>()],
 ] as const) {
   describe(`lruMap over ttlMap over ${name}`, () => {
-    it.each([1, 4, 1000])("follows the laws of recency and expiry with a check interval of %i", (checkInterval) => {
-      fc.assert(
-        fc.property(fc.integer({ min: 1, max: 4 }), (capacity) => {
-          runModel<S, M>({
+    it.each([1, 4, 1000])("follows the laws of recency and expiry with a check interval of %i", async (checkInterval) => {
+      await fc.assert(
+        fc.property(fc.integer({ min: 1, max: 4 }), async (capacity) => {
+          await runModel<S, M>({
             create: () => {
               const expired: Removal[] = [];
               const evicted: Removal[] = [];
@@ -202,8 +202,8 @@ describe("eventedMap at the bottom of a stack", () => {
       },
     ],
   ];
-  it.each(stacks)("gives events whose replay is the entries of the stack (%s)", (_, make) => {
-    runModel<R, null>({
+  it.each(stacks)("gives events whose replay is the entries of the stack (%s)", async (_, make) => {
+    await runModel<R, null>({
       create: () => {
         const evented = eventedMap<number, string>()(hashMap<number, string>()) as unknown as Evented;
         const replay = new Map<number, string>();
@@ -261,8 +261,8 @@ describe("eventedMap above a removing layer", () => {
       },
     ],
   ];
-  it.each(stacks)("gives events whose replay is the entries of the stack (%s)", (name, make) => {
-    runModel<R, null>({
+  it.each(stacks)("gives events whose replay is the entries of the stack (%s)", async (name, make) => {
+    await runModel<R, null>({
       create: () => {
         const { map, dispose } = make();
         const evented = eventedMap<number, string>()(map) as unknown as Evented;

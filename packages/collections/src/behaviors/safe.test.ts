@@ -3,7 +3,7 @@
  */
 
 import { err, getOkOr, getOr, isErr, map, none, ok, some } from "@mark1russell7/optional";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { arrayDeque } from "../impl/array-deque.js";
 import { arrayList } from "../impl/array-list.js";
@@ -86,9 +86,9 @@ describe("the safe forms against the plain forms (C10)", () => {
     }
   };
 
-  it("give the value of the plain form, and leave the structure in the same state", () => {
+  it("give the value of the plain form, and leave the structure in the same state", async () => {
     const xs = fc.array(fc.nat(9), { maxLength: 4 });
-    fc.assert(
+    await fc.assert(
       fc.property(xs, fc.integer({ min: -1, max: 4 }), (values, index) => {
         const wrap = <T,>(value: T | undefined) => (value === undefined ? none : some(value));
         for (const [safe, plain] of [

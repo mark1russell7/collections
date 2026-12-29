@@ -6,7 +6,7 @@
  * outside the list throws a RangeError.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vitest";
 import type { List } from "../interfaces/list.js";
 import { readAll, smallInt, step, type Step } from "./model.js";

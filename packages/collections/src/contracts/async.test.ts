@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { asyncQueue } from "../async/async-queue.js";
 
 const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));

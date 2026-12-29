@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { hashMap } from "../impl/hash-map.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeMap } from "../impl/tree-map.js";
@@ -111,8 +111,8 @@ function rootOf(map: unknown): Node | null {
 }
 
 describe("TreeMap keeps the red-black invariants (L10)", () => {
-  it("after random inserts and deletes", () => {
-    fc.assert(
+  it("after random inserts and deletes", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(fc.boolean(), fc.integer({ min: 0, max: 60 })), { maxLength: 300 }), (ops) => {
         const map = treeMap<number, string>();
         for (const [insert, key] of ops) {
@@ -156,8 +156,8 @@ describe("TreeMap navigation against a sorted array", () => {
   const entry = (pair: Pair | undefined) => pair && { key: pair[0], value: pair[1] };
   const pairs = (map: Iterable<{ key: number; value: string }>): Pair[] => [...map].map((e) => [e.key, e.value]);
 
-  it.each([1, -1])("finds the neighbours, the ends and the ranges of each key, in the order of the comparator (%i)", (sign) => {
-    fc.assert(
+  it.each([1, -1])("finds the neighbours, the ends and the ranges of each key, in the order of the comparator (%i)", async (sign) => {
+    await fc.assert(
       fc.property(contents, numbers, numbers, (input, at, to) => {
         const compare = (a: number, b: number): number => sign * (a - b);
         const map = treeMap<number, string>({ compare });
@@ -208,13 +208,13 @@ describe("TreeMap navigation against a sorted array", () => {
 });
 
 describe("LinkedHashMap with access order against a JavaScript Map", () => {
-  it("keeps the order of the last use for each read and each write", () => {
+  it("keeps the order of the last use for each read and each write", async () => {
     const op = fc.tuple(
       fc.constantFrom("set", "get", "getOrUndefined", "getOrDefault", "setIfAbsent", "replace", "replaceEntry", "computeIfAbsent",
         "computeIfPresent", "compute", "merge", "has", "containsValue", "delete"),
       fc.integer({ min: 0, max: 5 }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 80, size: "medium" }), (ops) => {
         const map = linkedHashMap<number, string>({ accessOrder: true, initialCapacity: 2 });
         const model = new Map<number, string>();
@@ -250,12 +250,12 @@ describe("LinkedHashMap with access order against a JavaScript Map", () => {
 });
 
 describe("the table of HashMap", () => {
-  it("getStats describes the chains, and the capacity stays a power of two", () => {
+  it("getStats describes the chains, and the capacity stays a power of two", async () => {
     const chains = hashMap<number, string>({ hash: (k) => k % 2, initialCapacity: 8 });
     for (const k of [0, 2, 4, 1]) chains.set(k, "v");
     expect(chains.getStats()).toEqual({ size: 4, capacity: 8, loadFactor: 0.5, avgChainLength: 2, maxChainLength: 3, emptyBuckets: 6 });
     expect(hashMap().getStats()).toEqual({ size: 0, capacity: 16, loadFactor: 0, avgChainLength: 0, maxChainLength: 0, emptyBuckets: 16 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }), (initialCapacity, n) => {
         const map = hashMap<number, number>({ initialCapacity });
         expect(map.capacity).toBeGreaterThanOrEqual(Math.max(4, initialCapacity));

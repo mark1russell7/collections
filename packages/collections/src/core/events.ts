@@ -112,7 +112,7 @@ export class Emitter<E extends EventMap> {
         try {
           listener(payload);
         } catch (error) {
-          // A log record of the error, which comes later. The next listeners still get the event now.
+          // A log record of the error. The next listeners still get the event, also when the record waits for the log entry.
           void logListenerError(String(event), error);
         }
       }

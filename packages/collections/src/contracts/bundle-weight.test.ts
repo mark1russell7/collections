@@ -110,8 +110,8 @@ async function weigh(code: string): Promise<{ minified: string; gzip: number }> 
   return { minified: output.text, gzip: gzipSync(output.contents, { level: 9 }).length };
 }
 
-/** The largest gzip weight of the main path of the root entry: 26850 bytes on 2026-12-29, plus 10 percent. */
-const ROOT_LIMIT = 29_536;
+/** The largest gzip weight of the main path of the root entry: 26864 bytes on 2026-12-29, plus 10 percent. */
+const ROOT_LIMIT = 29_551;
 
 /** The largest gzip weight of `priorityQueue` from the npm build: 1564 bytes on 2026-12-29, plus 10 percent. */
 const QUEUE_LIMIT = 1_721;

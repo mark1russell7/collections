@@ -3,7 +3,6 @@ import { context, createContextKey, logs, ROOT_CONTEXT, SeverityNumber, type Con
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEmitter, Emitter, type Unsubscribe } from "./events.js";
-import { logListenerError } from "./listener-error.js";
 
 // C10: the first full mutation run found no test for the emitters of this file (167 mutants with no coverage in core).
 
@@ -143,7 +142,14 @@ describe("Emitter", () => {
     }
   });
 
-  it("keeps the context of the emit in the record, though the record comes later", async () => {
+  /** The emitter of a program that did not load the log entry. `mock` replaces the log entry. */
+  const freshEmitter = async (mock?: () => never): Promise<Emitter<Events>> => {
+    vi.resetModules();
+    if (mock !== undefined) vi.doMock("@mark1russell7/otel-ts/log", mock);
+    return new (await import("./events.js")).Emitter<Events>();
+  };
+
+  it("writes the first record after the load and the next ones at once, each with the context of its emit", async () => {
     const records: LogRecord[] = [];
     const store = new AsyncLocalStorage<Context>();
     const manager: ContextManager = {
@@ -157,27 +163,49 @@ describe("Emitter", () => {
     context.setGlobalContextManager(manager);
     logs.setGlobalLoggerProvider({ getLogger: () => ({ emit: (record) => void records.push(record), enabled: () => true }) });
     try {
-      const emitter = new Emitter<Events>();
+      const emitter = await freshEmitter();
       emitter.on("a", () => {
         throw new Error("boom");
       });
-      context.with(ROOT_CONTEXT.setValue(key, "one"), () => emitter.emit("a", 1));
-      context.with(ROOT_CONTEXT.setValue(key, "two"), () => emitter.emit("a", 2));
+      const emitIn = (request: string): void => context.with(ROOT_CONTEXT.setValue(key, request), () => emitter.emit("a", 1));
+      emitIn("one");
+      emitIn("two");
+      expect(records).toHaveLength(0);
       await vi.waitFor(() => expect(records).toHaveLength(2));
-      expect(records.map((record) => record.context?.getValue(key))).toEqual(["one", "two"]);
+      emitIn("three");
+      expect(records.map((record) => record.context?.getValue(key))).toEqual(["one", "two", "three"]);
     } finally {
       logs.disable();
       context.disable();
     }
   });
 
-  it("gives the error of the listener and the error of the load when the log entry does not load", async () => {
-    const boom = new Error("boom");
-    const offline = new Error("offline");
-    const failed = await logListenerError("a", boom, () => Promise.reject(offline)).then(() => undefined, (error: unknown) => error);
-    expect(failed).toBeInstanceOf(AggregateError);
-    expect((failed as AggregateError).errors).toEqual([boom, offline]);
-    expect((failed as AggregateError).message).toBe("Error in event listener for 'a', and the log entry did not load");
+  it("keeps the error of a listener in an unhandled rejection when the log entry does not load, and emit does not throw", async () => {
+    // vitest fails a run with an unhandled rejection, so this test takes the place of its handlers for a short time.
+    const handlers = process.listeners("unhandledRejection");
+    process.removeAllListeners("unhandledRejection");
+    const rejected = new Promise<unknown>((resolve) => void process.once("unhandledRejection", resolve));
+    try {
+      const emitter = await freshEmitter(() => {
+        throw new Error("offline");
+      });
+      const boom = new Error("boom");
+      const got: number[] = [];
+      emitter.on("a", () => {
+        throw boom;
+      });
+      emitter.on("a", (n) => got.push(n));
+      emitter.emit("a", 7);
+      expect(got).toEqual([7]);
+      const failed = (await rejected) as AggregateError;
+      expect(failed.errors[0]).toBe(boom);
+      expect(failed.errors).toHaveLength(2);
+      expect(failed.message).toBe("Error in event listener for 'a', and the log entry did not load");
+    } finally {
+      for (const handler of handlers) process.on("unhandledRejection", handler);
+      vi.doUnmock("@mark1russell7/otel-ts/log");
+      vi.resetModules();
+    }
   });
 
   it("adds a listener one time, so a second on of the same function changes nothing", () => {

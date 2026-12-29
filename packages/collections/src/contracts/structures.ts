@@ -146,17 +146,63 @@ const caches: Contract<Cache, Map<number, number>> = {
   },
 };
 
-/** The steps that only the LRU cache has. `sizeOf` gives the size of a value. With no size bound, the sum stays 0. */
-const lruCacheOwn = (sizeOf: (value: number) => number = () => 0): Own<LRUCache<number, number>, Map<number, number>> => ({
+/** The bounds of an LRU cache. With no size bound, the size of each value is 0. */
+interface Bounds {
+  readonly capacity?: number;
+  readonly max?: number;
+  readonly sizeOf?: (value: number) => number;
+}
+
+/** The model of an LRU cache: a native map with the least recent entry first. A set evicts from the start until the entry fits. */
+class RecentMap extends Map<number, number> {
+  private readonly bounds: Bounds;
+
+  constructor(bounds: Bounds) {
+    super();
+    this.bounds = bounds;
+  }
+
+  get total(): number {
+    const { sizeOf = () => 0 } = this.bounds;
+    return [...this.values()].reduce((sum, value) => sum + sizeOf(value), 0);
+  }
+
+  get isFull(): boolean {
+    const { capacity = Infinity, max = Infinity } = this.bounds;
+    return this.size >= capacity || this.total >= max;
+  }
+
+  override get(key: number): number | undefined {
+    const value = super.get(key);
+    if (this.delete(key)) super.set(key, value!);
+    return value;
+  }
+
+  override set(key: number, value: number): this {
+    const { capacity = Infinity, max = Infinity, sizeOf = () => 0 } = this.bounds;
+    this.delete(key);
+    if (sizeOf(value) > max) return this;
+    for (const oldest of [...this.keys()]) if (this.size >= capacity || this.total + sizeOf(value) > max) this.delete(oldest);
+    return super.set(key, value);
+  }
+}
+
+const recentCaches = (bounds: Bounds): Contract<Cache, RecentMap> => ({ ...caches, model: () => new RecentMap(bounds) }) as Contract<Cache, RecentMap>;
+
+/** The steps and the reads that only the LRU cache has. */
+const lruCacheOwn: Own<LRUCache<number, number>, RecentMap> = {
   steps: smallInt.map((k) =>
-    step<LRUCache<number, number>, Map<number, number>>(`deleteWhere(the key is above ${k})`, (s, m) => {
+    step<LRUCache<number, number>, RecentMap>(`deleteWhere(the key is above ${k})`, (s, m) => {
       const gone = [...m.keys()].filter((key) => key > k);
       expect(s.deleteWhere((_value, key) => key > k)).toBe(gone.length);
       for (const key of gone) m.delete(key);
     }),
   ),
-  check: (s, m) => expect([s.totalSize, s.isFull]).toEqual([[...m.values()].reduce((sum, value) => sum + sizeOf(value), 0), false]),
-});
+  check: (s, m) => {
+    expect([s.totalSize, s.isFull]).toEqual([m.total, m.isFull]);
+    expect([...s.keys()], "the most recent key first").toEqual([...m.keys()].reverse());
+  },
+};
 
 /** A TTL cache and its clock. The time moves only in a step. */
 interface TimedCache {
@@ -484,8 +530,14 @@ export const structures: readonly Structure[] = [
   structure("LinkedHashMap", () => linkedHashMap<number, string>(), maps("insertion"), linkedHashMapOwn()),
   structure("LinkedHashMap (colliding hash)", () => linkedHashMap<number, string>(colliding), maps("insertion"), linkedHashMapOwn(colliding.hash)),
   structure("TreeMap", () => treeMap<number, string>(), maps("sorted"), treeMapOwn),
-  structure("LRUCache", () => lruCache<number, number>(LIMIT), caches, lruCacheOwn()),
-  structure("LRUCache (a size bound)", () => lruCache<number, number>({ size: { max: LIMIT, of: Math.abs } }), caches, lruCacheOwn(Math.abs)),
+  structure("LRUCache", () => lruCache<number, number>(LIMIT), recentCaches({ capacity: LIMIT }), lruCacheOwn),
+  structure("LRUCache (3 entries)", () => lruCache<number, number>(3), recentCaches({ capacity: 3 }), lruCacheOwn),
+  structure(
+    "LRUCache (a size bound)",
+    () => lruCache<number, number>({ size: { max: 8, of: Math.abs } }),
+    recentCaches({ max: 8, sizeOf: Math.abs }),
+    lruCacheOwn,
+  ),
   structure("TTLCache", () => ttlCache<number, number>(LIMIT, { clock: fakeClock() }), caches),
   structure("TTLCache (the time moves, a check each 1 ms)", () => timedCache(1), timedCaches),
   structure("TTLCache (the time moves, a check each 1000 ms)", () => timedCache(1000), timedCaches),

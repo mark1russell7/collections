@@ -24,7 +24,16 @@ interface GrowthRecord {
   readonly b: number;
 }
 
-/** This function reads the law of each operation from the records of the jobs. A case with no record has no decision. */
+/** This function tells if some job has the two sizes of each step. `growthVerdict` throws when a step has no such job. */
+const hasEachStep = (rounds: readonly GrowthRound[]): boolean => {
+  const sizes = [...Map.groupBy(rounds, ({ job }) => job).values()].map((own) => new Set(own.map(({ size }) => size)));
+  return SIZES.slice(1).every((size, i) => sizes.some((own) => own.has(SIZES[i]!) && own.has(size)));
+};
+
+/**
+ * This function reads the law of each operation from the records of the jobs. A time that is not a finite number above 0
+ * does not count. A case with no complete step has no decision, and the other cases keep their decisions.
+ */
 export function growthReads(jobs: readonly { readonly job: string; readonly candidate: readonly GrowthRecord[] }[]): GateRecordCase[] {
   return GROWTH_CASES.map(({ id, law }) => {
     const rounds = jobs.flatMap(({ job, candidate }) =>
@@ -34,11 +43,12 @@ export function growthReads(jobs: readonly { readonly job: string; readonly cand
           .flatMap(({ a, b }): GrowthRound[] => [
             { job, size: SIZES[0], value: a },
             { job, size, value: b },
-          ]),
+          ])
+          .filter(({ value }) => Number.isFinite(value) && value > 0),
       ),
     );
     const name = `${id} is ${law}`;
-    if (new Set(rounds.map(({ size }) => size)).size < SIZES.length) return { case: name, outcome: "cannot decide" };
+    if (!hasEachStep(rounds)) return { case: name, outcome: "cannot decide" };
     const limit = MAX_GROWTH[law];
     const { outcome, steps } = growthVerdict(rounds, { maxGrowth: limit });
     const worst = steps.reduce((a, b) => (b.median > a.median ? b : a));

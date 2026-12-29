@@ -1,6 +1,6 @@
 // The laws of the cost of each operation. The first part counts calls with no clock, so it gives the same numbers on each
-// machine. The second part examines the verdict that reads the times of the workflow Bench. Each part plants the next
-// larger law in each case, and the law must find it.
+// machine. The second part examines the verdict that reads the times of the workflow Bench. Each part plants a
+// fault in each case, and the law must find it.
 
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
@@ -14,16 +14,40 @@ const MAX_CALL_GROWTH: Readonly<Record<Law, number>> = { constant: 1.25, logarit
 /** This function tells if the count of the calls follows a law at each size. */
 const follows = (law: Law, calls: readonly number[]): boolean => calls.every((count, i) => count > 0 && (i === 0 || count / calls[i - 1]! <= MAX_CALL_GROWTH[law]));
 
-/** The cost of the next larger law at a size, in the same unit as the law. */
-const NEXT: Readonly<Record<Law, (size: number) => number>> = {
-  constant: (size) => Math.log2(size),
-  logarithmic: (size) => size,
-  linear: (size) => size * size,
-};
+/** The time of one operation at a size, in the unit of its law. */
 const COST: Readonly<Record<Law, (size: number) => number>> = { constant: () => 1, logarithmic: (size) => Math.log2(size), linear: (size) => size };
 
 const counted = GROWTH_CASES.filter((entry) => entry.counted);
-const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get"];
+const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get", "lru-map/set"];
+
+/** An operation that also reads one of each ten elements: the class, the method, and the read. */
+type ScanFault = readonly [owner: { readonly prototype: object }, method: string, read: (structure: any, element: number) => unknown];
+
+/** One fault for each counted operation that no hash can break. The faulty method does its work, and it scans too. */
+const SCANS: Readonly<Record<string, ScanFault>> = {
+  "array-list/contains": [impl.ArrayList, "contains", (list) => list.indexOf(-1)],
+  "priority-queue/offer-poll": [impl.PriorityQueue, "offer", (queue, x) => queue.compare(x, x)],
+  "tree-map/get": [impl.TreeMap, "get", (map, x) => map.floorKey(x)],
+  "tree-map/delete-set": [impl.TreeMap, "delete", (map, x) => map.floorKey(x)],
+  "tree-map/floorKey": [impl.TreeMap, "floorKey", (map, x) => map.get(x)],
+  "tree-set/contains": [impl.TreeSet, "contains", (set, x) => set.floor(x)],
+  "tree-set/remove-add": [impl.TreeSet, "remove", (set, x) => set.floor(x)],
+  "summary-tree/summaryOf": [impl.SummaryTree, "summaryOf", (tree, x) => tree.spec.monoid.combine(x, x)],
+  "summary-tree/set": [impl.SummaryTree, "set", (tree, x) => tree.spec.monoid.combine(x, x)],
+};
+
+/** This function puts a scan into a method, and it gives the function that puts the method back. */
+function plantScan([{ prototype }, method, read]: ScanFault): () => void {
+  const real = Object.getOwnPropertyDescriptor(prototype, method)!;
+  Object.defineProperty(prototype, method, {
+    ...real,
+    value(this: { readonly size: number }, ...args: unknown[]): unknown {
+      for (let x = 0; x < this.size; x += 10) read(this, x);
+      return (real.value as (...args: unknown[]) => unknown).apply(this, args);
+    },
+  });
+  return () => void Object.defineProperty(prototype, method, real);
+}
 
 describe("the calls of each operation", () => {
   it.each(counted)("$id is $law", (entry) => {
@@ -31,10 +55,20 @@ describe("the calls of each operation", () => {
     expect(follows(entry.law, calls), `the calls at each size: ${calls.join(", ")}`).toBe(true);
   }, 30_000);
 
-  it.each(counted)("finds the next larger law in $id", (entry) => {
-    const calls = SIZES.map((size) => callsOf(entry, size) * (NEXT[entry.law](size) / COST[entry.law](size)));
-    expect(follows(entry.law, calls), `the calls at each size: ${calls.join(", ")}`).toBe(false);
+  it.each(Object.entries(SCANS))("finds a scan of the elements in %s", (id, fault) => {
+    const entry = growthCase(id);
+    const putBack = plantScan(fault);
+    try {
+      const calls = SIZES.slice(0, 2).map((size) => callsOf(entry, size));
+      expect(follows(entry.law, calls), `the calls at each size: ${calls.join(", ")}`).toBe(false);
+    } finally {
+      putBack();
+    }
   }, 30_000);
+
+  it("has a fault for each counted operation", () => {
+    expect([...HASHED, ...Object.keys(SCANS)].sort()).toEqual(counted.map(({ id }) => id).sort());
+  });
 
   it.each(HASHED)("finds a hash with 97 values in %s", (id) => {
     const calls = SIZES.slice(0, 2).map((size) => callsOf(growthCase(id), size, (key) => key % 97));
@@ -55,10 +89,11 @@ describe("the cases", () => {
   it("has an operation of each structure that the package exports", () => {
     // This class holds listeners, not elements
     const { StorageListeners: _, ...exports } = impl;
+    // An id has a hyphen between its words, and a class name has none
     const names = Object.entries(exports)
       .filter(([name, value]) => typeof value === "function" && /^[A-Z]/.test(name) && Object.hasOwn(value.prototype as object, "size"))
-      .map(([name]) => name.replace(/(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g, "-").toLowerCase());
-    const structures = new Set(GROWTH_CASES.map(({ id }) => id.split("/")[0]!));
+      .map(([name]) => name.toLowerCase());
+    const structures = new Set(GROWTH_CASES.map(({ id }) => id.split("/")[0]!.replaceAll("-", "")));
     expect(names).toHaveLength(13);
     expect(names.filter((name) => !structures.has(name))).toEqual([]);
   });
@@ -101,5 +136,14 @@ describe("the verdict on the times", () => {
   it("does not decide a case that has no record of a size", () => {
     const jobs = jobsOf(() => 1).map(({ job, candidate }) => ({ job, candidate: candidate.filter((record) => record.case !== "array-list/get/100000") }));
     expect(growthReads(jobs).filter(({ outcome }) => outcome !== "within")).toEqual([{ case: "array-list/get is constant", outcome: "cannot decide" }]);
+  });
+
+  it("does not decide a case when no job has the two sizes of a step, or when a time is not above 0", () => {
+    const [small, large] = [`tree-map/get/${SIZES[1]}`, `tree-map/get/${SIZES[2]}`];
+    const apart = jobsOf(() => 1).map(({ job, candidate }, i) => ({ job, candidate: candidate.filter((record) => record.case !== (i % 2 ? small : large)) }));
+    const zero = jobsOf(() => 1).map(({ job, candidate }) => ({ job, candidate: candidate.map((record) => (record.case === large ? { ...record, b: 0 } : record)) }));
+    for (const jobs of [apart, zero]) {
+      expect(growthReads(jobs).filter(({ outcome }) => outcome !== "within")).toEqual([{ case: "tree-map/get is logarithmic", outcome: "cannot decide" }]);
+    }
   });
 });

@@ -37,10 +37,12 @@ const SCANS: Readonly<Record<string, ScanFault>> = {
   "summary-tree/set": [impl.SummaryTree, "set", (tree, x) => tree.spec.monoid.combine(x, x)],
 };
 
-/** One fault for each operation with a count of its steps, in the method that the operation calls. A linear operation reads each element ten times. */
+/** One fault for each operation with a count of its steps. A linear operation gets a quadratic fault: each read of the scan is a walk. */
 const STEP_SCANS: Readonly<Record<string, ScanFault>> = {
   "array-list/get": [impl.ArrayList, "get", (list, x) => list._array[x]],
   "array-list/push-pop": [impl.ArrayList, "push", (list, x) => list._array[x]],
+  "array-list/insert-removeAt": [impl.ArrayList, "insert", (list, x) => list._array.slice(0, x / 10)],
+  "linked-list/get": [impl.LinkedList, "get", (list, x) => list.getNode(Math.floor(x / 10))],
   "linked-list/push-shift": [impl.LinkedList, "shift", (list) => list._head.next],
   "array-deque/addLast-pollFirst": [impl.ArrayDeque, "pollFirst", (deque, x) => deque._elements[x]],
   "array-deque/addFirst-pollLast": [impl.ArrayDeque, "pollLast", (deque, x) => deque._elements[x]],
@@ -118,8 +120,8 @@ describe("the steps of each operation in the storage", () => {
     }
   }, 30_000);
 
-  it("has a fault for each constant operation", () => {
-    expect(Object.keys(STEP_SCANS).sort()).toEqual(stepped.filter(({ law }) => law === "constant").map(({ id }) => id).sort());
+  it("has a fault for each operation", () => {
+    expect(Object.keys(STEP_SCANS).sort()).toEqual(stepped.map(({ id }) => id).sort());
   });
 
   it("the counter reads the moves of shift, and it keeps the behavior of an array and of a map", () => {

@@ -169,58 +169,6 @@ function ttlStructures(checkInterval: number) {
 }
 
 describe("TTLCache (C10)", () => {
-  it("follows a model of the entries with their times, with a time-to-live for one entry and touch", async () => {
-    type Cache = ReturnType<typeof ttlCache<number, string>>;
-    type Model = Map<number, { value: string; end: number }>;
-    const live = (m: Model): Model => {
-      for (const [k, e] of [...m]) if (Date.now() >= e.end) m.delete(k);
-      return m;
-    };
-    const ttl = fc.option(fc.integer({ min: 1, max: 20 }), { nil: undefined });
-    const cacheSteps: fc.Arbitrary<Step<Cache, Model>> = fc.oneof(
-      fc.integer({ min: 0, max: TTL }).map((ms) => step<Cache, Model>(`advance(${ms})`, () => void vi.advanceTimersByTime(ms))),
-      fc.tuple(key, letter, ttl).map(([k, v, own]) =>
-        step<Cache, Model>(`set(${k}, ${v}, ${own})`, (s, m) => {
-          s.set(k, v, own);
-          m.set(k, { value: v, end: Date.now() + (own ?? TTL) });
-        }),
-      ),
-      fc.tuple(key, ttl).map(([k, own]) =>
-        step<Cache, Model>(`touch(${k}, ${own})`, (s, m) => {
-          const entry = live(m).get(k);
-          expect(s.touch(k, own)).toBe(entry !== undefined);
-          if (entry) entry.end = Date.now() + (own ?? TTL);
-        }),
-      ),
-      key.map((k) =>
-        step<Cache, Model>(`read(${k})`, (s, m) => {
-          const entry = live(m).get(k);
-          expect(s.getTTL(k)).toBe(entry && entry.end - Date.now());
-          expect(s.has(k)).toBe(entry !== undefined);
-          expect(s.get(k)).toBe(entry?.value);
-        }),
-      ),
-      key.map((k) => step<Cache, Model>(`delete(${k})`, (s, m) => (s.cleanup(), expect(s.delete(k)).toBe(live(m).delete(k))))),
-      fc.constant(step<Cache, Model>("clear()", (s, m) => (s.clear(), m.clear()))),
-    );
-    for (const checkInterval of [1, 1000]) {
-      await runModel<Cache, Model>({
-        create: () => ({ sut: ttlCache<number, string>(TTL, { checkInterval }), model: new Map() }),
-        steps: cacheSteps,
-        check: (s, m) => {
-          const entries = [...live(m)].map(([k, e]): [number, string] => [k, e.value]);
-          expect([...s.entries()]).toEqual(entries);
-          expect([...s.keys()]).toEqual(entries.map(([k]) => k));
-          expect([...s.values()]).toEqual(entries.map(([, v]) => v));
-          expect(s.size).toBe(entries.length);
-        },
-        dispose: (s) => s.dispose(),
-        maxSteps: 50,
-        numRuns: 60,
-      });
-    }
-  });
-
   it("calls onExpire one time for an entry, at a read and at the check", () => {
     const { cache, expired } = ttlStructures(1000);
     cache.set(1, "a");

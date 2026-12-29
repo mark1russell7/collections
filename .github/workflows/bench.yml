@@ -1,6 +1,6 @@
 # The benches of collections. The suite hash compares defaultHash with the hash of versions 0.2.0
 # and earlier. The suite layers compares compose with the fold of version 0.3.0. The suite structures compares each structure with a
-# native type or a common library, in time and memory. Each arm of each case and round runs in a fresh process, and an A/A pair gives the
+# native type or a common library, in time and memory. The suite growth compares each operation at three sizes. Each arm of each case and round runs in a fresh process, and an A/A pair gives the
 # noise of the same run (@mark1russell7/rigor-bench). A person starts a run after a commit adds its
 # prediction. The report goes to packages/collections/bench/records in a pull request.
 name: Bench
@@ -11,7 +11,7 @@ on:
       suite:
         description: The suite to run.
         type: choice
-        options: [hash, layers, structures]
+        options: [hash, layers, structures, growth]
         required: true
       prediction:
         description: The id of the prediction of the run. A commit adds the prediction before the run.

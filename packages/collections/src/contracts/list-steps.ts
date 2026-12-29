@@ -68,6 +68,13 @@ export const listSteps: fc.Arbitrary<Step<S, M>> = fc.oneof(
       m.splice(from, to - from);
     }),
   ),
+  fc.tuple(fc.nat(), fc.nat()).map(([a, b]) =>
+    step<S, M>(`subList(${a}, ${b})`, (s, m) => {
+      const from = a % (m.length + 1);
+      const to = from + (b % (m.length - from + 1));
+      expect([...s.subList(from, to)]).toEqual(m.slice(from, to));
+    }),
+  ),
   fc.constant(step<S, M>("sort()", (s, m) => (s.sort((a, b) => a - b), m.sort((a, b) => a - b)))),
   fc.constant(step<S, M>("reverse()", (s, m) => (s.reverse(), m.reverse()))),
   fc.array(smallInt, { maxLength: 5 }).map((xs) =>

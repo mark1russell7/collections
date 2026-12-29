@@ -10,6 +10,8 @@
  * `cannot decide`, and each case that a job skipped. The bench only reports, so the line is a warning. A suite against
  * other libraries has no such line for its verdict, because a faster rival is not a fault of a change.
  *
+ * The suite `growth` compares the sizes of one structure. Its line tells each operation whose time does not follow its law.
+ *
  * The report writes the same reads into a gate record (`gate-run/1`), also when the line has nothing to tell. Each suite has a
  * record of its own. The variable `GATE_RECORD_DIR` names the folder. Without it, the report writes no record.
  */
@@ -36,6 +38,7 @@ import {
 import type { FreshRecord } from "@mark1russell7/rigor-bench/fresh";
 import { median } from "@mark1russell7/rigor-statistics";
 import manifest from "../package.json" with { type: "json" };
+import { growthReads } from "./growth-law.js";
 import { suiteOf } from "./suites.js";
 
 interface JobFile {
@@ -123,6 +126,7 @@ const reads: GateRecordCase[] = [
     ...(suite.regression ? { limit: Math.exp(MARGIN) } : {}),
   },
   ...verdict.dropped.map((id): GateRecordCase => ({ case: id, outcome: "cannot decide" })),
+  ...(suite.sizes === undefined ? [] : growthReads(records)),
 ];
 const TITLE = "collections bench";
 const skipped =

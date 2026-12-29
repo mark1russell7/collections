@@ -1,0 +1,207 @@
+The command api-report model writes the reference data, and api-report check holds the count of exports with no doc comment at 0.
+Thus the local writer of the data and the local test of the page go.
+
+Apply it after a raise of @mark1russell7/api-report to the first release with the command model and the field undocumented:
+git apply notes/2-reference-from-api-report.patch
+Then start pnpm install, and remove this file in the same commit.
+
+The next run of CI must show check:api green, and it must fail when one export has no doc comment.
+
+diff --git a/package.json b/package.json
+index f4a090a..302067a 100644
+--- a/package.json
++++ b/package.json
+@@ -30,7 +30,10 @@
+         "reference": "docs/reference.md",
+         "docs": true
+       }
+-    ]
++    ],
++    "undocumented": {
++      "packages/collections": 0
++    }
+   },
+   "devDependencies": {
+     "@arethetypeswrong/core": "^0.18.5",
+diff --git a/packages/collections/src/api-reference.test.ts b/packages/collections/src/api-reference.test.ts
+deleted file mode 100644
+index 6b80180..0000000
+--- a/packages/collections/src/api-reference.test.ts
++++ /dev/null
+@@ -1,49 +0,0 @@
+-/**
+- * The reference `docs/reference.md` has each export of the package with its doc comment. `api-report update` writes
+- * the file and `api-report check` compares it with the build. This test fails when an export has no doc comment.
+- */
+-
+-import { readFileSync } from "node:fs";
+-import { dirname, join } from "node:path";
+-import { fileURLToPath } from "node:url";
+-import { describe, expect, it } from "vitest";
+-
+-const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+-const reference = readFileSync(join(root, "docs/reference.md"), "utf8");
+-
+-interface Declaration {
+-  readonly head: string;
+-  readonly hasDoc: boolean;
+-}
+-
+-/** This function gives the declarations of the code blocks of the page. Each declaration follows its doc comment. */
+-function declarationsOf(page: string): Declaration[] {
+-  const declarations: Declaration[] = [];
+-  for (const [, , block = ""] of page.matchAll(/^(`{3,})ts\n([\s\S]*?)^\1$/gm)) {
+-    if (block.startsWith("import {")) continue;
+-    let last = "";
+-    for (const line of block.split("\n")) {
+-      const head = /^(?:abstract )?(?:class|interface|type|function|const|let|enum|namespace) [\w$]+/.exec(line)?.[0];
+-      // The next overload of a function has the doc comment of the first one
+-      if (head !== undefined && head !== declarations.at(-1)?.head) declarations.push({ head, hasDoc: last.endsWith("*/") });
+-      if (line !== "") last = line;
+-    }
+-  }
+-  return declarations;
+-}
+-
+-describe("the reference of the package", () => {
+-  it("finds a declaration with no doc comment", () => {
+-    const page = "```ts\n/** Text. */\nfunction a(): void;\nfunction a(x: number): void;\n\nfunction b(): void;\n```\n";
+-    expect(declarationsOf(page)).toEqual([
+-      { head: "function a", hasDoc: true },
+-      { head: "function b", hasDoc: false },
+-    ]);
+-  });
+-
+-  it("has a doc comment for each export", () => {
+-    const declarations = declarationsOf(reference);
+-    expect(declarations.length).toBeGreaterThan(300);
+-    expect(declarations.filter(({ hasDoc }) => !hasDoc).map(({ head }) => head)).toEqual([]);
+-  });
+-});
+diff --git a/packages/site/package.json b/packages/site/package.json
+index 5026ac2..1308037 100644
+--- a/packages/site/package.json
++++ b/packages/site/package.json
+@@ -8,7 +8,8 @@
+   "main": "./src/index.ts",
+   "scripts": {
+     "dev": "vite",
+-    "build": "pnpm --filter @mark1russell7/collections run build && vite build",
++    "build": "vite build && pnpm run build:reference",
++    "build:reference": "pnpm --filter @mark1russell7/collections run build && pnpm --dir ../.. exec api-report model --out packages/site/dist/reference.json",
+     "preview": "vite preview",
+     "test": "vitest run",
+     "test:watch": "vitest",
+@@ -19,7 +20,6 @@
+     "@mark1russell7/text": "^0.0.52"
+   },
+   "devDependencies": {
+-    "@mark1russell7/api-report": "^0.7.3",
+     "@mark1russell7/cue": "^8.0.0",
+     "@mark1russell7/site-pages": "^0.9.1",
+     "@types/node": "^26.6.5",
+diff --git a/packages/site/src/reference-data.test.ts b/packages/site/src/reference-data.test.ts
+deleted file mode 100644
+index 9f86569..0000000
+--- a/packages/site/src/reference-data.test.ts
++++ /dev/null
+@@ -1,41 +0,0 @@
+-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+-import { tmpdir } from "node:os";
+-import { join } from "node:path";
+-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+-import { REFERENCE_FILE, referenceData, referenceText } from "./reference-data.ts";
+-
+-let folder: string;
+-
+-beforeEach(() => {
+-  folder = mkdtempSync(join(tmpdir(), "reference-data-"));
+-  mkdirSync(join(folder, "build"));
+-  const types = "./build/index.d.ts";
+-  writeFileSync(join(folder, "package.json"), JSON.stringify({ name: "lib", version: "1.0.0", type: "module", exports: { ".": { types, default: "./build/index.js" } } }));
+-  writeFileSync(join(folder, "build/index.d.ts"), "/** This function gives the size. */\ndeclare function size(): number;\nexport { size };\n");
+-});
+-
+-afterEach(() => rmSync(folder, { recursive: true, force: true }));
+-
+-describe("the data of the reference page", () => {
+-  it("has the format of the reader, and each export with its doc comment", () => {
+-    const file = JSON.parse(referenceText(folder)) as { format: string; packages: { packageName: string; entries: { subpath: string; names: { name: string; key: string }[] }[]; declarations: Record<string, { text: string; doc?: string }> }[] };
+-    expect(file.format).toBe("api-model/1");
+-    expect(file.packages.map((item) => item.packageName)).toEqual(["lib"]);
+-    const [{ entries, declarations }] = file.packages as [(typeof file.packages)[number]];
+-    expect(entries.map((entry) => [entry.subpath, entry.names.map((item) => item.name)])).toEqual([[".", ["size"]]]);
+-    expect(declarations[entries[0]?.names[0]?.key ?? ""]).toMatchObject({ doc: "This function gives the size." });
+-  });
+-
+-  it("goes to reference.json at the root of the built site, and a build alone writes it", () => {
+-    const plugin = referenceData(folder);
+-    const emitted: { type: string; fileName: string; source: string }[] = [];
+-    plugin.generateBundle.call({ emitFile: (file) => emitted.push(file) });
+-    expect(plugin.apply).toBe("build");
+-    expect(emitted).toEqual([{ type: "asset", fileName: REFERENCE_FILE, source: referenceText(folder) }]);
+-  });
+-
+-  it("stops the build when the package has no built declaration files", () => {
+-    rmSync(join(folder, "build"), { recursive: true });
+-    expect(() => referenceText(folder)).toThrow();
+-  });
+-});
+diff --git a/packages/site/src/reference-data.ts b/packages/site/src/reference-data.ts
+deleted file mode 100644
+index f9a745c..0000000
+--- a/packages/site/src/reference-data.ts
++++ /dev/null
+@@ -1,32 +0,0 @@
+-// The data of the reference page of the site. The reader of the API report gives each export with its doc comment, so no
+-// person writes the page. `site-pages build` makes the page `reference/` from the file.
+-import { packageModel } from "@mark1russell7/api-report";
+-
+-/** The file at the root of the built site that `site-pages build` reads. */
+-export const REFERENCE_FILE = "reference.json";
+-
+-/** The part of a Vite plugin that this file uses. */
+-export interface ReferencePlugin {
+-  readonly name: string;
+-  readonly apply: "build";
+-  generateBundle(this: { emitFile(file: { type: "asset"; fileName: string; source: string }): unknown }): void;
+-}
+-
+-/**
+- * This function gives the text of the file in the format `api-model/1`, from the built `.d.ts` files of the package in the
+- * folder. It throws an error when the package has no build.
+- */
+-export function referenceText(packageDir: string): string {
+-  return JSON.stringify({ format: "api-model/1", packages: [packageModel(packageDir)] });
+-}
+-
+-/** This function gives the Vite plugin that writes the file into the built site. */
+-export function referenceData(packageDir: string): ReferencePlugin {
+-  return {
+-    name: "reference-data",
+-    apply: "build",
+-    generateBundle() {
+-      this.emitFile({ type: "asset", fileName: REFERENCE_FILE, source: referenceText(packageDir) });
+-    },
+-  };
+-}
+diff --git a/packages/site/vite.config.ts b/packages/site/vite.config.ts
+index a6308ed..050693c 100644
+--- a/packages/site/vite.config.ts
++++ b/packages/site/vite.config.ts
+@@ -2,7 +2,6 @@ import { fileURLToPath } from "node:url";
+ import { commitTime, siteKpi } from "@mark1russell7/site-pages/vite";
+ import { defineConfig } from "vite";
+ import { KPI_PROJECT, siteMeasures } from "./src/kpi.ts";
+-import { referenceData } from "./src/reference-data.ts";
+ 
+ // The Pages workflow sets SITE_BASE to "/collections". A local build uses the root.
+ const site = process.env["SITE_BASE"];
+@@ -18,6 +17,5 @@ export default defineConfig({
+     rollupOptions: { input: { main: `${siteDir}index.html`, structures: `${siteDir}structures/index.html`, benches: `${siteDir}benches/index.html` } },
+   },
+   // The measures come from the source, so the time of the data is the time of the commit.
+-  // The reference data comes from the built declaration files, so the script `build` builds the package first.
+-  plugins: [siteKpi(() => ({ project: KPI_PROJECT, at: commitTime(process.env, siteDir), measures: siteMeasures(siteDir, packageDir) })), referenceData(packageDir)],
++  plugins: [siteKpi(() => ({ project: KPI_PROJECT, at: commitTime(process.env, siteDir), measures: siteMeasures(siteDir, packageDir) }))],
+ });

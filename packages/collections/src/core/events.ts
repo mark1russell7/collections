@@ -6,10 +6,7 @@
  * TypeScript's mapped types.
  */
 
-import { diagnostics } from "@mark1russell7/otel-ts/log";
-
-/** The logger of the diagnostics of this package: a log record of OpenTelemetry for each error of a listener. */
-const diagnosticsLog = diagnostics("@mark1russell7/collections");
+import { logListenerError } from "./listener-error.js";
 
 /**
  * A listener function that receives an event payload.
@@ -115,8 +112,8 @@ export class Emitter<E extends EventMap> {
         try {
           listener(payload);
         } catch (error) {
-          // A diagnostic record of the error. The next listeners still get the event.
-          diagnosticsLog.error(`Error in event listener for '${String(event)}'`, error, { "collections.event": String(event) });
+          // A log record of the error, which comes later. The next listeners still get the event now.
+          void logListenerError(String(event), error);
         }
       }
     }

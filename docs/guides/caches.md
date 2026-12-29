@@ -39,7 +39,7 @@ prices.clear();
 assert.deepEqual(log, ["new tea = 3", "tea: 3 to 4", "delete tea (a call)", "new cake = 5", "new bun = 2", "clear"]);
 ```
 
-The payload of a new key has `oldValue: undefined`. A listener that throws does not stop the other listeners: the layer writes the error with `console.error`, and the change stays.
+The payload of a new key has `oldValue: undefined`. A listener that throws does not stop the other listeners: the layer writes a log record of OpenTelemetry with the error, and the change stays.
 
 ## Events on a list
 

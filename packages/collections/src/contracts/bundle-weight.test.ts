@@ -6,7 +6,7 @@
  * To change a limit, measure the case again, give the reason in the commit, and keep the 10 percent margin.
  */
 
-import { build } from "esbuild";
+import { build, type BuildResult, type Plugin } from "esbuild";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
@@ -109,6 +109,56 @@ async function weigh(code: string): Promise<{ minified: string; gzip: number }> 
   const output = result.outputFiles[0]!;
   return { minified: output.text, gzip: gzipSync(output.contents, { level: 9 }).length };
 }
+
+/** The largest gzip weight of the main path of the root entry: 26850 bytes on 2026-12-29, plus 10 percent. */
+const ROOT_LIMIT = 29_536;
+
+/** The largest gzip weight of `priorityQueue` from the npm build: 1564 bytes on 2026-12-29, plus 10 percent. */
+const QUEUE_LIMIT = 1_721;
+
+/** The packages of the log entry. A program loads them when a listener gives its first error, and not before. */
+const TELEMETRY = /node_modules\/@(?:mark1russell7\/(?:otel-ts|text)|opentelemetry)\//;
+
+/** The options of the two measures of the root entry. */
+const root = { bundle: true, write: false, format: "esm", platform: "neutral", logLevel: "silent", metafile: true } as const;
+
+/** This function gives the gzip bytes of the first file of a build, and its telemetry modules. The first file is the main path. */
+function mainPath(result: BuildResult<{ write: false; metafile: true }>): { gzip: number; telemetry: string[] } {
+  const inputs = Object.values(result.metafile.outputs).find((output) => output.entryPoint !== undefined)!.inputs;
+  const telemetry = Object.entries(inputs).flatMap(([path, { bytesInOutput }]) => (bytesInOutput > 0 && TELEMETRY.test(path) ? [path] : []));
+  return { gzip: gzipSync(result.outputFiles[0]!.contents, { level: 9 }).length, telemetry };
+}
+
+/**
+ * This plugin gives the root entry as the npm build has it: one file with all the modules of the entry. A statement at the
+ * top level of a module then stays in each program that imports one name. The source, with one file for each module, hides that.
+ */
+const npmBuild: Plugin = {
+  name: "npm-build",
+  setup(builder) {
+    builder.onResolve({ filter: /^@mark1russell7\/collections$/ }, () => ({ path: "index.js", namespace: "npm-build", sideEffects: false }));
+    builder.onLoad({ filter: /.*/, namespace: "npm-build" }, async () => {
+      const one = await build({ ...root, entryPoints: [`${packageDir}/src/index.ts`], packages: "external" });
+      return { contents: one.outputFiles[0]!.text, resolveDir: packageDir };
+    });
+  },
+};
+
+describe("the weight of the root entry", () => {
+  it("the main path of the root entry, with all its exports, has no byte of the log entry", async () => {
+    const stdin = { contents: `export * from "@mark1russell7/collections";`, resolveDir: packageDir };
+    const { gzip, telemetry } = mainPath(await build({ ...root, stdin, minify: true, splitting: true, outdir: "out" }));
+    expect(gzip, `gzip bytes ${gzip}`).toBeLessThanOrEqual(ROOT_LIMIT);
+    expect(telemetry).toEqual([]);
+  });
+
+  it("priorityQueue of the npm build has no byte of the log entry", async () => {
+    const stdin = { contents: `import { priorityQueue } from "@mark1russell7/collections";\nconsole.log(priorityQueue([1, 2]).size);`, resolveDir: packageDir };
+    const { gzip, telemetry } = mainPath(await build({ ...root, stdin, minify: true, plugins: [npmBuild] }));
+    expect(gzip, `gzip bytes ${gzip}`).toBeLessThanOrEqual(QUEUE_LIMIT);
+    expect(telemetry).toEqual([]);
+  });
+});
 
 describe("the weight of each entry in a bundle", () => {
   it.each(Object.entries(cases))("%s", async (_name, weightCase) => {

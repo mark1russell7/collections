@@ -1,7 +1,9 @@
-import { logs, SeverityNumber, type LogRecord } from "@opentelemetry/api";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { context, createContextKey, logs, ROOT_CONTEXT, SeverityNumber, type Context, type ContextManager, type LogRecord } from "@opentelemetry/api";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEmitter, Emitter, type Unsubscribe } from "./events.js";
+import { logListenerError } from "./listener-error.js";
 
 // C10: the first full mutation run found no test for the emitters of this file (167 mutants with no coverage in core).
 
@@ -112,7 +114,7 @@ describe("Emitter", () => {
     expect(got).toEqual(["first", "added"]);
   });
 
-  it("emits a log record for the error of a listener and calls the next listeners", () => {
+  it("emits a log record for the error of a listener and calls the next listeners", async () => {
     const records: LogRecord[] = [];
     const names: string[] = [];
     logs.setGlobalLoggerProvider({
@@ -130,14 +132,52 @@ describe("Emitter", () => {
       emitter.on("a", (n) => got.push(n));
       emitter.emit("a", 7);
       expect(got).toEqual([7]);
-      expect(records).toHaveLength(1);
+      await vi.waitFor(() => expect(records).toHaveLength(1));
       expect(records[0]?.severityNumber).toBe(SeverityNumber.ERROR);
       expect(records[0]?.body).toBe("Error in event listener for 'a'");
       expect(records[0]?.attributes?.["exception.message"]).toBe("boom");
+      expect(records[0]?.attributes?.["collections.event"]).toBe("a");
       expect(names).toContain("@mark1russell7/collections");
     } finally {
       logs.disable();
     }
+  });
+
+  it("keeps the context of the emit in the record, though the record comes later", async () => {
+    const records: LogRecord[] = [];
+    const store = new AsyncLocalStorage<Context>();
+    const manager: ContextManager = {
+      active: () => store.getStore() ?? ROOT_CONTEXT,
+      with: (ctx, fn, self, ...args) => store.run(ctx, () => fn.call(self, ...args)),
+      bind: (_ctx, target) => target,
+      enable: () => manager,
+      disable: () => manager,
+    };
+    const key = createContextKey("request");
+    context.setGlobalContextManager(manager);
+    logs.setGlobalLoggerProvider({ getLogger: () => ({ emit: (record) => void records.push(record), enabled: () => true }) });
+    try {
+      const emitter = new Emitter<Events>();
+      emitter.on("a", () => {
+        throw new Error("boom");
+      });
+      context.with(ROOT_CONTEXT.setValue(key, "one"), () => emitter.emit("a", 1));
+      context.with(ROOT_CONTEXT.setValue(key, "two"), () => emitter.emit("a", 2));
+      await vi.waitFor(() => expect(records).toHaveLength(2));
+      expect(records.map((record) => record.context?.getValue(key))).toEqual(["one", "two"]);
+    } finally {
+      logs.disable();
+      context.disable();
+    }
+  });
+
+  it("gives the error of the listener and the error of the load when the log entry does not load", async () => {
+    const boom = new Error("boom");
+    const offline = new Error("offline");
+    const failed = await logListenerError("a", boom, () => Promise.reject(offline)).then(() => undefined, (error: unknown) => error);
+    expect(failed).toBeInstanceOf(AggregateError);
+    expect((failed as AggregateError).errors).toEqual([boom, offline]);
+    expect((failed as AggregateError).message).toBe("Error in event listener for 'a', and the log entry did not load");
   });
 
   it("adds a listener one time, so a second on of the same function changes nothing", () => {

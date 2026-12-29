@@ -169,7 +169,8 @@ export const GROWTH_CASES: readonly GrowthCase[] = [
     ({ numbers }, { combine = (a, b) => a + b }) => summaryTree<number, number>({ monoid: { empty: 0, combine }, measure: (leaf) => leaf }, numbers),
     {
       summaryOf: ["logarithmic", true, (tree, x) => tree.summaryOf(0, x)],
-      set: ["logarithmic", true, (tree, x) => tree.set(x, 0).size],
+      // An edit of one item and a read of the new summary: the two steps that take the place of a new fold.
+      set: ["logarithmic", true, (tree, x) => tree.set(x, 0).summary],
     },
   ),
 ];

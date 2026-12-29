@@ -4543,7 +4543,9 @@ const RANGE_SET_JSON: {
     readonly name: "encode";
     readonly symbol: "encode";
     readonly arity: 1;
-    readonly apply: (a: RangeSet) => RangeSet;
+    readonly apply: (a: RangeSet) => readonly {
+      readonly [field: string]: number;
+    }[];
   };
   readonly decode: {
     readonly name: "decode";

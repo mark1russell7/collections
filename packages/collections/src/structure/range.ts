@@ -34,7 +34,12 @@ export const RANGE_SET_JSON = {
   level: "codec",
   name: "RangeSet as JSON",
   carrier: RANGE_SETS as typeof RANGE_SETS,
-  encode: { name: "encode", symbol: "encode", arity: 1, apply: (a: RangeSet): RangeSet => a },
+  encode: {
+    name: "encode",
+    symbol: "encode",
+    arity: 1,
+    apply: (a: RangeSet): readonly { readonly [field: string]: number }[] => a.map(({ start, end }) => ({ start, end })),
+  },
   decode: {
     name: "decode",
     symbol: "decode",

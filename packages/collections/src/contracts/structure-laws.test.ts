@@ -4,7 +4,7 @@
  */
 
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { TYPES } from "../structure/index.js";
 import { type AnyStructure, type AnyType, DOMAIN_LAWS, holdsAt, LAWS, structuresOf } from "./structure-laws.js";
 
@@ -57,4 +57,11 @@ const emptyTexts = (value: unknown, path: string): readonly string[] => {
 it("each name, symbol, description and note of the data has a text", () => {
   expect(emptyTexts(TYPES, "TYPES")).toEqual([]);
   expect(emptyTexts([{ name: "" }], "TYPES")).toEqual(["TYPES/0/name"]);
+});
+
+type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
+
+it("each encoder gives a value of JSON by its type", () => {
+  type Encoded = ReturnType<(typeof TYPES)[number]["codecs"][number]["encode"]["apply"]>;
+  expectTypeOf<Encoded>().toExtend<Json>();
 });

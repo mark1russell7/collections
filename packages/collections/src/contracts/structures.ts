@@ -1,5 +1,5 @@
 /**
- * The register of the laws (C10). Each structure and each layer of this package has one line here, with the contract
+ * The register of the laws. Each structure and each layer of this package has one line here, with the contract
  * that it follows. A contract has the operations of an interface as random steps, a plain model of the language (an
  * array, a Set or a Map) and a check of each read. `structures.test.ts` runs each line. It fails when an exported
  * structure or layer has no line.
@@ -11,7 +11,7 @@ import { expect } from "vitest";
 import { asyncQueue, type AsyncQueue } from "../async/async-queue.js";
 import { bounded, boundedDeque, boundedList, boundedMap, boundedQueue } from "../behaviors/bounded.js";
 import { evented, eventedDeque, eventedList, eventedMap, eventedQueue } from "../behaviors/evented.js";
-import { lruCache, lruMap } from "../behaviors/lru.js";
+import { lruCache, lruMap, type LRUCache } from "../behaviors/lru.js";
 import { readonly, readonlyCollection, readonlyList, readonlyMap, readonlyQueue } from "../behaviors/readonly.js";
 import { safeDeque, safeList, safeMap, safeQueue } from "../behaviors/safe.js";
 import {
@@ -22,7 +22,7 @@ import {
   synchronizedMap,
   synchronizedSet,
 } from "../behaviors/synchronized.js";
-import { ttlCache, ttlCollection, ttlMap } from "../behaviors/ttl.js";
+import { ttlCache, ttlCollection, ttlMap, type TTLCache } from "../behaviors/ttl.js";
 import type { Middleware } from "../core/middleware.js";
 import { arrayDeque } from "../impl/array-deque.js";
 import { arrayList } from "../impl/array-list.js";
@@ -41,11 +41,23 @@ import type { Set as SetLike } from "../interfaces/set.js";
 import { checkList, listSteps } from "./list-steps.js";
 import { checkEntries, mapSteps } from "./map-steps.js";
 import { asyncStep, readAll, smallInt, step, type AsyncStep, type Step } from "./model.js";
+import {
+  arrayDequeOwn,
+  arrayListOwn,
+  hashMapOwn,
+  hashSetOwn,
+  linkedHashMapOwn,
+  linkedListOwn,
+  priorityQueueOwn,
+  treeMapOwn,
+  treeSetOwn,
+  type Own,
+} from "./own-steps.js";
 import { checkDeque, checkPriorityQueue, dequeSteps, priorityQueueSteps } from "./queue-steps.js";
 import { checkSet, setSteps } from "./set-steps.js";
 
 /** The kind of a structure. A layer names the kinds that it goes on. */
-export type Kind = "list" | "set" | "deque" | "heap" | "map" | "cache" | "tree" | "async queue";
+export type Kind = "list" | "set" | "deque" | "heap" | "map" | "cache" | "timed cache" | "tree" | "async queue";
 
 /** The contract of an interface: its operations as steps, its plain model and the check of each read. */
 export interface Contract<S, M> {
@@ -60,6 +72,8 @@ export interface Structure {
   readonly name: string;
   readonly create: () => object;
   readonly contract: Contract<any, any>;
+  /** The laws of the methods that the class has and its interface does not. */
+  readonly own: Own<any, any>;
 }
 
 /** One line of the register: a layer and the kinds of its base. */
@@ -132,6 +146,108 @@ const caches: Contract<Cache, Map<number, number>> = {
   },
 };
 
+/** The steps that only the LRU cache has. `sizeOf` gives the size of a value. With no size bound, the sum stays 0. */
+const lruCacheOwn = (sizeOf: (value: number) => number = () => 0): Own<LRUCache<number, number>, Map<number, number>> => ({
+  steps: smallInt.map((k) =>
+    step<LRUCache<number, number>, Map<number, number>>(`deleteWhere(the key is above ${k})`, (s, m) => {
+      const gone = [...m.keys()].filter((key) => key > k);
+      expect(s.deleteWhere((_value, key) => key > k)).toBe(gone.length);
+      for (const key of gone) m.delete(key);
+    }),
+  ),
+  check: (s, m) => expect([s.totalSize, s.isFull]).toEqual([[...m.values()].reduce((sum, value) => sum + sizeOf(value), 0), false]),
+});
+
+/** A TTL cache and its clock. The time moves only in a step. */
+interface TimedCache {
+  readonly cache: TTLCache<number, string>;
+  readonly clock: ReturnType<typeof fakeClock>;
+}
+
+/** The entries of a TTL cache with the times of their ends. */
+type TimedEntries = Map<number, { value: string; end: number }>;
+
+/** The time to live of an entry with no time of its own. */
+const TTL = 10;
+
+/** This function removes the entries of the model whose time is over. */
+const live = ({ clock }: TimedCache, m: TimedEntries): TimedEntries => {
+  for (const [k, entry] of [...m]) if (clock.now() >= entry.end) m.delete(k);
+  return m;
+};
+
+const timedStep = (label: string, run: (s: TimedCache, m: TimedEntries) => void): Step<TimedCache, TimedEntries> => step(label, run);
+const timedKey = fc.integer({ min: -4, max: 4 });
+/** The time to live of one entry, or `undefined` for the time of the cache. */
+const ownTtl = fc.option(fc.integer({ min: 1, max: 20 }), { nil: undefined });
+
+/** A cache whose entries end: each read agrees with the entries and the times of the model. */
+const timedCaches: Contract<TimedCache, TimedEntries> = {
+  kind: "timed cache",
+  model: () => new Map(),
+  steps: fc.oneof(
+    { weight: 4, arbitrary: fc.integer({ min: 0, max: TTL }).map((ms) => timedStep(`the time moves by ${ms}`, (s) => s.clock.tick(ms))) },
+    {
+      weight: 4,
+      arbitrary: fc.tuple(timedKey, fc.constantFrom("a", "b", "c"), ownTtl).map(([k, value, ttl]) =>
+        timedStep(`set(${k}, ${value}, ${ttl})`, (s, m) => {
+          s.cache.set(k, value, ttl);
+          m.set(k, { value, end: s.clock.now() + (ttl ?? TTL) });
+        }),
+      ),
+    },
+    {
+      weight: 4,
+      arbitrary: fc.tuple(timedKey, ownTtl).map(([k, ttl]) =>
+        timedStep(`touch(${k}, ${ttl})`, (s, m) => {
+          const entry = live(s, m).get(k);
+          expect(s.cache.touch(k, ttl)).toBe(entry !== undefined);
+          if (entry) entry.end = s.clock.now() + (ttl ?? TTL);
+        }),
+      ),
+    },
+    {
+      weight: 4,
+      arbitrary: timedKey.map((k) =>
+        timedStep(`read(${k})`, (s, m) => {
+          const entry = live(s, m).get(k);
+          expect(s.cache.getTTL(k)).toBe(entry && entry.end - s.clock.now());
+          expect(s.cache.has(k)).toBe(entry !== undefined);
+          expect(s.cache.get(k)).toBe(entry?.value);
+        }),
+      ),
+    },
+    {
+      weight: 4,
+      // A delete can find an entry whose time is over, so the cleanup comes first
+      arbitrary: timedKey.map((k) =>
+        timedStep(`delete(${k})`, (s, m) => {
+          s.cache.cleanup();
+          expect(s.cache.delete(k)).toBe(live(s, m).delete(k));
+        }),
+      ),
+    },
+    { weight: 2, arbitrary: fc.constant(timedStep("clear()", (s, m) => (s.cache.clear(), m.clear()))) },
+    {
+      weight: 1,
+      // The check in the background ends, and each read still knows the time
+      arbitrary: fc.constant(
+        timedStep("dispose()", (s) => {
+          s.cache.dispose();
+          expect(s.clock.pending).toBe(0);
+        }),
+      ),
+    },
+  ),
+  check: (s, m) => {
+    const entries = [...live(s, m)].map(([k, { value }]): [number, string] => [k, value]);
+    expect([...s.cache.entries()]).toEqual(entries);
+    expect([...s.cache.keys()]).toEqual(entries.map(([k]) => k));
+    expect([...s.cache.values()]).toEqual(entries.map(([, value]) => value));
+    expect(s.cache.size).toBe(entries.length);
+  },
+};
+
 /** The leaves are letters, and the summary is their text. An error in the order of the leaves changes the summary. */
 type Text = SummaryTree<string, string>;
 const textTree = (): { tree: Text } => ({
@@ -165,6 +281,22 @@ const trees: Contract<{ tree: Text }, string[]> = {
     fc.tuple(fc.nat(60), fc.nat(10)).map(([at, count]) =>
       treeStep(`remove(${at}, ${at + count})`, (t) => t.remove(at, at + count), (m) => void m.splice(at, count)),
     ),
+    fc.tuple(fc.nat(60), fc.constantFrom("a", "b", "c", "d")).map(([at, leaf]) =>
+      treeStep(`set(${at}, ${leaf})`, (t, m) => (at < m.length ? t.set(at, leaf) : t), (m) => void (at < m.length && (m[at] = leaf))),
+    ),
+    // A leaf is one letter, so the length of a prefix is the count of its leaves
+    fc.nat(60).map((at) =>
+      step<{ tree: Text }, string[]>(`the parts and the searches at ${at}`, ({ tree }, m) => {
+        const leavesOf = (parts: readonly Text[]): string[][] => parts.map((part) => part.toArray());
+        const halves = [m.slice(0, at), m.slice(at)];
+        expect(leavesOf(tree.splitAt(at))).toEqual(halves);
+        expect(leavesOf(tree.split((prefix) => prefix.length > at))).toEqual(halves);
+        const found = at < m.length ? { index: at, leaf: m[at] } : undefined;
+        const [before, through] = [m.slice(0, at).join(""), m.slice(0, at + 1).join("")];
+        expect(tree.search((prefix) => prefix.length > at)).toEqual(found && { ...found, before, through });
+        expect(tree.locate((text) => text.length, at)).toEqual(found && { ...found, offset: 0 });
+      }),
+    ),
     fc.nat(60).map((at) => treeStep(`split and join at ${at}`, (t) => t.slice(0, at).concat(t.slice(at)), () => undefined)),
   ),
   check: ({ tree }, m) => {
@@ -173,6 +305,10 @@ const trees: Contract<{ tree: Text }, string[]> = {
     expect(tree.toArray()).toEqual(m);
     expect(readAll(tree, m.length)).toEqual(m);
     expect(tree.summary).toBe(m.join(""));
+    expect(tree.spec.measure("a")).toBe("a");
+    // An AVL tree: the height is at least that of a full tree, and at most 1.45 log2(size + 2)
+    expect(tree.height).toBeGreaterThanOrEqual(Math.ceil(Math.log2(m.length + 1)));
+    expect(tree.height).toBeLessThanOrEqual(1.45 * Math.log2(m.length + 2));
     const middle = m.length >> 1;
     expect(tree.at(middle)).toBe(m[middle]);
     expect(tree.summaryOf(1, middle)).toBe(m.slice(1, middle).join(""));
@@ -181,6 +317,8 @@ const trees: Contract<{ tree: Text }, string[]> = {
 };
 
 const CAPACITY = 3;
+
+const queueStep = (label: string, run: (s: AsyncQueue<number>, m: number[]) => void | Promise<void>): AsyncStep<AsyncQueue<number>, number[]> => asyncStep(label, run);
 
 const asyncQueues: Contract<AsyncQueue<number>, number[]> = {
   kind: "async queue",
@@ -198,9 +336,14 @@ const asyncQueues: Contract<AsyncQueue<number>, number[]> = {
     smallInt.map((x) =>
       asyncStep<AsyncQueue<number>, number[]>(`put(${x})`, async (s, m) => {
         const isFull = m.length === CAPACITY;
-        const put = s.put(x);
+        let isIn = false;
+        const put = s.put(x).then(() => void (isIn = true));
         m.push(x);
-        if (isFull) expect(await s.take()).toBe(m.shift());
+        if (isFull) {
+          await Promise.resolve();
+          expect([isIn, s.getStats().waitingPutters]).toEqual([false, 1]);
+          expect(await s.take()).toBe(m.shift());
+        }
         await put;
       }),
     ),
@@ -215,41 +358,140 @@ const asyncQueues: Contract<AsyncQueue<number>, number[]> = {
         expect(await taken).toBe(m.shift());
       }),
     ),
+    // A peek of an empty queue waits for a put, and the element stays
+    smallInt.map((x) =>
+      queueStep(`peek(), and tryPut(${x}) when the queue is empty`, async (s, m) => {
+        const seen = s.peek();
+        if (m.length === 0) {
+          m.push(x);
+          s.tryPut(x);
+        }
+        expect(await seen).toBe(m[0]);
+      }),
+    ),
+    fc.boolean().map((stays) =>
+      queueStep(`waitTake() that ${stays ? "stays" : "leaves"}`, (s, m) => {
+        const got: number[] = [];
+        const hasElement = m.length > 0;
+        const leave = s.waitTake((x) => void got.push(x), (error) => expect.unreachable(error.message));
+        if (hasElement) expect([got, leave()]).toEqual([[m.shift()], false]);
+        else if (!stays) expect([leave(), leave(), s.getStats().waitingTakers]).toEqual([true, false, 0]);
+        else expect([s.tryPut(7), got, leave()]).toEqual([true, [7], false]);
+      }),
+    ),
+    fc.constant(
+      queueStep("the first element of the async iterator", async (s, m) => {
+        if (m.length > 0) expect(await s[Symbol.asyncIterator]().next()).toEqual({ value: m.shift(), done: false });
+      }),
+    ),
     fc.constant(asyncStep<AsyncQueue<number>, number[]>("drain()", (s, m) => expect(s.drain()).toEqual(m.splice(0)))),
   ),
   check: (s, m) => {
     expect([s.size, s.isEmpty, s.isFull, s.remainingCapacity]).toEqual([m.length, m.length === 0, m.length === CAPACITY, CAPACITY - m.length]);
     expect(s.tryPeek()).toBe(m[0]);
+    checkQueueTexts(s, m, false);
+  },
+};
+
+/** The state in `getStats` and in the text agrees with each read. */
+function checkQueueTexts(s: AsyncQueue<number>, m: readonly number[], isClosed: boolean): void {
+  const { size, isEmpty, isFull, remainingCapacity } = s;
+  expect(s.isClosed).toBe(isClosed);
+  expect(s.getStats()).toEqual({ size, isEmpty, isFull, isClosed, remainingCapacity, capacity: CAPACITY, waitingPutters: 0, waitingTakers: 0 });
+  expect(s.toString()).toBe(`AsyncQueue[size=${m.length}, capacity=${CAPACITY}, closed=${isClosed}]`);
+}
+
+/** The elements of a queue at its close. */
+const AT_CLOSE = [1, 2];
+
+const closedQueue = (): AsyncQueue<number> => {
+  const queue = asyncQueue<number>({ capacity: CAPACITY });
+  for (const x of AT_CLOSE) queue.tryPut(x);
+  queue.close();
+  return queue;
+};
+
+/** A closed queue takes no element, and it gives the elements that it has. */
+const closedQueues: Contract<AsyncQueue<number>, number[]> = {
+  kind: "async queue",
+  model: () => [...AT_CLOSE],
+  steps: fc.oneof(
+    smallInt.map((x) =>
+      queueStep(`tryPut(${x}) and put(${x})`, async (s) => {
+        expect(s.tryPut(x)).toBe(false);
+        await expect(s.put(x)).rejects.toThrow("closed");
+      }),
+    ),
+    fc.constantFrom("take" as const, "peek" as const).map((read) =>
+      queueStep(`${read}()`, async (s, m) => {
+        if (m.length === 0) return expect(s[read]()).rejects.toThrow("closed");
+        expect(await s[read]()).toBe(read === "take" ? m.shift() : m[0]);
+      }),
+    ),
+    fc.constant(
+      queueStep("waitTake()", (s, m) => {
+        const seen: unknown[] = [];
+        const leave = s.waitTake((x) => void seen.push(x), () => void seen.push("closed"));
+        expect(seen).toEqual([m.shift() ?? "closed"]);
+        expect(leave()).toBe(false);
+      }),
+    ),
+    fc.constant(
+      queueStep("the async iterator gives the rest", async (s, m) => {
+        const rest: number[] = [];
+        for await (const x of s) rest.push(x);
+        expect(rest).toEqual(m.splice(0));
+      }),
+    ),
+    fc.constant(queueStep("tryTake()", (s, m) => expect(s.tryTake()).toBe(m.shift()))),
+  ),
+  check: (s, m) => {
+    expect([s.size, s.isEmpty, s.tryPeek()]).toEqual([m.length, m.length === 0, m[0]]);
+    checkQueueTexts(s, m, true);
   },
 };
 
 /** A counterexample of `fast-check` shows the name of a line, not its functions. */
 const named = (name: string): { readonly name: string } => ({ name, [fc.toStringMethod]: () => name }) as { readonly name: string };
 
-const structure = <S extends object, M>(name: string, create: () => S, contract: Contract<S, M>): Structure => ({ ...named(name), create, contract });
+const structure = <S extends object, M>(name: string, create: () => S, contract: Contract<NoInfer<S>, M>, own: Own<NoInfer<S>, M> = {}): Structure => ({
+  ...named(name),
+  create,
+  contract,
+  own,
+});
 
 // Each key in one of four buckets: chains and collisions on each insert (C10)
 const colliding = { hash: (k: number): number => Math.abs(k) % 4, eq: (a: number, b: number): boolean => a === b, initialCapacity: 2 };
 
+const timedCache = (checkInterval: number): TimedCache => {
+  const clock = fakeClock();
+  return { cache: ttlCache<number, string>(TTL, { checkInterval, clock }), clock };
+};
+
 /** Each structure of the package. A new structure gets its model test from one new line. */
 export const structures: readonly Structure[] = [
-  structure("ArrayList", () => arrayList<number>(), lists),
-  structure("LinkedList", () => linkedList<number>(), lists),
-  structure("ArrayDeque", () => arrayDeque<number>(), deques),
-  structure("ArrayDeque (capacity 2)", () => arrayDeque<number>({ initialCapacity: 2 }), deques),
+  structure("ArrayList", () => arrayList<number>(), lists, arrayListOwn),
+  structure("LinkedList", () => linkedList<number>(), lists, linkedListOwn),
+  structure("ArrayDeque", () => arrayDeque<number>(), deques, arrayDequeOwn),
+  structure("ArrayDeque (capacity 2)", () => arrayDeque<number>({ initialCapacity: 2 }), deques, arrayDequeOwn),
   structure("LinkedList (deque)", () => linkedList<number>(), deques),
-  structure("PriorityQueue", () => priorityQueue<number>(), heaps),
-  structure("HashSet", () => hashSet<number>({ initialCapacity: 2 }), sets(false)),
-  structure("TreeSet", () => treeSet<number>(), sets(true)),
-  structure("HashMap", () => hashMap<number, string>(), maps("any")),
-  structure("HashMap (colliding hash)", () => hashMap<number, string>(colliding), maps("any")),
-  structure("LinkedHashMap", () => linkedHashMap<number, string>(), maps("insertion")),
-  structure("LinkedHashMap (colliding hash)", () => linkedHashMap<number, string>(colliding), maps("insertion")),
-  structure("TreeMap", () => treeMap<number, string>(), maps("sorted")),
-  structure("LRUCache", () => lruCache<number, number>(LIMIT), caches),
+  structure("PriorityQueue", () => priorityQueue<number>(), heaps, priorityQueueOwn),
+  structure("HashSet", () => hashSet<number>({ initialCapacity: 2 }), sets(false), hashSetOwn),
+  structure("TreeSet", () => treeSet<number>(), sets(true), treeSetOwn),
+  structure("HashMap", () => hashMap<number, string>(), maps("any"), hashMapOwn),
+  structure("HashMap (colliding hash)", () => hashMap<number, string>(colliding), maps("any"), hashMapOwn),
+  structure("LinkedHashMap", () => linkedHashMap<number, string>(), maps("insertion"), linkedHashMapOwn()),
+  structure("LinkedHashMap (colliding hash)", () => linkedHashMap<number, string>(colliding), maps("insertion"), linkedHashMapOwn(colliding.hash)),
+  structure("TreeMap", () => treeMap<number, string>(), maps("sorted"), treeMapOwn),
+  structure("LRUCache", () => lruCache<number, number>(LIMIT), caches, lruCacheOwn()),
+  structure("LRUCache (a size bound)", () => lruCache<number, number>({ size: { max: LIMIT, of: Math.abs } }), caches, lruCacheOwn(Math.abs)),
   structure("TTLCache", () => ttlCache<number, number>(LIMIT, { clock: fakeClock() }), caches),
+  structure("TTLCache (the time moves, a check each 1 ms)", () => timedCache(1), timedCaches),
+  structure("TTLCache (the time moves, a check each 1000 ms)", () => timedCache(1000), timedCaches),
   structure("SummaryTree", textTree, trees),
   structure("AsyncQueue", () => asyncQueue<number>({ capacity: CAPACITY }), asyncQueues),
+  structure("AsyncQueue (closed)", closedQueue, closedQueues),
 ];
 
 const layer = (name: string, make: () => Middleware<any, any>, ...kinds: Kind[]): Layer => ({ ...named(name), make, kinds });

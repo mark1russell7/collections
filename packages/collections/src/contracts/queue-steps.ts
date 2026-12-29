@@ -106,6 +106,7 @@ export function checkDeque(s: D, m: M): void {
     expect(() => s.peek()).toThrow();
   } else {
     expect(s.peekFirst()).toBe(m[0]);
+    expect(s.peek()).toBe(m[0]);
     expect(s.peekLast()).toBe(m[m.length - 1]);
   }
   for (const x of [-1, 0, 3]) expect(s.contains(x)).toBe(m.includes(x));
@@ -124,6 +125,14 @@ type Heap = ReturnType<typeof priorityQueue<number>>;
 export const priorityQueueSteps: fc.Arbitrary<Step<Q, M>> = fc.oneof(
   smallInt.map((x) => step<Q, M>(`offer(${x})`, (s, m) => (expect(s.offer(x)).toBe(true), m.push(x)))),
   smallInt.map((x) => step<Q, M>(`add(${x})`, (s, m) => (expect(s.add(x)).toBe(true), m.push(x)))),
+  smallInt.map((x) => step<Q, M>(`enqueue(${x})`, (s, m) => (expect(s.enqueue(x)).toBe(true), m.push(x)))),
+  fc.constant(
+    step<Q, M>("dequeue()", (s, m) => {
+      if (m.length === 0) return expect(() => s.dequeue()).toThrow();
+      m.sort((a, b) => a - b);
+      expect(s.dequeue()).toBe(m.shift());
+    }),
+  ),
   fc.constant(
     step<Q, M>("poll()", (s, m) => {
       if (m.length === 0) return expect(() => s.poll()).toThrow();

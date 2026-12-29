@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { compact, graphs, reach } from "../contracts/graphs.js";
 import { componentHeights, cyclicComponents, strongComponentsCompact } from "./index.js";
 
 describe("componentHeights", () => {
-  it("gives the longest path of components from each component", () => {
-    fc.assert(
+  it("gives the longest path of components from each component", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         const { start, targets } = compact(n, edges);
         const found = strongComponentsCompact(n, start, targets);
@@ -16,8 +16,8 @@ describe("componentHeights", () => {
     );
   });
 
-  it("gives with a joint the same heights as the graph with one edge for each path through the joint", () => {
-    fc.assert(
+  it("gives with a joint the same heights as the graph with one edge for each path through the joint", async () => {
+    await fc.assert(
       fc.property(graphs, fc.nat(11), ({ n, edges }, pick) => {
         fc.pre(n > 0);
         const joint = pick % n;
@@ -46,8 +46,8 @@ describe("componentHeights", () => {
 });
 
 describe("cyclicComponents", () => {
-  it("marks exactly the components with a node that an edge of its own component reaches", () => {
-    fc.assert(
+  it("marks exactly the components with a node that an edge of its own component reaches", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         const { start, targets } = compact(n, edges);
         const found = strongComponentsCompact(n, start, targets);

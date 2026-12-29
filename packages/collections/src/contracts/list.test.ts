@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { arrayList } from "../impl/array-list.js";
 import { linkedList } from "../impl/linked-list.js";
 
@@ -13,9 +13,9 @@ for (const [name, create] of [
   ["LinkedList", () => linkedList<number>()],
 ] as const) {
   describe(`${name} follows the List contract`, () => {
-    it("throws a RangeError for an index that is not a whole number in the list, and does not change", () => {
+    it("throws a RangeError for an index that is not a whole number in the list, and does not change", async () => {
       const bad = fc.oneof(fc.constantFrom(Number.NaN, Infinity, -Infinity, -1, 0.5, 1.5, 4), fc.double().filter((x) => !Number.isInteger(x)));
-      fc.assert(
+      await fc.assert(
         fc.property(bad, (index) => {
           const list = create();
           list.addAll([10, 20, 30]);

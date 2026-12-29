@@ -2,7 +2,7 @@
  * The laws of `range` and `nCopies` (C40): exact steps, and a check of each argument.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   buildList, buildMap, emptyList, emptyMap, emptyQueue, groupBy, immutableListOf, immutableMapOf, listOf, mapOf, nCopies,
@@ -21,8 +21,8 @@ const step = fc
 const before = (value: number, end: number, by: number): boolean => (by > 0 ? value < end : value > end);
 
 describe("range (C40)", () => {
-  it("gives start + i * step at each index i, so the error of a fraction does not grow", () => {
-    fc.assert(
+  it("gives start + i * step at each index i, so the error of a fraction does not grow", async () => {
+    await fc.assert(
       fc.property(bound, bound, step, (start, end, by) => {
         const values = range(start, end, by).toArray();
         values.forEach((value, i) => expect(value).toBe(start + i * by));
@@ -30,8 +30,8 @@ describe("range (C40)", () => {
     );
   });
 
-  it("gives each number before end, and stops at the first number that is not", () => {
-    fc.assert(
+  it("gives each number before end, and stops at the first number that is not", async () => {
+    await fc.assert(
       fc.property(bound, bound, step, (start, end, by) => {
         const values = range(start, end, by).toArray();
         for (const value of values) expect(before(value, end, by)).toBe(true);
@@ -52,9 +52,9 @@ describe("range (C40)", () => {
     expect(range(0, 10, -1).toArray()).toEqual([]);
   });
 
-  it("throws a RangeError for a start, an end or a step that is not finite, and for a step of 0", () => {
+  it("throws a RangeError for a start, an end or a step that is not finite, and for a step of 0", async () => {
     const bad = fc.constantFrom(Number.NaN, Infinity, -Infinity);
-    fc.assert(
+    await fc.assert(
       fc.property(bad, fc.integer({ min: 0, max: 2 }), (value, place) => {
         const args: [number, number, number] = [0, 5, 1];
         args[place] = value;
@@ -73,20 +73,20 @@ describe("range (C40)", () => {
 });
 
 describe("nCopies (C40)", () => {
-  it("gives n copies for each safe integer n of 0 or more", () => {
-    fc.assert(
+  it("gives n copies for each safe integer n of 0 or more", async () => {
+    await fc.assert(
       fc.property(fc.nat({ max: 100 }), (n) => {
         expect(nCopies(n, "x").toArray()).toEqual(Array.from({ length: n }, () => "x"));
       }),
     );
   });
 
-  it("throws a RangeError for a count that is not a safe integer of 0 or more", () => {
+  it("throws a RangeError for a count that is not a safe integer of 0 or more", async () => {
     const bad = fc.oneof(
       fc.constantFrom(Number.NaN, Infinity, -Infinity, -1, 2.5, 2 ** 53),
       fc.double({ noNaN: true }).filter((n) => !Number.isSafeInteger(n) || n < 0),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(bad, (n) => {
         expect(() => nCopies(n, "x")).toThrow(RangeError);
       }),
@@ -114,8 +114,8 @@ describe("the empty and the singleton collections (C10)", () => {
     expect(() => map.set("b", 2)).toThrow(/readonly/);
   });
 
-  it("immutableListOf and immutableMapOf hold their arguments, for each count of them", () => {
-    fc.assert(
+  it("immutableListOf and immutableMapOf hold their arguments, for each count of them", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat(9), { maxLength: 4 }), (xs) => {
         const list = immutableListOf(...xs);
         expect(list.toArray()).toEqual(xs);
@@ -144,8 +144,8 @@ describe("the collections from arguments, from a builder and from an iterable (C
     expect(buildMap<string, number>((map) => void map.set("a", 1)).get("a")).toBe(1);
   });
 
-  it("toMap keeps the last element of each key, and groupBy keeps all of them in their order", () => {
-    fc.assert(
+  it("toMap keeps the last element of each key, and groupBy keeps all of them in their order", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 0, max: 20 }), { maxLength: 20 }), (xs) => {
         const key = (x: number): number => x % 3;
         const [last, text, groups] = [toMap(xs, key), toMap(xs, key, String), groupBy(xs, key)];

@@ -4,7 +4,7 @@
  * did not block setIfAbsent or the writable views).
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 import { arrayDeque } from "../impl/array-deque.js";
 import { hashMap } from "../impl/hash-map.js";

@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniqueKeys } from "../index.js";
 
@@ -8,8 +8,8 @@ const seed = seedOf("collections/unique-keys");
 const keysArb = fc.array(fc.constantFrom("a", "b", "", "a#1", "a#2", "a#3", "a#2#2", "#2"), { maxLength: 14 });
 
 describe("the laws of uniqueKeys", () => {
-  it("gives one unique key for each item, and the first item of a key keeps it", () => {
-    fc.assert(
+  it("gives one unique key for each item, and the first item of a key keeps it", async () => {
+    await fc.assert(
       fc.property(keysArb, fc.boolean(), (keys, byIndex) => {
         const unique = uniqueKeys(keys, byIndex ? { first: (index) => index } : {});
         expect(unique).toHaveLength(keys.length);
@@ -23,8 +23,8 @@ describe("the laws of uniqueKeys", () => {
     );
   });
 
-  it("does not change a list of unique keys, so a second call changes nothing", () => {
-    fc.assert(
+  it("does not change a list of unique keys, so a second call changes nothing", async () => {
+    await fc.assert(
       fc.property(keysArb, (keys) => {
         const unique = uniqueKeys(keys);
         expect(uniqueKeys(unique)).toEqual(unique);
@@ -33,8 +33,8 @@ describe("the laws of uniqueKeys", () => {
     );
   });
 
-  it("does not change the keys before an item when the list grows by a new key at the end", () => {
-    fc.assert(
+  it("does not change the keys before an item when the list grows by a new key at the end", async () => {
+    await fc.assert(
       fc.property(keysArb, (keys) => {
         expect(uniqueKeys([...keys, "new"]).slice(0, keys.length)).toEqual(uniqueKeys(keys));
       }),

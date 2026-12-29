@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { hashMap } from "../impl/hash-map.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeMap } from "../impl/tree-map.js";
@@ -96,10 +96,10 @@ for (const [name, base] of [
   ["TreeMap", () => treeMap<number, string>()],
 ] as const) {
   describe(`lruMap over ${name}`, () => {
-    it("follows the laws of the recency order", () => {
-      fc.assert(
-        fc.property(fc.integer({ min: 1, max: 5 }), (capacity) => {
-          runModel<S, M>({
+    it("follows the laws of the recency order", async () => {
+      await fc.assert(
+        fc.property(fc.integer({ min: 1, max: 5 }), async (capacity) => {
+          await runModel<S, M>({
             create: () => {
               const evicted: [number, string][] = [];
               const sut = lruMap<number, string>({ capacity, onEvict: ({ key: k, value: v }) => void evicted.push([k, v]) })(

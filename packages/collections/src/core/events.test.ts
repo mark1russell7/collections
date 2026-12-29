@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { context, createContextKey, logs, ROOT_CONTEXT, SeverityNumber, type Context, type ContextManager, type LogRecord } from "@opentelemetry/api";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEmitter, Emitter, type Unsubscribe } from "./events.js";
 
@@ -41,8 +41,8 @@ describe("Emitter", () => {
   });
 
   // The model: each subscription is active until its unsubscribe, an off of its event, an off of all, or its first event (once).
-  it("agrees with a model of subscriptions for each sequence of steps", () => {
-    fc.assert(
+  it("agrees with a model of subscriptions for each sequence of steps", async () => {
+    await fc.assert(
       fc.property(fc.array(step, { maxLength: 40 }), (steps) => {
         const emitter = new Emitter<Events>();
         const subs: Sub[] = [];

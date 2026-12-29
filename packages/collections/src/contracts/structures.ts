@@ -6,7 +6,7 @@
  */
 
 import { fakeClock } from "@mark1russell7/algebra/clock";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vitest";
 import { asyncQueue, type AsyncQueue } from "../async/async-queue.js";
 import { bounded, boundedDeque, boundedList, boundedMap, boundedQueue } from "../behaviors/bounded.js";

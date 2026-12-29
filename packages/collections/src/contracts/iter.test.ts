@@ -6,7 +6,7 @@
  * - A lazy function closes its source when its reader stops early.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as iter from "../fx/iter.js";
 
@@ -15,12 +15,12 @@ const count = fc.integer({ min: 0, max: 35 });
 const even = (x: number): boolean => x % 2 === 0;
 
 /** This function checks a function of an iterable against the same function of an array. */
-function law<A extends unknown[]>(
+async function law<A extends unknown[]>(
   actual: (xs: Iterable<number>, ...args: A) => unknown,
   expected: (xs: number[], ...args: A) => unknown,
   ...args: { [K in keyof A]: fc.Arbitrary<A[K]> }
-): void {
-  fc.assert(
+): Promise<void> {
+  await fc.assert(
     fc.property(numbers, fc.tuple(...(args as fc.Arbitrary<unknown>[])), (xs, rest) => {
       const result = actual(new Set(xs).size === xs.length ? new Set(xs) : xs, ...(rest as A));
       const all = typeof result === "object" && result !== null && "next" in result ? [...(result as unknown as Iterable<unknown>)] : result;
@@ -30,50 +30,50 @@ function law<A extends unknown[]>(
 }
 
 describe("the iterator functions against arrays", () => {
-  it("map, filter and flatMap give the index of each element", () => {
-    law((xs) => iter.map(xs, (x, i) => x * 10 + i), (xs) => xs.map((x, i) => x * 10 + i));
-    law((xs) => iter.filter(xs, (x, i) => x > i - 5), (xs) => xs.filter((x, i) => x > i - 5));
-    law((xs) => iter.flatMap(xs, (x, i) => [x, i]), (xs) => xs.flatMap((x, i) => [x, i]));
+  it("map, filter and flatMap give the index of each element", async () => {
+    await law((xs) => iter.map(xs, (x, i) => x * 10 + i), (xs) => xs.map((x, i) => x * 10 + i));
+    await law((xs) => iter.filter(xs, (x, i) => x > i - 5), (xs) => xs.filter((x, i) => x > i - 5));
+    await law((xs) => iter.flatMap(xs, (x, i) => [x, i]), (xs) => xs.flatMap((x, i) => [x, i]));
   });
 
-  it("flatten, concat and enumerate", () => {
-    law((xs) => iter.flatten([xs, [], xs]), (xs) => [...xs, ...xs]);
-    law((xs) => iter.concat(xs, [100], xs), (xs) => [...xs, 100, ...xs]);
-    law((xs) => iter.enumerate(xs), (xs) => xs.map((x, i) => [i, x]));
+  it("flatten, concat and enumerate", async () => {
+    await law((xs) => iter.flatten([xs, [], xs]), (xs) => [...xs, ...xs]);
+    await law((xs) => iter.concat(xs, [100], xs), (xs) => [...xs, 100, ...xs]);
+    await law((xs) => iter.enumerate(xs), (xs) => xs.map((x, i) => [i, x]));
     expect([...iter.concat()]).toEqual([]);
   });
 
-  it("take and skip split at an index, takeWhile and skipWhile at the first element that fails", () => {
-    law((xs, n) => iter.take(xs, n), (xs, n) => xs.slice(0, n), count);
-    law((xs, n) => iter.skip(xs, n), (xs, n) => xs.slice(n), count);
+  it("take and skip split at an index, takeWhile and skipWhile at the first element that fails", async () => {
+    await law((xs, n) => iter.take(xs, n), (xs, n) => xs.slice(0, n), count);
+    await law((xs, n) => iter.skip(xs, n), (xs, n) => xs.slice(n), count);
     const split = (xs: number[]): number => (xs.findIndex((x) => x > 2) + xs.length + 1) % (xs.length + 1);
-    law((xs) => iter.takeWhile(xs, (x) => x <= 2), (xs) => xs.slice(0, split(xs)));
-    law((xs) => iter.skipWhile(xs, (x) => x <= 2), (xs) => xs.slice(split(xs)));
+    await law((xs) => iter.takeWhile(xs, (x) => x <= 2), (xs) => xs.slice(0, split(xs)));
+    await law((xs) => iter.skipWhile(xs, (x) => x <= 2), (xs) => xs.slice(split(xs)));
   });
 
-  it("zip ends with the shortest iterable, and gives nothing for no iterable", () => {
-    law((xs, ys) => iter.zip<[number, number]>(xs, ys), (xs, ys) => xs.slice(0, ys.length).map((x, i) => [x, ys[i]]), numbers);
+  it("zip ends with the shortest iterable, and gives nothing for no iterable", async () => {
+    await law((xs, ys) => iter.zip<[number, number]>(xs, ys), (xs, ys) => xs.slice(0, ys.length).map((x, i) => [x, ys[i]]), numbers);
     expect([...iter.take(iter.zip(), 3)]).toEqual([]);
   });
 
-  it("chunk and window", () => {
+  it("chunk and window", async () => {
     const size = fc.integer({ min: 1, max: 6 });
-    law(
+    await law(
       (xs, n) => iter.chunk(xs, n),
       (xs, n) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n)),
       size,
     );
-    law(
+    await law(
       (xs, n) => iter.window(xs, n),
       (xs, n) => Array.from({ length: Math.max(0, xs.length - n + 1) }, (_, i) => xs.slice(i, i + n)),
       size,
     );
   });
 
-  it("partition, reduce, scan and tap", () => {
-    law((xs) => iter.partition(xs, even), (xs) => [xs.filter(even), xs.filter((x) => !even(x))]);
-    law((xs) => iter.reduce(xs, (acc, x, i) => `${acc},${x}:${i}`, "s"), (xs) => xs.reduce((acc, x, i) => `${acc},${x}:${i}`, "s"));
-    law((xs) => iter.scan(xs, (acc, x) => acc - x, 7), (xs) => [7, ...xs.map((_, i) => xs.slice(0, i + 1).reduce((a, x) => a - x, 7))]);
+  it("partition, reduce, scan and tap", async () => {
+    await law((xs) => iter.partition(xs, even), (xs) => [xs.filter(even), xs.filter((x) => !even(x))]);
+    await law((xs) => iter.reduce(xs, (acc, x, i) => `${acc},${x}:${i}`, "s"), (xs) => xs.reduce((acc, x, i) => `${acc},${x}:${i}`, "s"));
+    await law((xs) => iter.scan(xs, (acc, x) => acc - x, 7), (xs) => [7, ...xs.map((_, i) => xs.slice(0, i + 1).reduce((a, x) => a - x, 7))]);
     const seen: [number, number][] = [];
     expect([...iter.tap([4, 5], (x, i) => seen.push([x, i]))]).toEqual([4, 5]);
     expect(seen).toEqual([[4, 0], [5, 1]]);
@@ -87,31 +87,31 @@ describe("the iterator functions against arrays", () => {
     expect(source).toEqual([3, 1, 2]);
   });
 
-  it("distinct keeps the first element of each key, distinctConsecutive the first of each run", () => {
-    law((xs) => iter.distinct(xs), (xs) => [...new Set(xs)]);
-    law((xs) => iter.distinct(xs, Math.abs), (xs) => xs.filter((x, i) => xs.findIndex((y) => Math.abs(y) === Math.abs(x)) === i));
-    law((xs) => iter.distinctConsecutive(xs), (xs) => xs.filter((x, i) => i === 0 || x !== xs[i - 1]));
-    law((xs) => iter.distinctConsecutive(xs, even), (xs) => xs.filter((x, i) => i === 0 || even(x) !== even(xs[i - 1]!)));
+  it("distinct keeps the first element of each key, distinctConsecutive the first of each run", async () => {
+    await law((xs) => iter.distinct(xs), (xs) => [...new Set(xs)]);
+    await law((xs) => iter.distinct(xs, Math.abs), (xs) => xs.filter((x, i) => xs.findIndex((y) => Math.abs(y) === Math.abs(x)) === i));
+    await law((xs) => iter.distinctConsecutive(xs), (xs) => xs.filter((x, i) => i === 0 || x !== xs[i - 1]));
+    await law((xs) => iter.distinctConsecutive(xs, even), (xs) => xs.filter((x, i) => i === 0 || even(x) !== even(xs[i - 1]!)));
     expect([...iter.distinctConsecutive([undefined, undefined, 1])]).toEqual([undefined, 1]);
   });
 
-  it("some, every, none, find and count", () => {
-    law((xs) => iter.some(xs, even), (xs) => xs.some(even));
-    law((xs) => iter.every(xs, even), (xs) => xs.every(even));
-    law((xs) => iter.none(xs, even), (xs) => !xs.some(even));
-    law((xs) => iter.find(xs, (x) => x > 2), (xs) => xs.find((x) => x > 2));
-    law((xs) => iter.count(xs), (xs) => xs.length);
-    law((xs) => iter.count(xs, even), (xs) => xs.filter(even).length);
+  it("some, every, none, find and count", async () => {
+    await law((xs) => iter.some(xs, even), (xs) => xs.some(even));
+    await law((xs) => iter.every(xs, even), (xs) => xs.every(even));
+    await law((xs) => iter.none(xs, even), (xs) => !xs.some(even));
+    await law((xs) => iter.find(xs, (x) => x > 2), (xs) => xs.find((x) => x > 2));
+    await law((xs) => iter.count(xs), (xs) => xs.length);
+    await law((xs) => iter.count(xs, even), (xs) => xs.filter(even).length);
   });
 
-  it("min and max give the first of the equal elements, sum and average the totals", () => {
-    law((xs) => iter.min(xs), (xs) => (xs.length === 0 ? undefined : Math.min(...xs)));
-    law((xs) => iter.max(xs), (xs) => (xs.length === 0 ? undefined : Math.max(...xs)));
+  it("min and max give the first of the equal elements, sum and average the totals", async () => {
+    await law((xs) => iter.min(xs), (xs) => (xs.length === 0 ? undefined : Math.min(...xs)));
+    await law((xs) => iter.max(xs), (xs) => (xs.length === 0 ? undefined : Math.max(...xs)));
     const byLength = (a: string, b: string): number => a.length - b.length;
     expect(iter.min(["bb", "a", "c"], byLength)).toBe("a");
     expect(iter.max(["a", "bb", "cc"], byLength)).toBe("bb");
-    law((xs) => iter.sum(xs), (xs) => xs.reduce((a, x) => a + x, 0));
-    fc.assert(
+    await law((xs) => iter.sum(xs), (xs) => xs.reduce((a, x) => a + x, 0));
+    await fc.assert(
       fc.property(numbers, (xs) => {
         const mean = iter.average(xs);
         if (xs.length === 0) expect(mean).toBeUndefined();
@@ -120,10 +120,10 @@ describe("the iterator functions against arrays", () => {
     );
   });
 
-  it("toArray, toSet, toMap and pipe", () => {
-    law((xs) => iter.toArray(xs), (xs) => xs);
-    law((xs) => iter.toSet(xs), (xs) => new Set(xs));
-    law((xs) => iter.toMap(xs, Math.abs, (x) => x * 2), (xs) => new Map(xs.map((x) => [Math.abs(x), x * 2])));
+  it("toArray, toSet, toMap and pipe", async () => {
+    await law((xs) => iter.toArray(xs), (xs) => xs);
+    await law((xs) => iter.toSet(xs), (xs) => new Set(xs));
+    await law((xs) => iter.toMap(xs, Math.abs, (x) => x * 2), (xs) => new Map(xs.map((x) => [Math.abs(x), x * 2])));
     expect(iter.pipe(3)).toBe(3);
     expect(iter.pipe(3, (x) => x + 1, String)).toBe("4");
   });

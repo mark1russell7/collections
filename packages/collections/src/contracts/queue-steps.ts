@@ -1,6 +1,6 @@
 /** The operations of the Deque and the PriorityQueue contracts as steps against a JavaScript array. */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vitest";
 import type { priorityQueue } from "../impl/priority-queue.js";
 import type { Deque, PriorityQueue } from "../interfaces/queue.js";

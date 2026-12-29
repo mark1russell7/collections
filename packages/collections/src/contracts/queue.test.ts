@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { arrayDeque } from "../impl/array-deque.js";
 import { linkedList } from "../impl/linked-list.js";
 import { priorityQueue } from "../impl/priority-queue.js";
@@ -74,8 +74,8 @@ describe("PriorityQueue follows the PriorityQueue contract (C9)", () => {
     expect([left.validate(), right.validate()]).toEqual([false, false]);
   });
 
-  it("polls in sorted order for many random inputs", () => {
-    fc.assert(
+  it("polls in sorted order for many random inputs", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: -5, max: 5 }), { maxLength: 60 }), (values) => {
         const queue = priorityQueue<number>();
         for (const v of values) queue.offer(v);
@@ -89,8 +89,8 @@ describe("PriorityQueue follows the PriorityQueue contract (C9)", () => {
 });
 
 describe("the array of ArrayDeque", () => {
-  it("has a power of two as its capacity, and doubles when it is full", () => {
-    fc.assert(
+  it("has a power of two as its capacity, and doubles when it is full", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 100 }), (initialCapacity) => {
         const { capacity } = arrayDeque<number>({ initialCapacity });
         expect(Math.log2(capacity) % 1).toBe(0);

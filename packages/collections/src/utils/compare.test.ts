@@ -3,7 +3,7 @@
  * itself, the opposite sign for a swap, and a transitive order. A sorted collection takes a result of 0 as one key.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Compare } from "../core/traits.js";
 import { treeMap } from "../impl/tree-map.js";
@@ -73,8 +73,8 @@ const cases: readonly { readonly name: string; readonly compare: Compare<any>; r
 const opposite = (ab: number, ba: number): boolean => Math.sign(ab) === -Math.sign(ba);
 
 describe.each(cases)("$name is an order", ({ compare, values }) => {
-  it("gives a number for each pair, and 0 for a value and itself", () => {
-    fc.assert(
+  it("gives a number for each pair, and 0 for a value and itself", async () => {
+    await fc.assert(
       fc.property(values, values, (a, b) => {
         expect(Number.isNaN(compare(a, b))).toBe(false);
         expect(typeof compare(a, b)).toBe("number");
@@ -83,16 +83,16 @@ describe.each(cases)("$name is an order", ({ compare, values }) => {
     );
   });
 
-  it("changes the sign for a swap", () => {
-    fc.assert(
+  it("changes the sign for a swap", async () => {
+    await fc.assert(
       fc.property(values, values, (a, b) => {
         expect(opposite(compare(a, b), compare(b, a))).toBe(true);
       }),
     );
   });
 
-  it("is transitive", () => {
-    fc.assert(
+  it("is transitive", async () => {
+    await fc.assert(
       fc.property(values, values, values, (a, b, c) => {
         if (compare(a, b) <= 0 && compare(b, c) <= 0) expect(compare(a, c) <= 0).toBe(true);
       }),

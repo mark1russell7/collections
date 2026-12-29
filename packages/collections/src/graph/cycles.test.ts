@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { graphs, reach } from "../contracts/graphs.js";
 import { cycleThrough, directedCycles, stronglyConnectedComponents } from "./index.js";
@@ -17,8 +17,8 @@ function shortestLength(n: number, edges: readonly (readonly [number, number])[]
 }
 
 describe("cycleThrough", () => {
-  it("gives a shortest cycle through each node that is on a cycle, and nothing for each other node", () => {
-    fc.assert(
+  it("gives a shortest cycle through each node that is on a cycle, and nothing for each other node", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         for (let node = 0; node < n; node += 1) {
           const path = cycleThrough(node, successorsOf(edges));
@@ -32,8 +32,8 @@ describe("cycleThrough", () => {
     );
   });
 
-  it("reads each node that the start reaches at most one time, and no other node", () => {
-    fc.assert(
+  it("reads each node that the start reaches at most one time, and no other node", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         const reaches = reach(n, edges);
         for (let node = 0; node < n; node += 1) {
@@ -73,8 +73,8 @@ describe("cycleThrough", () => {
 });
 
 describe("directedCycles", () => {
-  it("gives one cycle for each component with a cycle, in the order of the components", () => {
-    fc.assert(
+  it("gives one cycle for each component with a cycle, in the order of the components", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         const nodes = Array.from({ length: n }, (_, node) => node);
         const successors = successorsOf(edges);

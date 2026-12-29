@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cycleText, cyclesOf, planOf, startNeeds, type Needs } from "./model.ts";
 
@@ -57,8 +57,8 @@ describe("the cycles of the tasks", () => {
     expect(cycleText(cyclesOf(needs))).toBe("a and b need each other, so none of them can start. c and d need each other, so none of them can start.");
   });
 
-  it("agrees with the package: a graph has a plan exactly when it has no cycle", () => {
-    fc.assert(
+  it("agrees with the package: a graph has a plan exactly when it has no cycle", async () => {
+    await fc.assert(
       fc.property(graphs, (needs) => {
         const hasLoop = cyclesOf(needs).loops.length > 0;
         return hasLoop === "error" in planOf(needs);
@@ -67,8 +67,8 @@ describe("the cycles of the tasks", () => {
     );
   });
 
-  it("puts each task on a cycle in one loop, and each task that reaches a cycle in waiting", () => {
-    fc.assert(
+  it("puts each task on a cycle in one loop, and each task that reaches a cycle in waiting", async () => {
+    await fc.assert(
       fc.property(graphs, (needs) => {
         const { loops, waiting } = cyclesOf(needs);
         const onLoop = loops.flat();

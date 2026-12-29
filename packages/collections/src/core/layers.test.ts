@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { boundedList, boundedMap } from "../behaviors/bounded.js";
 import { eventedList } from "../behaviors/evented.js";
@@ -22,12 +22,12 @@ describe("the laws of compose", () => {
     expect(compose()(base)).toBe(base);
   });
 
-  it("is the layer with one layer", () => {
-    fc.assert(fc.property(layer, value, (f, b) => compose(f)(b) === f(b)));
+  it("is the layer with one layer", async () => {
+    await fc.assert(fc.property(layer, value, (f, b) => compose(f)(b) === f(b)));
   });
 
-  it("is associative", () => {
-    fc.assert(
+  it("is associative", async () => {
+    await fc.assert(
       fc.property(layer, layer, layer, value, (f, g, h, b) => {
         const left = compose(f, compose(g, h));
         const right = compose(compose(f, g), h);
@@ -36,12 +36,12 @@ describe("the laws of compose", () => {
     );
   });
 
-  it("puts the first layer on the outside", () => {
-    fc.assert(fc.property(layer, layer, value, (f, g, b) => compose(f, g)(b) === f(g(b))));
+  it("puts the first layer on the outside", async () => {
+    await fc.assert(fc.property(layer, layer, value, (f, g, b) => compose(f, g)(b) === f(g(b))));
   });
 
-  it("folds a list that the compiler sees as an array", () => {
-    fc.assert(
+  it("folds a list that the compiler sees as an array", async () => {
+    await fc.assert(
       fc.property(fc.array(layer, { maxLength: 30 }), value, (list, b) => {
         const expected = list.reduceRight((acc, f) => f(acc), b);
         return compose(...list)(b) === expected;

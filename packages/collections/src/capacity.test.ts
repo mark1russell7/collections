@@ -2,7 +2,7 @@
  * Tests of the capacity check and of `LRUCache.deleteWhere`.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   arrayDeque,
@@ -143,12 +143,12 @@ describe("LRUCache.deleteWhere", () => {
     expect([...cache.keys()]).toEqual(["a"]);
   });
 
-  it("equals a filter of the entries, and keeps their order (property)", () => {
+  it("equals a filter of the entries, and keeps their order (property)", async () => {
     const op = fc.oneof(
       fc.record({ kind: fc.constant("set" as const), key: fc.integer({ min: 0, max: 9 }), value: fc.integer() }),
       fc.record({ kind: fc.constant("get" as const), key: fc.integer({ min: 0, max: 9 }) })
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 6 }), fc.array(op, { maxLength: 40 }), fc.integer({ min: 2, max: 4 }), (capacity, ops, mod) => {
         const cache = lruCache<number, number>(capacity);
         for (const o of ops) {

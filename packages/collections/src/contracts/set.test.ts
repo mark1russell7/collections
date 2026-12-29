@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { hashSet } from "../impl/hash-set.js";
 import { treeSet } from "../impl/tree-set.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
@@ -16,9 +16,9 @@ for (const [name, create] of [
   ["HashSet", (xs: number[]) => hashSet(xs)],
   ["TreeSet", (xs: number[]) => treeSet(xs)],
 ] as const) {
-  it(`${name}: isSubsetOf, isSupersetOf and isDisjointFrom compare the elements`, () => {
+  it(`${name}: isSubsetOf, isSupersetOf and isDisjointFrom compare the elements`, async () => {
     const few = fc.array(fc.integer({ min: 0, max: 4 }), { maxLength: 5 });
-    fc.assert(
+    await fc.assert(
       fc.property(few, few, (xs, ys) => {
         const set = create(xs) as AlgebraSet;
         expect(set.isSubsetOf(ys)).toBe(xs.every((x) => ys.includes(x)));
@@ -38,9 +38,9 @@ describe("the text and the table of a set", () => {
 });
 
 describe("TreeSet against a sorted array", () => {
-  it("finds the neighbours, the ends and the ranges of each element, in the order of the comparator", () => {
+  it("finds the neighbours, the ends and the ranges of each element, in the order of the comparator", async () => {
     const numbers = fc.integer({ min: -20, max: 20 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uniqueArray(numbers, { maxLength: 30 }), numbers, numbers, fc.constantFrom(1, -1), (xs, at, to, sign) => {
         const compare = (a: number, b: number): number => sign * (a - b);
         const set = treeSet<number>({ compare });

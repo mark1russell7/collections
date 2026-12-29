@@ -19,7 +19,8 @@
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
         "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
         "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
-        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker"
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker"
       }
     },
     "collections-sequences": {
@@ -40,7 +41,8 @@
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
         "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
         "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
-        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker"
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker"
       }
     },
     "collections-behaviors": {
@@ -61,7 +63,8 @@
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
         "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
         "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
-        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker"
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker"
       }
     },
     "collections-core": {
@@ -82,7 +85,8 @@
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
         "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
         "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
-        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker"
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker"
       }
     },
     "collections-fx": {
@@ -103,7 +107,8 @@
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
         "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
         "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
-        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker"
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker"
       }
     },
     "collections-extras": {
@@ -124,7 +129,8 @@
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
         "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
         "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
-        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker"
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker"
       }
     }
   }

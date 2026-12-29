@@ -4,7 +4,8 @@
  * it is. So the times of a case at 1,000, 10,000 and 100,000 elements show how the cost of one operation grows.
  *
  * The laws have two readers. The workflow Bench reads them in time. A unit test reads them with no clock: it counts the
- * calls of the functions that a structure gets, for example the comparator of a tree.
+ * calls of the functions that a structure gets, for example the comparator of a tree. For an operation that calls no such
+ * function, the test counts the steps in the storage.
  */
 
 import { fakeClock } from "@mark1russell7/algebra/clock";
@@ -22,6 +23,7 @@ import { summaryTree } from "../src/impl/summary-tree.js";
 import { treeMap } from "../src/impl/tree-map.js";
 import { treeSet } from "../src/impl/tree-set.js";
 import { defaultHash, numberCompare } from "../src/utils/defaults.js";
+import { watchSteps } from "./steps.js";
 import { filledMap, reads, shuffled } from "./structures-cases.js";
 
 /** The law of the cost of one operation, in the count of the elements. */
@@ -29,6 +31,9 @@ export type Law = "constant" | "logarithmic" | "linear";
 
 /** The sizes of a structure. The first one is the base of each ratio. */
 export const SIZES = [1_000, 10_000, 100_000] as const;
+
+/** The sizes of the count of the steps for a constant operation. The count has no noise, so one more size costs little. */
+export const STEP_SIZES = [...SIZES, 1_000_000] as const;
 
 /** The count of the operations of one pass. A pass of a linear operation has fewer of them. */
 export const operationsOf = (law: Law): number => (law === "linear" ? 10 : 1_000);
@@ -39,6 +44,8 @@ export interface Callbacks {
   readonly hash?: (key: number) => number;
   readonly eq?: (a: number, b: number) => boolean;
   readonly combine?: (a: number, b: number) => number;
+  /** This function gets the filled structure, and it gives the structure that the operations use. A test counts the steps with it. */
+  readonly watch?: <S extends object>(structure: S) => S;
 }
 
 /** The elements of a case, in a random order, and the elements that the operations of a pass use. */
@@ -72,13 +79,14 @@ const filled = <S>(structure: S, elements: readonly number[], add: (structure: S
 /** The operations of one structure: each one with its law, and with `true` when it calls a callback. */
 type Operations<S> = Readonly<Record<string, readonly [law: Law, counted: boolean, run: (structure: S, x: number, size: number) => number]>>;
 
-const growth = <S>(structure: string, make: (data: Data, callbacks: Callbacks) => S, operations: Operations<S>): GrowthCase[] =>
+const growth = <S extends object>(structure: string, make: (data: Data, callbacks: Callbacks) => S, operations: Operations<S>): GrowthCase[] =>
   Object.entries(operations).map(([operation, [law, counted, run]]) => ({
     id: `${structure}/${operation}`,
     law,
     counted,
     make: (data, callbacks) => {
-      const made = make(data, callbacks);
+      const plain = make(data, callbacks);
+      const made = callbacks.watch?.(plain) ?? plain;
       return () => reads(data.picks, (x) => run(made, x, data.size));
     },
   }));
@@ -97,7 +105,7 @@ const replaceElement = (set: { remove(x: number): boolean; add(x: number): boole
 
 /** A new key in a full cache, so that each set evicts an entry. */
 const freshKey = (): (() => number) => {
-  let key = SIZES[2];
+  let key: number = STEP_SIZES[3];
   return () => ++key;
 };
 const fresh = freshKey();
@@ -194,4 +202,18 @@ export function callsOf(entry: GrowthCase, size: number, hash: (key: number) => 
   calls = 0;
   pass();
   return calls / operationsOf(entry.law);
+}
+
+/** This function counts the steps in the storage for one operation of a case at a size. */
+export function stepsOf(entry: GrowthCase, size: number): number {
+  let steps = (): number => 0;
+  const pass = growthPass(entry, size, {
+    watch: (made) => {
+      const watched = watchSteps(made);
+      steps = watched.steps;
+      return watched.structure;
+    },
+  });
+  pass();
+  return steps() / operationsOf(entry.law);
 }

@@ -1,17 +1,18 @@
-// The laws of the cost of each operation. The first part counts calls with no clock, so it gives the same numbers on each
-// machine. The second part examines the verdict that reads the times of the workflow Bench. Each part plants a
+// The laws of the cost of each operation. The first part counts calls and steps with no clock, so it gives the same numbers
+// on each machine. The second part examines the verdict that reads the times of the workflow Bench. Each part plants a
 // fault in each case, and the law must find it.
 
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import * as impl from "../src/index.js";
-import { callsOf, GROWTH_CASES, growthCase, growthPass, SIZES, type GrowthCase, type Law } from "./growth-cases.js";
+import { callsOf, GROWTH_CASES, growthCase, growthPass, SIZES, STEP_SIZES, stepsOf, type GrowthCase, type Law } from "./growth-cases.js";
 import { growthReads } from "./growth-law.js";
+import { watchSteps } from "./steps.js";
 
-/** The largest growth of the count of the calls, from one size to a size that is 10 times larger. */
+/** The largest growth of the count of the calls or of the steps, from one size to a size that is 10 times larger. */
 const MAX_CALL_GROWTH: Readonly<Record<Law, number>> = { constant: 1.25, logarithmic: 1.6, linear: 12 };
 
-/** This function tells if the count of the calls follows a law at each size. */
+/** This function tells if the count of the calls or of the steps follows a law at each size. */
 const follows = (law: Law, calls: readonly number[]): boolean => calls.every((count, i) => count > 0 && (i === 0 || count / calls[i - 1]! <= MAX_CALL_GROWTH[law]));
 
 /** The time of one operation at a size, in the unit of its law. */
@@ -36,13 +37,30 @@ const SCANS: Readonly<Record<string, ScanFault>> = {
   "summary-tree/set": [impl.SummaryTree, "set", (tree, x) => tree.spec.monoid.combine(x, x)],
 };
 
+/** One fault for each operation with a count of its steps, in the method that the operation calls. A linear operation reads each element ten times. */
+const STEP_SCANS: Readonly<Record<string, ScanFault>> = {
+  "array-list/get": [impl.ArrayList, "get", (list, x) => list._array[x]],
+  "array-list/push-pop": [impl.ArrayList, "push", (list, x) => list._array[x]],
+  "linked-list/push-shift": [impl.LinkedList, "shift", (list) => list._head.next],
+  "array-deque/addLast-pollFirst": [impl.ArrayDeque, "pollFirst", (deque, x) => deque._elements[x]],
+  "array-deque/addFirst-pollLast": [impl.ArrayDeque, "pollLast", (deque, x) => deque._elements[x]],
+  "lru-cache/get": [impl.LRUCache, "get", (cache, x) => cache.map.has(x)],
+  "lru-cache/set": [impl.LRUCache, "set", (cache, x) => cache.map.has(x)],
+  "ttl-cache/get": [impl.TTLCache, "get", (cache, x) => cache.map.has(x)],
+  "ttl-cache/delete-set": [impl.TTLCache, "delete", (cache, x) => cache.map.has(x)],
+  // The first form of tryTake: shift of an array moves each element that stays
+  "async-queue/tryPut-tryTake": [impl.AsyncQueue, "tryTake", (queue, x) => queue.buffer._elements[x]],
+};
+
 /** This function puts a scan into a method, and it gives the function that puts the method back. */
 function plantScan([{ prototype }, method, read]: ScanFault): () => void {
   const real = Object.getOwnPropertyDescriptor(prototype, method)!;
   Object.defineProperty(prototype, method, {
     ...real,
     value(this: { readonly size: number }, ...args: unknown[]): unknown {
-      for (let x = 0; x < this.size; x += 10) read(this, x);
+      // The size of a TTL cache costs a walk, so the loop reads it one time
+      const { size } = this;
+      for (let x = 0; x < size; x += 10) read(this, x);
       return (real.value as (...args: unknown[]) => unknown).apply(this, args);
     },
   });
@@ -74,6 +92,56 @@ describe("the calls of each operation", () => {
     const calls = SIZES.slice(0, 2).map((size) => callsOf(growthCase(id), size, (key) => key % 97));
     expect(follows("constant", calls), `the calls at each size: ${calls.join(", ")}`).toBe(false);
   }, 30_000);
+});
+
+describe("the steps of each operation in the storage", () => {
+  const stepped = GROWTH_CASES.filter((entry) => !entry.counted);
+  const sizesOf = (law: Law): readonly number[] => (law === "constant" ? STEP_SIZES : SIZES);
+
+  it.each(stepped)("$id is $law", (entry) => {
+    // The first break of the law ends the count, because a walk at the largest size takes minutes
+    const steps: number[] = [];
+    for (const size of sizesOf(entry.law)) {
+      steps.push(stepsOf(entry, size));
+      expect(follows(entry.law, steps), `the steps at each size: ${steps.join(", ")}`).toBe(true);
+    }
+  }, 30_000);
+
+  it.each(Object.entries(STEP_SCANS))("finds a scan of the elements in %s", (id, fault) => {
+    const entry = growthCase(id);
+    const putBack = plantScan(fault);
+    try {
+      const steps = SIZES.slice(0, 2).map((size) => stepsOf(entry, size));
+      expect(follows(entry.law, steps), `the steps at each size: ${steps.join(", ")}`).toBe(false);
+    } finally {
+      putBack();
+    }
+  }, 30_000);
+
+  it("has a fault for each constant operation", () => {
+    expect(Object.keys(STEP_SCANS).sort()).toEqual(stepped.filter(({ law }) => law === "constant").map(({ id }) => id).sort());
+  });
+
+  it("the counter reads the moves of shift, and it keeps the behavior of an array and of a map", () => {
+    const list = watchSteps([1, 2, 3, 4]);
+    expect([list.structure.shift(), [...list.structure]]).toEqual([1, [2, 3, 4]]);
+    const moves = [10, 1_000].map((size) => {
+      const { structure, steps } = watchSteps(Array.from({ length: size }, (_, x) => x));
+      structure.shift();
+      return steps();
+    });
+    expect(moves[0]).toBeGreaterThanOrEqual(10);
+    expect(moves[1]).toBeGreaterThanOrEqual(1_000);
+
+    const value = { x: 1 };
+    const map = watchSteps(new Map([["a", value]]));
+    const { structure } = map;
+    expect([structure.size, structure.get("a") === structure.get("a"), [...structure.keys()]]).toEqual([1, true, ["a"]]);
+    const before = map.steps();
+    const values = [...structure.set("b", structure.get("a")!).values()];
+    expect(map.steps() - before).toBe(5); // three calls and two entries
+    expect(values).toEqual([value, value]);
+  });
 });
 
 describe("the cases", () => {

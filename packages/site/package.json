@@ -8,7 +8,7 @@
   "main": "./src/index.ts",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "pnpm --filter @mark1russell7/collections run build && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -19,6 +19,7 @@
     "@mark1russell7/text": "^0.0.52"
   },
   "devDependencies": {
+    "@mark1russell7/api-report": "^0.7.3",
     "@mark1russell7/cue": "^8.0.0",
     "@mark1russell7/site-pages": "^0.9.1",
     "@types/node": "^26.6.5",

@@ -3752,8 +3752,10 @@ function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Com
 ```ts
 import {
   COUNTS, COUNT_ADD, type Decoded, type Draw, LISTS, LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD,
-  type Lattice, type ListMonad, type ListMonoid, type Monoid, type Semigroup, TEXTS, TYPES,
-  countMonoid, foldMap, listMonad, listMonoid,
+  type Lattice, type ListMonad, type ListMonoid, type Monoid, OBJECTS, OBJECT_JSON, OBJECT_MERGE,
+  OBJECT_TO_PAIRS, OBJECT_VALUES, PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN, type Pair, type Semigroup,
+  TEXTS, TYPES, type Table, countMonoid, foldMap, last, listMonad, listMonoid, mapKeys, mapValues,
+  objectMonoid, objectOf, pairsOf, valueAt,
 } from "@mark1russell7/collections/structure";
 ```
 
@@ -3977,6 +3979,198 @@ interface Monoid<T> extends Semigroup<T> {
   readonly empty: T;
 }
 
+/** The domain of the objects with texts as values. The order of the keys does not make two objects different. */
+const OBJECTS: {
+  readonly name: "Object";
+  readonly description: "the plain objects from texts to texts, with no order of the keys";
+  readonly exact: true;
+  readonly equals: (a: Table<string>, b: Table<string>) => boolean;
+  readonly contains: (a: Table<string>) => boolean;
+  readonly sample: (random: Draw) => Table<string>;
+  readonly show: (a: Table<string>) => string;
+};
+
+/** The objects as objects of JSON. */
+const OBJECT_JSON: {
+  readonly level: "codec";
+  readonly name: "Object as JSON";
+  readonly carrier: typeof OBJECTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => Table<string>;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Table<string>>;
+  };
+  readonly foreign: readonly [null, "a", 1, readonly [], readonly [readonly ["a", "b"]], {
+    readonly a: 1;
+  }, {
+    readonly a: "b";
+    readonly c: null;
+  }, {
+    readonly a: {
+      readonly b: "c";
+    };
+  }];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The monoid of the objects under the merge that keeps the last value. */
+const OBJECT_MERGE: {
+  readonly level: "monoid";
+  readonly name: "Object (merge)";
+  readonly carrier: typeof OBJECTS;
+  readonly op: {
+    readonly name: "merge";
+    readonly symbol: "◁";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, b: Table<string>) => Table<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "{}";
+    readonly arity: 0;
+    readonly value: Table<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [{
+      readonly a: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the last value of a key stays";
+  }];
+};
+
+/** The sorted pairs of an object, with `objectOf` as the way back. */
+const OBJECT_TO_PAIRS: {
+  readonly level: "structure-map";
+  readonly name: "Object → Pairs";
+  readonly carrier: typeof OBJECTS;
+  readonly source: typeof OBJECT_MERGE;
+  readonly target: typeof PAIR_JOIN;
+  readonly map: {
+    readonly name: "pairsOf";
+    readonly symbol: "pairsOf";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => readonly Pair<string>[];
+  };
+  readonly back: {
+    readonly name: "pairsOf back";
+    readonly symbol: "pairsOf⁻¹";
+    readonly arity: 1;
+    readonly apply: (pairs: readonly Pair<string>[]) => Table<string> | undefined;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsIdentities: true;
+    readonly injective: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "keepsOperations";
+    readonly arguments: readonly [{
+      readonly b: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the pairs of a merge are sorted, and a join of two lists is not";
+  }];
+};
+
+/** The functor of the objects over their values. The keys stay. */
+const OBJECT_VALUES: {
+  readonly level: "functor";
+  readonly name: "Object values";
+  readonly carrier: typeof OBJECTS;
+  readonly map: {
+    readonly name: "mapValues";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, f: (value: string) => string) => Table<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The domain of the lists of pairs. A key can occur more than one time. */
+const PAIRS: {
+  readonly name: "Pairs";
+  readonly description: "the arrays of pairs of a key and a value, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => boolean;
+  readonly contains: (a: readonly Pair<string>[]) => boolean;
+  readonly sample: (random: Draw) => readonly Pair<string>[];
+  readonly show: (a: readonly Pair<string>[]) => string;
+};
+
+/** The object of a list of pairs, where the last value of a key stays. The object of a join is the merge of the objects. */
+const PAIRS_TO_OBJECT: {
+  readonly level: "homomorphism";
+  readonly name: "Pairs → Object";
+  readonly carrier: typeof PAIRS;
+  readonly source: typeof PAIR_JOIN;
+  readonly target: typeof OBJECT_MERGE;
+  readonly map: {
+    readonly name: "objectOf";
+    readonly symbol: "objectOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly Pair<string>[]) => Table<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The monoid of the lists of pairs under the join. */
+const PAIR_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Pairs (++)";
+  readonly carrier: typeof PAIRS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => readonly Pair<string>[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly Pair<string>[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+/** A key and its value. */
+type Pair<V> = readonly [key: string, value: V];
+
 /** An operation that joins two values. `combine` must be associative. */
 interface Semigroup<T> {
   readonly combine: (left: T, right: T) => T;
@@ -4000,7 +4194,21 @@ const TYPES: readonly [{
   readonly codecs: readonly [typeof LIST_JSON];
   readonly structures: readonly [typeof LIST_JOIN, typeof LIST_MONAD];
   readonly maps: readonly [typeof LIST_LENGTH];
+}, {
+  readonly name: "Object";
+  readonly domain: typeof OBJECTS;
+  readonly codecs: readonly [typeof OBJECT_JSON];
+  readonly structures: readonly [typeof OBJECT_MERGE, typeof OBJECT_VALUES, typeof PAIR_JOIN];
+  readonly maps: readonly [typeof PAIRS_TO_OBJECT, typeof OBJECT_TO_PAIRS];
 }];
+
+/**
+ * An object that is a table from texts to values. Its keys are the own enumerable text keys. A key of a symbol and an
+ * inherited name, for example `constructor`, are not keys of the table.
+ */
+interface Table<V> {
+  readonly [key: string]: V;
+}
 
 /**
  * The sum of two counts. A sum stops at `Number.MAX_SAFE_INTEGER`, so each result is an exact integer and the order of
@@ -4027,6 +4235,14 @@ const countMonoid: Monoid<number>;
 function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
 
 /**
+ * The join that keeps the last value. The merge of two objects with it is the spread `{ ...left, ...right }`.
+ *
+ * @example
+ * objectMonoid<number>(last).combine({ a: 1 }, { a: 2 }); // { a: 2 }
+ */
+const last: Semigroup<any>;
+
+/**
  * The functor and the monad of the list. Each function reads any iterable and gives an array.
  *
  * @example
@@ -4044,6 +4260,63 @@ const listMonad: ListMonad;
  * listMonoid<number>().combine([1, 2], [3]); // [1, 2, 3]
  */
 function listMonoid<T>(): ListMonoid<T>;
+
+/**
+ * This function changes each key of an object. When two keys become equal, their values join with `values`, in the
+ * order of the old keys by code units. So the order of the inserts does not change the result.
+ *
+ * With a join that commutes, two maps are equal to one map of the two functions together, and the map keeps the merge.
+ * With `last`, these two laws hold only when no keys become equal.
+ *
+ * @example
+ * mapKeys({ ab: 1, ac: 2, b: 3 }, (key) => key.slice(0, 1), countMonoid); // { a: 3, b: 3 }
+ */
+function mapKeys<V>(object: Table<V>, f: (key: string) => string, values: Semigroup<V>): Table<V>;
+
+/**
+ * This function changes each value of an object, and keeps the keys. The function `f` gets the value only.
+ *
+ * @example
+ * mapValues({ a: 1, b: 2 }, (n) => n * 10); // { a: 10, b: 20 }
+ */
+function mapValues<A, B>(object: Table<A>, f: (value: A) => B): Table<B>;
+
+/**
+ * This function gives the monoid of the objects under the merge. A key of one object keeps its value. A key of the two
+ * objects gets the join of its two values, left first. The empty value is the object with no key.
+ *
+ * @param values - The join of the values. With `last`, the merge is the spread of the two objects.
+ *
+ * @example
+ * objectMonoid(countMonoid).combine({ a: 1, b: 1 }, { a: 2 }); // { a: 3, b: 1 }
+ */
+function objectMonoid<V>(values: Semigroup<V>): Monoid<Table<V>>;
+
+/**
+ * This function makes an object from pairs. The values of one key join with `values`, in the order of the pairs. The
+ * default keeps the last value.
+ *
+ * Each key becomes an own key, so the keys `__proto__` and `constructor` are safe: they change no prototype. The object
+ * lists its keys in the order of the language. The keys that are array indexes come first, from small to large. The other
+ * keys come after them, in the order of their first pair.
+ *
+ * @example
+ * objectOf([["a", 1], ["b", 2], ["a", 3]]); // { a: 3, b: 2 }
+ * objectOf([["a", 1], ["b", 2], ["a", 3]], countMonoid); // { a: 4, b: 2 }
+ */
+function objectOf<V>(pairs: Iterable<Pair<V>>, values?: Semigroup<V>): Table<V>;
+
+/**
+ * This function gives the pairs of an object, sorted by the UTF-16 code units of the keys. The order of the inserts
+ * does not change the result, so two equal objects give two equal lists. `objectOf` is the way back.
+ *
+ * @example
+ * pairsOf({ b: 2, a: 1, 10: 0 }); // [["10", 0], ["a", 1], ["b", 2]]
+ */
+function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
+
+/** This function gives the value of an own key, or `undefined`. An inherited name, for example `toString`, has no value. */
+function valueAt<V>(object: Table<V>, key: string): V | undefined;
 ```
 
 ## `@mark1russell7/collections/summary-tree`

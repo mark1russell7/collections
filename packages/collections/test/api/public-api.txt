@@ -387,13 +387,30 @@ type Lattice: ./structure#Lattice
 type ListMonad: ./structure#ListMonad
 type ListMonoid: ./structure#ListMonoid
 type Monoid: ./structure#Monoid
+OBJECTS: ./structure#OBJECTS
+OBJECT_JSON: ./structure#OBJECT_JSON
+OBJECT_MERGE: ./structure#OBJECT_MERGE
+OBJECT_TO_PAIRS: ./structure#OBJECT_TO_PAIRS
+OBJECT_VALUES: ./structure#OBJECT_VALUES
+PAIRS: ./structure#PAIRS
+PAIRS_TO_OBJECT: ./structure#PAIRS_TO_OBJECT
+PAIR_JOIN: ./structure#PAIR_JOIN
+type Pair: ./structure#Pair
 type Semigroup: ./structure#Semigroup
 TEXTS: ./structure#TEXTS
 TYPES: ./structure#TYPES
+type Table: ./structure#Table
 countMonoid: ./structure#countMonoid
 foldMap: ./structure#foldMap
+last: ./structure#last
 listMonad: ./structure#listMonad
 listMonoid: ./structure#listMonoid
+mapKeys: ./structure#mapKeys
+mapValues: ./structure#mapValues
+objectMonoid: ./structure#objectMonoid
+objectOf: ./structure#objectOf
+pairsOf: ./structure#pairsOf
+valueAt: ./structure#valueAt
 
 ## ./summary-tree (build/summary-tree/index.d.ts): names
 
@@ -2792,6 +2809,198 @@ export interface Monoid<T> extends Semigroup<T> {
   readonly empty: T;
 }
 
+### ./structure#OBJECTS
+export declare const OBJECTS: {
+  readonly name: "Object";
+  readonly description: "the plain objects from texts to texts, with no order of the keys";
+  readonly exact: true;
+  readonly equals: (a: Table<string>, b: Table<string>) => boolean;
+  readonly contains: (a: Table<string>) => boolean;
+  readonly sample: (random: Draw) => Table<string>;
+  readonly show: (a: Table<string>) => string;
+};
+
+### ./structure#OBJECT_JSON
+export declare const OBJECT_JSON: {
+  readonly level: "codec";
+  readonly name: "Object as JSON";
+  readonly carrier: typeof OBJECTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => Table<string>;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Table<string>>;
+  };
+  readonly foreign: readonly [null, "a", 1, readonly [], readonly [readonly ["a", "b"]], {
+    readonly a: 1;
+  }, {
+    readonly a: "b";
+    readonly c: null;
+  }, {
+    readonly a: {
+      readonly b: "c";
+    };
+  }];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#OBJECT_MERGE
+export declare const OBJECT_MERGE: {
+  readonly level: "monoid";
+  readonly name: "Object (merge)";
+  readonly carrier: typeof OBJECTS;
+  readonly op: {
+    readonly name: "merge";
+    readonly symbol: "◁";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, b: Table<string>) => Table<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "{}";
+    readonly arity: 0;
+    readonly value: Table<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [{
+      readonly a: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the last value of a key stays";
+  }];
+};
+
+### ./structure#OBJECT_TO_PAIRS
+export declare const OBJECT_TO_PAIRS: {
+  readonly level: "structure-map";
+  readonly name: "Object → Pairs";
+  readonly carrier: typeof OBJECTS;
+  readonly source: typeof OBJECT_MERGE;
+  readonly target: typeof PAIR_JOIN;
+  readonly map: {
+    readonly name: "pairsOf";
+    readonly symbol: "pairsOf";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => readonly Pair<string>[];
+  };
+  readonly back: {
+    readonly name: "pairsOf back";
+    readonly symbol: "pairsOf⁻¹";
+    readonly arity: 1;
+    readonly apply: (pairs: readonly Pair<string>[]) => Table<string> | undefined;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsIdentities: true;
+    readonly injective: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "keepsOperations";
+    readonly arguments: readonly [{
+      readonly b: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the pairs of a merge are sorted, and a join of two lists is not";
+  }];
+};
+
+### ./structure#OBJECT_VALUES
+export declare const OBJECT_VALUES: {
+  readonly level: "functor";
+  readonly name: "Object values";
+  readonly carrier: typeof OBJECTS;
+  readonly map: {
+    readonly name: "mapValues";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, f: (value: string) => string) => Table<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+### ./structure#PAIRS
+export declare const PAIRS: {
+  readonly name: "Pairs";
+  readonly description: "the arrays of pairs of a key and a value, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => boolean;
+  readonly contains: (a: readonly Pair<string>[]) => boolean;
+  readonly sample: (random: Draw) => readonly Pair<string>[];
+  readonly show: (a: readonly Pair<string>[]) => string;
+};
+
+### ./structure#PAIRS_TO_OBJECT
+export declare const PAIRS_TO_OBJECT: {
+  readonly level: "homomorphism";
+  readonly name: "Pairs → Object";
+  readonly carrier: typeof PAIRS;
+  readonly source: typeof PAIR_JOIN;
+  readonly target: typeof OBJECT_MERGE;
+  readonly map: {
+    readonly name: "objectOf";
+    readonly symbol: "objectOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly Pair<string>[]) => Table<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#PAIR_JOIN
+export declare const PAIR_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Pairs (++)";
+  readonly carrier: typeof PAIRS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => readonly Pair<string>[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly Pair<string>[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#Pair
+type Pair<V> = readonly [key: string, value: V];
+
 ### ./structure#Semigroup
 export interface Semigroup<T> {
   readonly combine: (left: T, right: T) => T;
@@ -2815,7 +3024,18 @@ export declare const TYPES: readonly [{
   readonly codecs: readonly [typeof LIST_JSON];
   readonly structures: readonly [typeof LIST_JOIN, typeof LIST_MONAD];
   readonly maps: readonly [typeof LIST_LENGTH];
+}, {
+  readonly name: "Object";
+  readonly domain: typeof OBJECTS;
+  readonly codecs: readonly [typeof OBJECT_JSON];
+  readonly structures: readonly [typeof OBJECT_MERGE, typeof OBJECT_VALUES, typeof PAIR_JOIN];
+  readonly maps: readonly [typeof PAIRS_TO_OBJECT, typeof OBJECT_TO_PAIRS];
 }];
+
+### ./structure#Table
+interface Table<V> {
+  readonly [key: string]: V;
+}
 
 ### ./structure#countMonoid
 export declare const countMonoid: Monoid<number>;
@@ -2823,11 +3043,32 @@ export declare const countMonoid: Monoid<number>;
 ### ./structure#foldMap
 export declare function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
 
+### ./structure#last
+export declare const last: Semigroup<any>;
+
 ### ./structure#listMonad
 export declare const listMonad: ListMonad;
 
 ### ./structure#listMonoid
 export declare function listMonoid<T>(): ListMonoid<T>;
+
+### ./structure#mapKeys
+export declare function mapKeys<V>(object: Table<V>, f: (key: string) => string, values: Semigroup<V>): Table<V>;
+
+### ./structure#mapValues
+export declare function mapValues<A, B>(object: Table<A>, f: (value: A) => B): Table<B>;
+
+### ./structure#objectMonoid
+export declare function objectMonoid<V>(values: Semigroup<V>): Monoid<Table<V>>;
+
+### ./structure#objectOf
+export declare function objectOf<V>(pairs: Iterable<Pair<V>>, values?: Semigroup<V>): Table<V>;
+
+### ./structure#pairsOf
+export declare function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
+
+### ./structure#valueAt
+export declare function valueAt<V>(object: Table<V>, key: string): V | undefined;
 
 ### ./summary-tree#append
 export declare function append<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;

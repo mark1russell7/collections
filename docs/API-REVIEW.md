@@ -218,6 +218,8 @@ The next release adds the entry `./structure`. The type `SummaryMonoid` is a sec
 |---|---|---|
 | `foldMap`, `Semigroup`, `Monoid`, `Lattice` | keep | A fold of a list needs the same record as a summary tree. The three types are the plain form that other libraries of types have too. |
 | `listMonoid`, `ListMonoid`, `listMonad`, `ListMonad`, `countMonoid` | keep | A caller that joins or maps a list of any kind has one function for it, with laws that tests hold. |
+| `objectOf`, `pairsOf`, `valueAt`, `objectMonoid`, `last`, `mapValues`, `mapKeys`, `Table`, `Pair` | keep | A caller that merges two objects writes a loop of its own each time, and a loop with an assignment loses the key `__proto__`. |
+| `OBJECTS`, `OBJECT_JSON`, `OBJECT_MERGE`, `OBJECT_VALUES`, `PAIRS`, `PAIR_JOIN`, `PAIRS_TO_OBJECT`, `OBJECT_TO_PAIRS` | keep | The structures of the object as data, with the loss of each map. |
 | `TEXTS`, `COUNTS`, `COUNT_ADD`, `LISTS`, `LIST_JSON`, `LIST_JOIN`, `LIST_MONAD`, `LIST_LENGTH`, `TYPES`, `Draw`, `Decoded` | keep | The structures as data. A tool reads `TYPES` and tests each law that a structure claims. |
 
 ## The decisions for Mark

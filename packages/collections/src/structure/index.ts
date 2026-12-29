@@ -12,4 +12,22 @@ export { TEXTS } from "./text.js";
 export { COUNT_ADD, countMonoid, COUNTS } from "./count.js";
 export type { ListMonad, ListMonoid } from "./list.js";
 export { LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD, listMonad, listMonoid, LISTS } from "./list.js";
+export type { Pair, Table } from "./object.js";
+export {
+  last,
+  mapKeys,
+  mapValues,
+  OBJECT_JSON,
+  OBJECT_MERGE,
+  OBJECT_TO_PAIRS,
+  OBJECT_VALUES,
+  objectMonoid,
+  objectOf,
+  OBJECTS,
+  PAIR_JOIN,
+  PAIRS,
+  PAIRS_TO_OBJECT,
+  pairsOf,
+  valueAt,
+} from "./object.js";
 export { TYPES } from "./types.js";

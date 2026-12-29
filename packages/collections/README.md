@@ -117,6 +117,7 @@ Each guide has examples, and a test runs each example:
 - [Rank keys](https://github.com/mark1russell7/collections/blob/main/docs/guides/rank-keys.md): the keys of a list that a user can reorder, and the writes of a move
 - [Range sets](https://github.com/mark1russell7/collections/blob/main/docs/guides/range-sets.md): the set operations of integer ranges, the missing ranges of a span and `planChunks`
 - [Summary trees](https://github.com/mark1russell7/collections/blob/main/docs/guides/summary-tree.md): the spec, a search by a summary, positions in a text, the edits and `merge`
+- [Joins, maps and folds](https://github.com/mark1russell7/collections/blob/main/docs/guides/structure.md): `foldMap`, the join and the map of each collection, and the laws of each one as data
 - [Contract checks](https://github.com/mark1russell7/collections/blob/main/docs/guides/testing.md): `holds`, `same`, `rejects` and a suite for each implementation
 
 ## Reference
@@ -135,6 +136,7 @@ The entry `./testing` gives the small checks of a contract suite: `holds`, `same
 | `@mark1russell7/collections/dag` | Levels, topological order, a run with a limit of concurrency, filters |
 | `@mark1russell7/collections/graph` | `hubBreadthFirstOrder`, the strongly connected components, `componentHeights`, `cyclicComponents`, `directedCycles`, `cycleThrough`, `reachableCompact`, `postorder`, the minimum hitting set, `twoTerminalReliability`, the schedules `criticalPath`, `listSchedule` and `periodSchedule`, the paths `shortestPath` and `alternativePaths`, the stop order `stopOrder`, and `maxWeightAntichain` |
 | `@mark1russell7/collections/summary-tree` | The summary tree as plain functions over a plain record |
+| `@mark1russell7/collections/structure` | The join, the empty value, the map and the fold of the collections, and their structures as data |
 | `@mark1russell7/collections/testing` | The checks of a contract suite |
 | `@mark1russell7/collections/layers` | `compose` and the types of a stack of layers, in one file with no imports |
 

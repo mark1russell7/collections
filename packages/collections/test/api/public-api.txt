@@ -372,6 +372,29 @@ Outers: ./layers#Outers
 Stacked: ./layers#Stacked
 compose: ./layers#compose
 
+## ./structure (build/structure/index.d.ts): names
+
+COUNTS: ./structure#COUNTS
+COUNT_ADD: ./structure#COUNT_ADD
+type Decoded: ./structure#Decoded
+type Draw: ./structure#Draw
+LISTS: ./structure#LISTS
+LIST_JOIN: ./structure#LIST_JOIN
+LIST_JSON: ./structure#LIST_JSON
+LIST_LENGTH: ./structure#LIST_LENGTH
+LIST_MONAD: ./structure#LIST_MONAD
+type Lattice: ./structure#Lattice
+type ListMonad: ./structure#ListMonad
+type ListMonoid: ./structure#ListMonoid
+type Monoid: ./structure#Monoid
+type Semigroup: ./structure#Semigroup
+TEXTS: ./structure#TEXTS
+TYPES: ./structure#TYPES
+countMonoid: ./structure#countMonoid
+foldMap: ./structure#foldMap
+listMonad: ./structure#listMonad
+listMonoid: ./structure#listMonoid
+
 ## ./summary-tree (build/summary-tree/index.d.ts): names
 
 SummaryLocation: .#SummaryLocation
@@ -1312,10 +1335,7 @@ export interface SummaryLocation<Leaf> {
 }
 
 ### .#SummaryMonoid
-export interface SummaryMonoid<Summary> {
-  readonly empty: Summary;
-  readonly combine: (left: Summary, right: Summary) => Summary;
-}
+export type SummaryMonoid<Summary> = Monoid<Summary>;
 
 ### .#SummaryNode
 export interface SummaryNode<Leaf, Summary> {
@@ -2552,6 +2572,262 @@ export type Stacked<L extends readonly unknown[]> = L extends readonly [...unkno
 
 ### ./layers#compose
 export declare function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Composed<L>;
+
+### ./structure#COUNTS
+export declare const COUNTS: {
+  readonly name: "Count";
+  readonly description: "the integers from 0 to the largest safe integer";
+  readonly exact: true;
+  readonly equals: (a: number, b: number) => boolean;
+  readonly contains: (a: number) => boolean;
+  readonly sample: (random: Draw) => number;
+  readonly show: (a: number) => string;
+};
+
+### ./structure#COUNT_ADD
+export declare const COUNT_ADD: {
+  readonly level: "monoid";
+  readonly name: "Count (+)";
+  readonly carrier: typeof COUNTS;
+  readonly op: {
+    readonly name: "add";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: number, b: number) => number;
+  };
+  readonly identity: {
+    readonly name: "zero";
+    readonly symbol: "0";
+    readonly arity: 0;
+    readonly value: 0;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#Decoded
+export type Decoded<T> = {
+  readonly tag: "ok";
+  readonly value: T;
+} | {
+  readonly tag: "err";
+  readonly error: string;
+};
+
+### ./structure#Draw
+export interface Draw {
+  chance(p: number): boolean;
+  pick<T>(values: readonly T[]): T;
+  int(min: number, max: number): number;
+}
+
+### ./structure#LISTS
+export declare const LISTS: {
+  readonly name: "List";
+  readonly description: "the arrays of texts, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly string[], b: readonly string[]) => boolean;
+  readonly contains: (a: readonly string[]) => boolean;
+  readonly sample: (random: Draw) => readonly string[];
+  readonly show: (a: readonly string[]) => string;
+};
+
+### ./structure#LIST_JOIN
+export declare const LIST_JOIN: {
+  readonly level: "monoid";
+  readonly name: "List (++)";
+  readonly carrier: typeof LISTS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], b: readonly string[]) => readonly string[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly string[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly ["a"], readonly ["b"]];
+    readonly note: "the order of the items stays";
+  }, {
+    readonly law: "idempotent";
+    readonly arguments: readonly [readonly ["a"]];
+    readonly note: "a join keeps each copy of an item";
+  }];
+};
+
+### ./structure#LIST_JSON
+export declare const LIST_JSON: {
+  readonly level: "codec";
+  readonly name: "List as JSON";
+  readonly carrier: typeof LISTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<readonly string[]>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, {
+    readonly length: 0;
+  }, readonly [1], readonly ["a", null], readonly [readonly ["a"]]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#LIST_LENGTH
+export declare const LIST_LENGTH: {
+  readonly level: "homomorphism";
+  readonly name: "List → Count";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof COUNT_ADD;
+  readonly map: {
+    readonly name: "length";
+    readonly symbol: "length";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => number;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#LIST_MONAD
+export declare const LIST_MONAD: {
+  readonly level: "monad";
+  readonly name: "List";
+  readonly carrier: typeof LISTS;
+  readonly element: typeof TEXTS;
+  readonly map: {
+    readonly name: "map";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => string) => readonly string[];
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly of: {
+    readonly name: "of";
+    readonly symbol: "of";
+    readonly arity: 1;
+    readonly apply: (item: string) => readonly string[];
+  };
+  readonly flatMap: {
+    readonly name: "flatMap";
+    readonly symbol: "flatMap";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => readonly string[]) => readonly string[];
+  };
+  readonly arrows: readonly [{
+    readonly name: "letters";
+    readonly symbol: "letters";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "marked";
+    readonly symbol: "marked";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "none";
+    readonly symbol: "none";
+    readonly arity: 1;
+    readonly apply: () => readonly string[];
+  }];
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+    readonly unitLeft: true;
+    readonly unitRight: true;
+    readonly flatMapAssociative: true;
+    readonly mapAgrees: true;
+  };
+};
+
+### ./structure#Lattice
+export interface Lattice<T> {
+  readonly meet: (left: T, right: T) => T;
+  readonly join: (left: T, right: T) => T;
+}
+
+### ./structure#ListMonad
+interface ListMonad {
+  readonly of: <A>(item: A) => readonly A[];
+  readonly map: <A, B>(items: Iterable<A>, f: (item: A) => B) => readonly B[];
+  readonly flatMap: <A, B>(items: Iterable<A>, f: (item: A) => Iterable<B>) => readonly B[];
+}
+
+### ./structure#ListMonoid
+interface ListMonoid<T> extends Monoid<readonly T[]> {
+  readonly combine: (left: Iterable<T>, right: Iterable<T>) => readonly T[];
+}
+
+### ./structure#Monoid
+export interface Monoid<T> extends Semigroup<T> {
+  readonly empty: T;
+}
+
+### ./structure#Semigroup
+export interface Semigroup<T> {
+  readonly combine: (left: T, right: T) => T;
+}
+
+### ./structure#TEXTS
+export declare const TEXTS: {
+  readonly name: "Text";
+  readonly description: "the strings, unit by unit";
+  readonly exact: true;
+  readonly equals: (a: string, b: string) => boolean;
+  readonly contains: (a: string) => boolean;
+  readonly sample: (random: Draw) => string;
+  readonly show: (a: string) => string;
+};
+
+### ./structure#TYPES
+export declare const TYPES: readonly [{
+  readonly name: "List";
+  readonly domain: typeof LISTS;
+  readonly codecs: readonly [typeof LIST_JSON];
+  readonly structures: readonly [typeof LIST_JOIN, typeof LIST_MONAD];
+  readonly maps: readonly [typeof LIST_LENGTH];
+}];
+
+### ./structure#countMonoid
+export declare const countMonoid: Monoid<number>;
+
+### ./structure#foldMap
+export declare function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
+
+### ./structure#listMonad
+export declare const listMonad: ListMonad;
+
+### ./structure#listMonoid
+export declare function listMonoid<T>(): ListMonoid<T>;
 
 ### ./summary-tree#append
 export declare function append<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;

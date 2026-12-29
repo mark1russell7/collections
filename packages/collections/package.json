@@ -34,6 +34,7 @@
     "./dag": "./src/dag/index.ts",
     "./graph": "./src/graph/index.ts",
     "./layers": "./src/core/layers.ts",
+    "./structure": "./src/structure/index.ts",
     "./summary-tree": "./src/summary-tree/index.ts",
     "./testing": "./src/testing/index.ts",
     "./package.json": "./package.json"
@@ -65,6 +66,10 @@
       "./layers": {
         "types": "./build/core/layers.d.ts",
         "default": "./build/core/layers.js"
+      },
+      "./structure": {
+        "types": "./build/structure/index.d.ts",
+        "default": "./build/structure/index.js"
       },
       "./summary-tree": {
         "types": "./build/summary-tree/index.d.ts",

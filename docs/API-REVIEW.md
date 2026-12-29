@@ -210,6 +210,16 @@ The next release adds these names to the root entry.
 |---|---|---|
 | `lruMemo`, `LruMemo` | keep | A read of many records starts the same slow function of a text again. An `LRUCache` alone does not make a missing value. |
 
+## The joins, maps and folds
+
+The next release adds the entry `./structure`. The type `SummaryMonoid` is a second name of its `Monoid`.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `foldMap`, `Semigroup`, `Monoid`, `Lattice` | keep | A fold of a list needs the same record as a summary tree. The three types are the plain form that other libraries of types have too. |
+| `listMonoid`, `ListMonoid`, `listMonad`, `ListMonad`, `countMonoid` | keep | A caller that joins or maps a list of any kind has one function for it, with laws that tests hold. |
+| `TEXTS`, `COUNTS`, `COUNT_ADD`, `LISTS`, `LIST_JSON`, `LIST_JOIN`, `LIST_MONAD`, `LIST_LENGTH`, `TYPES`, `Draw`, `Decoded` | keep | The structures as data. A tool reads `TYPES` and tests each law that a structure claims. |
+
 ## The decisions for Mark
 
 Each decision changes the API. Before 1.0, a change of the API raises the MINOR version.

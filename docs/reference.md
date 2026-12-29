@@ -1311,11 +1311,11 @@ interface SummaryLocation<Leaf> {
   readonly offset: number;
 }
 
-/** A monoid as data: the identity value `empty` and an associative operation `combine`. */
-interface SummaryMonoid<Summary> {
-  readonly empty: Summary;
-  readonly combine: (left: Summary, right: Summary) => Summary;
-}
+/**
+ * A monoid as data. The field `empty` is the summary of a sequence with no leaf. The function `combine` joins the
+ * summaries of two parts, left first. It is the `Monoid` of the entry `/structure`, so one record serves a tree and `foldMap`.
+ */
+type SummaryMonoid<Summary> = Monoid<Summary>;
 
 /** One node of a tree. The functions do not change a node after they make it. */
 interface SummaryNode<Leaf, Summary> {
@@ -3745,6 +3745,305 @@ type Stacked<L extends readonly unknown[]> = L extends readonly [...unknown[], i
  * @returns A function that wraps a base in the layers
  */
 function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Composed<L>;
+```
+
+## `@mark1russell7/collections/structure`
+
+```ts
+import {
+  COUNTS, COUNT_ADD, type Decoded, type Draw, LISTS, LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD,
+  type Lattice, type ListMonad, type ListMonoid, type Monoid, type Semigroup, TEXTS, TYPES,
+  countMonoid, foldMap, listMonad, listMonoid,
+} from "@mark1russell7/collections/structure";
+```
+
+```ts
+/** The domain of the counts: the integers from 0 to `Number.MAX_SAFE_INTEGER`. */
+const COUNTS: {
+  readonly name: "Count";
+  readonly description: "the integers from 0 to the largest safe integer";
+  readonly exact: true;
+  readonly equals: (a: number, b: number) => boolean;
+  readonly contains: (a: number) => boolean;
+  readonly sample: (random: Draw) => number;
+  readonly show: (a: number) => string;
+};
+
+/** The commutative monoid of the counts under the sum of `countMonoid`. */
+const COUNT_ADD: {
+  readonly level: "monoid";
+  readonly name: "Count (+)";
+  readonly carrier: typeof COUNTS;
+  readonly op: {
+    readonly name: "add";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: number, b: number) => number;
+  };
+  readonly identity: {
+    readonly name: "zero";
+    readonly symbol: "0";
+    readonly arity: 0;
+    readonly value: 0;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+/** The result of a decoder: a value, or the reason of a refusal. */
+type Decoded<T> = {
+  readonly tag: "ok";
+  readonly value: T;
+} | {
+  readonly tag: "err";
+  readonly error: string;
+};
+
+/** The seeded draws that a sampler reads. A `Random` of `@mark1russell7/rigor-generators` has these methods. */
+interface Draw {
+  chance(p: number): boolean;
+  pick<T>(values: readonly T[]): T;
+  int(min: number, max: number): number;
+}
+
+/** The domain of the lists of texts. A sample has up to five items. */
+const LISTS: {
+  readonly name: "List";
+  readonly description: "the arrays of texts, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly string[], b: readonly string[]) => boolean;
+  readonly contains: (a: readonly string[]) => boolean;
+  readonly sample: (random: Draw) => readonly string[];
+  readonly show: (a: readonly string[]) => string;
+};
+
+/** The monoid of the lists under the join. The order of the items stays, so the join does not commute. */
+const LIST_JOIN: {
+  readonly level: "monoid";
+  readonly name: "List (++)";
+  readonly carrier: typeof LISTS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], b: readonly string[]) => readonly string[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly string[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly ["a"], readonly ["b"]];
+    readonly note: "the order of the items stays";
+  }, {
+    readonly law: "idempotent";
+    readonly arguments: readonly [readonly ["a"]];
+    readonly note: "a join keeps each copy of an item";
+  }];
+};
+
+/** The lists as arrays of JSON. */
+const LIST_JSON: {
+  readonly level: "codec";
+  readonly name: "List as JSON";
+  readonly carrier: typeof LISTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<readonly string[]>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, {
+    readonly length: 0;
+  }, readonly [1], readonly ["a", null], readonly [readonly ["a"]]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The length of a list. The length of a join is the sum of the lengths. */
+const LIST_LENGTH: {
+  readonly level: "homomorphism";
+  readonly name: "List → Count";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof COUNT_ADD;
+  readonly map: {
+    readonly name: "length";
+    readonly symbol: "length";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => number;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The monad of the lists. A map keeps the length, and a `flatMap` joins the list of each item. */
+const LIST_MONAD: {
+  readonly level: "monad";
+  readonly name: "List";
+  readonly carrier: typeof LISTS;
+  readonly element: typeof TEXTS;
+  readonly map: {
+    readonly name: "map";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => string) => readonly string[];
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly of: {
+    readonly name: "of";
+    readonly symbol: "of";
+    readonly arity: 1;
+    readonly apply: (item: string) => readonly string[];
+  };
+  readonly flatMap: {
+    readonly name: "flatMap";
+    readonly symbol: "flatMap";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => readonly string[]) => readonly string[];
+  };
+  readonly arrows: readonly [{
+    readonly name: "letters";
+    readonly symbol: "letters";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "marked";
+    readonly symbol: "marked";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "none";
+    readonly symbol: "none";
+    readonly arity: 1;
+    readonly apply: () => readonly string[];
+  }];
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+    readonly unitLeft: true;
+    readonly unitRight: true;
+    readonly flatMapAssociative: true;
+    readonly mapAgrees: true;
+  };
+};
+
+/** Two operations that go together: the largest value below two values, and the smallest value above them. */
+interface Lattice<T> {
+  readonly meet: (left: T, right: T) => T;
+  readonly join: (left: T, right: T) => T;
+}
+
+/** The container of a list: one value in a list, a function on each item, and a function that gives a list for each item. */
+interface ListMonad {
+  readonly of: <A>(item: A) => readonly A[];
+  readonly map: <A, B>(items: Iterable<A>, f: (item: A) => B) => readonly B[];
+  readonly flatMap: <A, B>(items: Iterable<A>, f: (item: A) => Iterable<B>) => readonly B[];
+}
+
+/** The monoid of the lists. Its join reads any two iterables and gives an array. */
+interface ListMonoid<T> extends Monoid<readonly T[]> {
+  readonly combine: (left: Iterable<T>, right: Iterable<T>) => readonly T[];
+}
+
+/** A semigroup with an empty value. `combine(empty, a)` and `combine(a, empty)` are equal to `a`. */
+interface Monoid<T> extends Semigroup<T> {
+  readonly empty: T;
+}
+
+/** An operation that joins two values. `combine` must be associative. */
+interface Semigroup<T> {
+  readonly combine: (left: T, right: T) => T;
+}
+
+/** The domain of the texts. A sample is an edge value or up to three letters, so two samples are frequently equal. */
+const TEXTS: {
+  readonly name: "Text";
+  readonly description: "the strings, unit by unit";
+  readonly exact: true;
+  readonly equals: (a: string, b: string) => boolean;
+  readonly contains: (a: string) => boolean;
+  readonly sample: (random: Draw) => string;
+  readonly show: (a: string) => string;
+};
+
+/** The types of this library. The function `checkPackage` of `@mark1russell7/structures/catalog` reads this list. */
+const TYPES: readonly [{
+  readonly name: "List";
+  readonly domain: typeof LISTS;
+  readonly codecs: readonly [typeof LIST_JSON];
+  readonly structures: readonly [typeof LIST_JOIN, typeof LIST_MONAD];
+  readonly maps: readonly [typeof LIST_LENGTH];
+}];
+
+/**
+ * The sum of two counts. A sum stops at `Number.MAX_SAFE_INTEGER`, so each result is an exact integer and the order of
+ * the additions does not change it.
+ */
+const countMonoid: Monoid<number>;
+
+/**
+ * This function changes each item to a summary and joins the summaries, the first item first. It reads any iterable: an
+ * array, a list of this package, a summary tree or a set.
+ *
+ * The fold of a join is the join of the folds. A fold reads each item again after an edit. A summary tree with the same
+ * monoid, and with `f` as its `measure`, keeps the result current for each edit in logarithmic time.
+ *
+ * @param monoid - The empty summary and the join of two summaries.
+ * @param items - The items, in order.
+ * @param f - The summary of one item.
+ * @returns The summary of all the items, or `monoid.empty` for no item.
+ *
+ * @example
+ * const sum = { empty: 0, combine: (a: number, b: number) => a + b };
+ * foldMap(sum, ["one", "three"], (word) => word.length); // 8
+ */
+function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
+
+/**
+ * The functor and the monad of the list. Each function reads any iterable and gives an array.
+ *
+ * @example
+ * listMonad.map([1, 2], (n) => n * 10); // [10, 20]
+ * listMonad.flatMap(["ab", "c"], (word) => word); // ["a", "b", "c"]
+ */
+const listMonad: ListMonad;
+
+/**
+ * This function gives the monoid of the lists: the join puts the items of the right list after the items of the left
+ * list. The join reads any iterable and gives an array. It copies the two lists, so a fold of many lists with it takes
+ * quadratic time. `listMonad.flatMap` joins many lists in linear time.
+ *
+ * @example
+ * listMonoid<number>().combine([1, 2], [3]); // [1, 2, 3]
+ */
+function listMonoid<T>(): ListMonoid<T>;
 ```
 
 ## `@mark1russell7/collections/summary-tree`

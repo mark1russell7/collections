@@ -27,13 +27,13 @@
  * const [left, right] = Tree.split(tree, (prefix) => prefix.length > 2); // left: ["ab"], right: ["cde", "f"]
  */
 
-/** A monoid as data: the identity value `empty` and an associative operation `combine`. */
-export interface SummaryMonoid<Summary> {
-  /** The summary of a sequence with no leaf. `combine(empty, s)` and `combine(s, empty)` are equal to `s`. */
-  readonly empty: Summary;
-  /** This function gives the summary of a sequence from the summaries of its two parts, left first. */
-  readonly combine: (left: Summary, right: Summary) => Summary;
-}
+import type { Monoid } from "../structure/form.js";
+
+/**
+ * A monoid as data. The field `empty` is the summary of a sequence with no leaf. The function `combine` joins the
+ * summaries of two parts, left first. It is the `Monoid` of the entry `/structure`, so one record serves a tree and `foldMap`.
+ */
+export type SummaryMonoid<Summary> = Monoid<Summary>;
 
 /** The data that a tree needs: the monoid of the summaries and the summary of one leaf. */
 export interface SummarySpec<Leaf, Summary> {

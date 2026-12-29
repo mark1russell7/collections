@@ -2,8 +2,8 @@
  * The log record for the error of an event listener.
  *
  * The log entry of the telemetry package and the OpenTelemetry API are approximately 7 KB after gzip. In most programs no
- * listener gives an error, so this module loads the log entry at the first record. The npm build keeps all
- * the modules of an entry in one file, so a static import puts it in each program that uses the main entry.
+ * listener gives an error, so this module loads the log entry at the first record. The npm build keeps all the modules of
+ * an entry in one file. Thus a static import puts the log entry in each program that uses the main entry.
  */
 
 import type * as log from "@mark1russell7/otel-ts/log";

@@ -1,6 +1,7 @@
 /**
  * The laws of the entry `/structure`, for the tests. Each law has its check over drawn values, and one wrong operation
- * that breaks it. The definitions agree with `@mark1russell7/structures`, whose own check reads the released package.
+ * that breaks it. The definitions agree with `@mark1russell7/structures`. That package is not on npm, so no test here starts
+ * its `checkClaims`.
  */
 
 import { type Random, random } from "@mark1russell7/rigor-generators";

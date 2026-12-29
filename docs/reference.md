@@ -3945,14 +3945,8 @@ const COUNT_ADD: {
   };
 };
 
-/** The result of a decoder: a value, or the reason of a refusal. */
-type Decoded<T> = {
-  readonly tag: "ok";
-  readonly value: T;
-} | {
-  readonly tag: "err";
-  readonly error: string;
-};
+/** The result of a decoder: a value, or the reason of a refusal. It is the `Result` of `@mark1russell7/optional`. */
+type Decoded<T> = Result<T, string>;
 
 /** The seeded draws that a sampler reads. A `Random` of `@mark1russell7/rigor-generators` has these methods. */
 interface Draw {
@@ -4781,7 +4775,7 @@ const TREE_SET_UNION: {
   };
 };
 
-/** The types of this library. The function `checkPackage` of `@mark1russell7/structures/catalog` reads this list. */
+/** The types of this library, in the form that `checkPackage` of `@mark1russell7/structures/catalog` reads. The tests here check each law. */
 const TYPES: readonly [{
   readonly name: "List";
   readonly domain: typeof LISTS;

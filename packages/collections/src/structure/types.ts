@@ -19,7 +19,7 @@ import {
   TREE_SETS,
 } from "./set.js";
 
-/** The types of this library. The function `checkPackage` of `@mark1russell7/structures/catalog` reads this list. */
+/** The types of this library, in the form that `checkPackage` of `@mark1russell7/structures/catalog` reads. The tests here check each law. */
 export const TYPES = [
   {
     name: "List",

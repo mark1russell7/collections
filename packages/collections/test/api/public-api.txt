@@ -2816,13 +2816,7 @@ export declare const COUNT_ADD: {
 };
 
 ### ./structure#Decoded
-export type Decoded<T> = {
-  readonly tag: "ok";
-  readonly value: T;
-} | {
-  readonly tag: "err";
-  readonly error: string;
-};
+export type Decoded<T> = Result<T, string>;
 
 ### ./structure#Draw
 export interface Draw {

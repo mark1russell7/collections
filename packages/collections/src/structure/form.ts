@@ -3,6 +3,8 @@
  * caller gives its own record with no class. The records of `@mark1russell7/structures` have the same fields.
  */
 
+import type { Result } from "@mark1russell7/optional";
+
 /** An operation that joins two values. `combine` must be associative. */
 export interface Semigroup<T> {
   /** This function joins two values, left first. */
@@ -33,8 +35,8 @@ export interface Draw {
   int(min: number, max: number): number;
 }
 
-/** The result of a decoder: a value, or the reason of a refusal. */
-export type Decoded<T> = { readonly tag: "ok"; readonly value: T } | { readonly tag: "err"; readonly error: string };
+/** The result of a decoder: a value, or the reason of a refusal. It is the `Result` of `@mark1russell7/optional`. */
+export type Decoded<T> = Result<T, string>;
 
 /**
  * This function changes each item to a summary and joins the summaries, the first item first. It reads any iterable: an

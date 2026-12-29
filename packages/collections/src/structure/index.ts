@@ -2,8 +2,8 @@
  * The entry `@mark1russell7/collections/structure`: the join, the empty value, the map and the fold of the collections.
  *
  * It has two layers. The plain functions work on items of any type. The data in capital letters describes the same
- * operations over texts, with the laws that each one claims. `TYPES` lists that data in the form of a type library, and
- * `checkPackage` of `@mark1russell7/structures/catalog` reads it. The data is plain, so this entry does not import that package.
+ * operations over texts, with the laws that each one claims. `TYPES` lists that data in the form of a type library of
+ * `@mark1russell7/structures`, and this entry does not import that package. The tests of this package check each claimed law.
  */
 
 export type { Decoded, Draw, Lattice, Monoid, Semigroup } from "./form.js";

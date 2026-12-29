@@ -1,5 +1,6 @@
 /** The object as a table from texts to values: its list of pairs, its merge and its two maps, as functions and as data. */
 
+import { isPlainObject } from "@mark1russell7/optional/read";
 import { concat, map } from "../fx/iter.js";
 import type { Decoded, Draw, Monoid, Semigroup } from "./form.js";
 import { drawMany, isTexts, TEXT_FUNCTIONS, TEXTS } from "./text.js";
@@ -96,15 +97,8 @@ export function mapKeys<V>(object: Table<V>, f: (key: string) => string, values:
   return objectOf(map(pairsOf(object), ([key, value]) => [f(key), value]), values);
 }
 
-/** This function tells if a value of any type is a plain object. An array and an instance of a class are not. */
-const isPlain = (value: unknown): value is Table<unknown> => {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === null || Object.getPrototypeOf(prototype) === null;
-};
-
 /** This function tells if a value of any type is a plain object with only values that pass a test. */
-export const isTableOf = <V>(value: unknown, test: (item: unknown) => item is V): value is Table<V> => isPlain(value) && Object.values(value).every(test);
+export const isTableOf = <V>(value: unknown, test: (item: unknown) => item is V): value is Table<V> => isPlainObject(value) && Object.values(value).every(test);
 
 const isText = (value: unknown): value is string => typeof value === "string";
 

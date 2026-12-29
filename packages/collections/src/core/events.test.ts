@@ -1,4 +1,5 @@
-import { logs, SeverityNumber, type LogRecord } from "@opentelemetry/api";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { context, createContextKey, logs, ROOT_CONTEXT, SeverityNumber, type Context, type ContextManager, type LogRecord } from "@opentelemetry/api";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEmitter, Emitter, type Unsubscribe } from "./events.js";
@@ -112,7 +113,7 @@ describe("Emitter", () => {
     expect(got).toEqual(["first", "added"]);
   });
 
-  it("emits a log record for the error of a listener and calls the next listeners", () => {
+  it("emits a log record for the error of a listener and calls the next listeners", async () => {
     const records: LogRecord[] = [];
     const names: string[] = [];
     logs.setGlobalLoggerProvider({
@@ -130,13 +131,80 @@ describe("Emitter", () => {
       emitter.on("a", (n) => got.push(n));
       emitter.emit("a", 7);
       expect(got).toEqual([7]);
-      expect(records).toHaveLength(1);
+      await vi.waitFor(() => expect(records).toHaveLength(1));
       expect(records[0]?.severityNumber).toBe(SeverityNumber.ERROR);
       expect(records[0]?.body).toBe("Error in event listener for 'a'");
       expect(records[0]?.attributes?.["exception.message"]).toBe("boom");
+      expect(records[0]?.attributes?.["collections.event"]).toBe("a");
       expect(names).toContain("@mark1russell7/collections");
     } finally {
       logs.disable();
+    }
+  });
+
+  /** The emitter of a program that did not load the log entry. `mock` replaces the log entry. */
+  const freshEmitter = async (mock?: () => never): Promise<Emitter<Events>> => {
+    vi.resetModules();
+    if (mock !== undefined) vi.doMock("@mark1russell7/otel-ts/log", mock);
+    return new (await import("./events.js")).Emitter<Events>();
+  };
+
+  it("writes the first record after the load and the next ones at once, each with the context of its emit", async () => {
+    const records: LogRecord[] = [];
+    const store = new AsyncLocalStorage<Context>();
+    const manager: ContextManager = {
+      active: () => store.getStore() ?? ROOT_CONTEXT,
+      with: (ctx, fn, self, ...args) => store.run(ctx, () => fn.call(self, ...args)),
+      bind: (_ctx, target) => target,
+      enable: () => manager,
+      disable: () => manager,
+    };
+    const key = createContextKey("request");
+    context.setGlobalContextManager(manager);
+    logs.setGlobalLoggerProvider({ getLogger: () => ({ emit: (record) => void records.push(record), enabled: () => true }) });
+    try {
+      const emitter = await freshEmitter();
+      emitter.on("a", () => {
+        throw new Error("boom");
+      });
+      const emitIn = (request: string): void => context.with(ROOT_CONTEXT.setValue(key, request), () => emitter.emit("a", 1));
+      emitIn("one");
+      emitIn("two");
+      expect(records).toHaveLength(0);
+      await vi.waitFor(() => expect(records).toHaveLength(2));
+      emitIn("three");
+      expect(records.map((record) => record.context?.getValue(key))).toEqual(["one", "two", "three"]);
+    } finally {
+      logs.disable();
+      context.disable();
+    }
+  });
+
+  it("keeps the error of a listener in an unhandled rejection when the log entry does not load, and emit does not throw", async () => {
+    // vitest fails a run with an unhandled rejection, so this test takes the place of its handlers for a short time.
+    const handlers = process.listeners("unhandledRejection");
+    process.removeAllListeners("unhandledRejection");
+    const rejected = new Promise<unknown>((resolve) => void process.once("unhandledRejection", resolve));
+    try {
+      const emitter = await freshEmitter(() => {
+        throw new Error("offline");
+      });
+      const boom = new Error("boom");
+      const got: number[] = [];
+      emitter.on("a", () => {
+        throw boom;
+      });
+      emitter.on("a", (n) => got.push(n));
+      emitter.emit("a", 7);
+      expect(got).toEqual([7]);
+      const failed = (await rejected) as AggregateError;
+      expect(failed.errors[0]).toBe(boom);
+      expect(failed.errors).toHaveLength(2);
+      expect(failed.message).toBe("Error in event listener for 'a', and the log entry did not load");
+    } finally {
+      for (const handler of handlers) process.on("unhandledRejection", handler);
+      vi.doUnmock("@mark1russell7/otel-ts/log");
+      vi.resetModules();
     }
   });
 

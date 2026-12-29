@@ -34,6 +34,7 @@
     "./dag": "./src/dag/index.ts",
     "./graph": "./src/graph/index.ts",
     "./layers": "./src/core/layers.ts",
+    "./structure": "./src/structure/index.ts",
     "./summary-tree": "./src/summary-tree/index.ts",
     "./testing": "./src/testing/index.ts",
     "./package.json": "./package.json"
@@ -65,6 +66,10 @@
       "./layers": {
         "types": "./build/core/layers.d.ts",
         "default": "./build/core/layers.js"
+      },
+      "./structure": {
+        "types": "./build/structure/index.d.ts",
+        "default": "./build/structure/index.js"
       },
       "./summary-tree": {
         "types": "./build/summary-tree/index.d.ts",
@@ -108,7 +113,7 @@
   },
   "dependencies": {
     "@mark1russell7/algebra": "^0.9.12",
-    "@mark1russell7/optional": "^1.2.0",
+    "@mark1russell7/optional": "^1.4.0",
     "@mark1russell7/otel-ts": "^0.16.1",
     "@mark1russell7/rigor-statistics": "^0.2.0"
   }

@@ -123,7 +123,7 @@
     },
     "collections-extras": {
       "dir": "packages/collections",
-      "mutate": ["src/async/**/*.ts", "src/dag/**/*.ts", "src/graph/**/*.ts", "src/order/**/*.ts", "src/ranges/**/*.ts", "src/summary-tree/**/*.ts", "src/testing/**/*.ts", "!src/**/*.test.ts"],
+      "mutate": ["src/async/**/*.ts", "src/dag/**/*.ts", "src/graph/**/*.ts", "src/order/**/*.ts", "src/ranges/**/*.ts", "src/structure/**/*.ts", "src/summary-tree/**/*.ts", "src/testing/**/*.ts", "!src/**/*.test.ts"],
       "gate": 84.92,
       "vitestConfig": "vitest.mutation.config.ts",
       "stryker": {

@@ -114,14 +114,68 @@ assert.equal(valueAt(words, "__proto__"), 1);
 assert.equal(valueAt({}, "constructor"), undefined);
 ```
 
+## The bag
+
+A bag is an object that holds the count of each item. A count is an integer of 1 or more, and an item that does not occur has no key.
+
+- `bagOf(items)` counts the items of a list.
+- `bagMonoid` joins two bags. The join is the merge of two objects with a sum, and the empty value is the bag with no item.
+- `mapBag(bag, f)` changes each item. The counts of items that become equal are added.
+- A fold of a bag is a fold of its pairs.
+
+```ts
+import assert from "node:assert/strict";
+import { bagMonoid, bagOf, countMonoid, foldMap, mapBag, pairsOf } from "@mark1russell7/collections/structure";
+
+const cart = bagOf(["tea", "milk", "tea"]);
+assert.deepEqual(cart, { tea: 2, milk: 1 });
+assert.deepEqual(bagMonoid.combine(cart, { milk: 1 }), { tea: 2, milk: 2 });
+assert.deepEqual(mapBag(cart, (item) => item.slice(0, 1)), { t: 2, m: 1 });
+assert.equal(foldMap(countMonoid, pairsOf(cart), ([, count]) => count), 3);
+```
+
+## The set
+
+The functions of the sets get `make`, a function that gives an empty set. Thus the caller selects `hashSet` or `treeSet`, with its own equality or order.
+
+- `setLattice(make)` has the intersection as `meet` and the union as `join`.
+- `unionMonoid(make)` has the union as `combine`. Each read of `empty` gives a new set, because a set can change.
+- `setOf(make, items)` and `setOfBag(make, bag)` make a set from a list and from a bag.
+- `mapSet(make, set, f)` makes the set of the results of `f`.
+- `rangeLattice` is the same lattice for the [range sets](range-sets.md).
+
+Each operation makes a new set and changes no input.
+
+```ts
+import assert from "node:assert/strict";
+import { treeSet } from "@mark1russell7/collections";
+import { bagOf, foldMap, mapSet, rangeLattice, setLattice, setOf, setOfBag, unionMonoid } from "@mark1russell7/collections/structure";
+
+const make = () => treeSet<string>();
+const { meet, join } = setLattice(make);
+const [tea, milk] = [setOf(make, ["cup", "tea"]), setOf(make, ["cup", "milk"])];
+assert.deepEqual([...join(tea, milk)], ["cup", "milk", "tea"]);
+assert.deepEqual([...meet(tea, milk)], ["cup"]);
+assert.deepEqual([...setOfBag(make, bagOf(["b", "a", "b"]))], ["a", "b"]);
+assert.deepEqual([...mapSet(make, tea, (word) => word.slice(0, 1))], ["c", "t"]);
+assert.deepEqual([...foldMap(unionMonoid(make), ["ab", "bc"], (word) => setOf(make, word))], ["a", "b", "c"]);
+assert.deepEqual(rangeLattice.join([{ start: 0, end: 4 }], [{ start: 2, end: 6 }]), [{ start: 0, end: 6 }]);
+```
+
+The maps from a list to its bag and from a bag to its set keep the join. The bag of two joined lists is the join of the two bags, and its set is the union of the two sets.
+
 ## The structures as data
 
 The names in capital letters describe the same operations as plain data. Each structure names its carrier, its operations and the laws that it claims. The items are texts, which stand for items of any type. A tool that knows the form can test each law, and `TYPES` gives it the list of all the types.
 
 | Type | Domain | Codec | Structures | Maps |
 | --- | --- | --- | --- | --- |
-| list | `LISTS` | `LIST_JSON` | `LIST_JOIN`, `LIST_MONAD` | `LIST_LENGTH` to `COUNT_ADD` |
+| list | `LISTS` | `LIST_JSON` | `LIST_JOIN`, `LIST_MONAD` | `LIST_LENGTH` to `COUNT_ADD`, `LIST_TO_BAG`, `LIST_TO_HASH_SET`, `LIST_TO_TREE_SET` |
 | object | `OBJECTS` | `OBJECT_JSON` | `OBJECT_MERGE`, `OBJECT_VALUES`, `PAIR_JOIN` over `PAIRS` | `PAIRS_TO_OBJECT`, `OBJECT_TO_PAIRS` |
+| bag | `BAGS` | `BAG_JSON` | `BAG_JOIN`, `BAG_ITEMS` | `BAG_TO_HASH_SET`, `BAG_TO_TREE_SET` |
+| `HashSet` | `HASH_SETS` | `HASH_SET_JSON` | `HASH_SET_LATTICE` of `HASH_SET_INTERSECTION` and `HASH_SET_UNION`, `HASH_SET_ITEMS` | |
+| `TreeSet` | `TREE_SETS` | `TREE_SET_JSON` | `TREE_SET_LATTICE` of `TREE_SET_INTERSECTION` and `TREE_SET_UNION`, `TREE_SET_ITEMS` | |
+| `RangeSet` | `RANGE_SETS` | `RANGE_SET_JSON` | `RANGE_SET_LATTICE` of `RANGE_SET_INTERSECTION` and `RANGE_SET_UNION` | |
 
 `TEXTS` is the domain of the items. `COUNTS` is the domain of the counts.
 

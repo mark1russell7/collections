@@ -3751,15 +3751,163 @@ function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Com
 
 ```ts
 import {
-  COUNTS, COUNT_ADD, type Decoded, type Draw, LISTS, LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD,
-  type Lattice, type ListMonad, type ListMonoid, type Monoid, OBJECTS, OBJECT_JSON, OBJECT_MERGE,
-  OBJECT_TO_PAIRS, OBJECT_VALUES, PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN, type Pair, type Semigroup,
-  TEXTS, TYPES, type Table, countMonoid, foldMap, last, listMonad, listMonoid, mapKeys, mapValues,
-  objectMonoid, objectOf, pairsOf, valueAt,
+  BAGS, BAG_ITEMS, BAG_JOIN, BAG_JSON, BAG_TO_HASH_SET, BAG_TO_TREE_SET, type Bag, COUNTS,
+  COUNT_ADD, type Decoded, type Draw, HASH_SETS, HASH_SET_INTERSECTION, HASH_SET_ITEMS,
+  HASH_SET_JSON, HASH_SET_LATTICE, HASH_SET_UNION, LISTS, LIST_JOIN, LIST_JSON, LIST_LENGTH,
+  LIST_MONAD, LIST_TO_BAG, LIST_TO_HASH_SET, LIST_TO_TREE_SET, type Lattice, type ListMonad,
+  type ListMonoid, type Monoid, OBJECTS, OBJECT_JSON, OBJECT_MERGE, OBJECT_TO_PAIRS, OBJECT_VALUES,
+  PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN, type Pair, RANGE_SETS, RANGE_SET_INTERSECTION, RANGE_SET_JSON,
+  RANGE_SET_LATTICE, RANGE_SET_UNION, type Semigroup, TEXTS, TREE_SETS, TREE_SET_INTERSECTION,
+  TREE_SET_ITEMS, TREE_SET_JSON, TREE_SET_LATTICE, TREE_SET_UNION, TYPES, type Table, bagMonoid,
+  bagOf, countMonoid, foldMap, last, listMonad, listMonoid, mapBag, mapKeys, mapSet, mapValues,
+  objectMonoid, objectOf, pairsOf, rangeLattice, setLattice, setOf, setOfBag, unionMonoid, valueAt,
 } from "@mark1russell7/collections/structure";
 ```
 
 ```ts
+/** The domain of the bags of texts. A sample has up to four items, and some counts are near the largest one. */
+const BAGS: {
+  readonly name: "Bag";
+  readonly description: "the plain objects from texts to counts of 1 or more";
+  readonly exact: true;
+  readonly equals: (a: Bag, b: Bag) => boolean;
+  readonly contains: (a: Bag) => boolean;
+  readonly sample: (random: Draw) => Bag;
+  readonly show: (a: Bag) => string;
+};
+
+/** The functor of the bags over their items. The counts of items that become equal are added. */
+const BAG_ITEMS: {
+  readonly level: "functor";
+  readonly name: "Bag items";
+  readonly carrier: typeof BAGS;
+  readonly map: {
+    readonly name: "mapBag";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Bag, f: (item: string) => string) => Bag;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The commutative monoid of the bags under the merge with a sum. */
+const BAG_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Bag (+)";
+  readonly carrier: typeof BAGS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: Bag, b: Bag) => Bag;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "{}";
+    readonly arity: 0;
+    readonly value: Bag;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "idempotent";
+    readonly arguments: readonly [{
+      readonly a: 1;
+    }];
+    readonly note: "a join of a bag with itself has each count two times";
+  }];
+};
+
+/** The bags as objects of JSON. The decoder refuses a count of 0, because a bag has no key for an item that does not occur. */
+const BAG_JSON: {
+  readonly level: "codec";
+  readonly name: "Bag as JSON";
+  readonly carrier: typeof BAGS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => Bag;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Bag>;
+  };
+  readonly foreign: readonly [null, 1, "a", readonly ["a"], readonly [], {
+    readonly a: 0;
+  }, {
+    readonly a: -1;
+  }, {
+    readonly a: 1.5;
+  }, {
+    readonly a: "1";
+  }, {
+    readonly a: 1;
+    readonly b: null;
+  }, {
+    readonly a: 9007199254740992;
+  }];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The HashSet of a bag. The map changes a join of bags to a union, and loses the counts. */
+const BAG_TO_HASH_SET: {
+  readonly level: "homomorphism";
+  readonly name: "Bag → HashSet";
+  readonly carrier: typeof BAGS;
+  readonly source: typeof BAG_JOIN;
+  readonly target: typeof HASH_SET_UNION;
+  readonly map: {
+    readonly name: "setOfBag";
+    readonly symbol: "setOfBag";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The TreeSet of a bag. The map changes a join of bags to a union, and loses the counts. */
+const BAG_TO_TREE_SET: {
+  readonly level: "homomorphism";
+  readonly name: "Bag → TreeSet";
+  readonly carrier: typeof BAGS;
+  readonly source: typeof BAG_JOIN;
+  readonly target: typeof TREE_SET_UNION;
+  readonly map: {
+    readonly name: "setOfBag";
+    readonly symbol: "setOfBag";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** A bag of texts: each item with its count, which is an integer of 1 or more. An item that does not occur has no key. */
+type Bag = Table<number>;
+
 /** The domain of the counts: the integers from 0 to `Number.MAX_SAFE_INTEGER`. */
 const COUNTS: {
   readonly name: "Count";
@@ -3812,6 +3960,131 @@ interface Draw {
   pick<T>(values: readonly T[]): T;
   int(min: number, max: number): number;
 }
+
+/** The domain of the HashSets of texts. */
+const HASH_SETS: {
+  readonly name: "HashSet";
+  readonly description: "the finite sets of texts in a HashSet";
+  readonly exact: true;
+  readonly equals: (a: HashSet<string>, b: HashSet<string>) => boolean;
+  readonly contains: (a: HashSet<string>) => boolean;
+  readonly sample: (random: Draw) => HashSet<string>;
+  readonly show: (a: HashSet<string>) => string;
+};
+
+/** The HashSets under the intersection. It has no identity, because no finite set has each text. */
+const HASH_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "HashSet (∩)";
+  readonly carrier: typeof HASH_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+/** The functor of the HashSets over their items. Items that become equal are one item. */
+const HASH_SET_ITEMS: {
+  readonly level: "functor";
+  readonly name: "HashSet items";
+  readonly carrier: typeof HASH_SETS;
+  readonly map: {
+    readonly name: "mapSet";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, f: (item: string) => string) => HashSet<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The HashSets as sorted arrays of JSON. Each set has one array, and the decoder refuses each other array. */
+const HASH_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "HashSet as JSON";
+  readonly carrier: typeof HASH_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: HashSet<string>) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<HashSet<string>>;
+  };
+  readonly foreign: typeof FOREIGN;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The lattice of the HashSets under the intersection and the union, with the order of the subsets. */
+const HASH_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "HashSet (∩, ∪)";
+  readonly carrier: typeof HASH_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => boolean;
+  };
+  readonly meet: typeof HASH_SET_INTERSECTION;
+  readonly join: typeof HASH_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+/** The commutative monoid of the HashSets under the union. Each read of the empty set gives a new one. */
+const HASH_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "HashSet (∪)";
+  readonly carrier: typeof HASH_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => HashSet<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: HashSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
 
 /** The domain of the lists of texts. A sample has up to five items. */
 const LISTS: {
@@ -3953,6 +4226,66 @@ const LIST_MONAD: {
     readonly unitRight: true;
     readonly flatMapAssociative: true;
     readonly mapAgrees: true;
+  };
+};
+
+/** The bag of a list. The map keeps the join and loses the order of the items. */
+const LIST_TO_BAG: {
+  readonly level: "homomorphism";
+  readonly name: "List → Bag";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof BAG_JOIN;
+  readonly map: {
+    readonly name: "bagOf";
+    readonly symbol: "bagOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => Bag;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The HashSet of a list. The map changes a join of lists to a union, and loses the order and the copies of the items. */
+const LIST_TO_HASH_SET: {
+  readonly level: "homomorphism";
+  readonly name: "List → HashSet";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof HASH_SET_UNION;
+  readonly map: {
+    readonly name: "setOf";
+    readonly symbol: "setOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The TreeSet of a list. The map changes a join of lists to a union, and loses the order and the copies of the items. */
+const LIST_TO_TREE_SET: {
+  readonly level: "homomorphism";
+  readonly name: "List → TreeSet";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof TREE_SET_UNION;
+  readonly map: {
+    readonly name: "setOf";
+    readonly symbol: "setOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
   };
 };
 
@@ -4171,6 +4504,140 @@ const PAIR_JOIN: {
 /** A key and its value. */
 type Pair<V> = readonly [key: string, value: V];
 
+/** The domain of the range sets in their normal form. A sample has integers from -8 to 12, so two samples frequently overlap. */
+const RANGE_SETS: {
+  readonly name: "RangeSet";
+  readonly description: "the finite sets of safe integers, as sorted ranges with a gap between each two";
+  readonly exact: true;
+  readonly equals: (a: RangeSet, b: RangeSet) => boolean;
+  readonly contains: (a: RangeSet) => boolean;
+  readonly sample: (random: Draw) => RangeSet;
+  readonly show: (a: RangeSet) => string;
+};
+
+/** The range sets under the intersection. */
+const RANGE_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "RangeSet (∩)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => RangeSet;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+/** The range sets as arrays of JSON. The decoder refuses ranges that are not in the normal form. */
+const RANGE_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "RangeSet as JSON";
+  readonly carrier: typeof RANGE_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: RangeSet) => RangeSet;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<RangeSet>;
+  };
+  readonly foreign: readonly [null, {}, readonly [null], readonly [{
+    readonly start: 1;
+  }], readonly [{
+    readonly start: 1;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 2;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 0.5;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 0;
+    readonly end: 1;
+    readonly step: 1;
+  }], readonly [{
+    readonly start: 0;
+    readonly end: 1;
+  }, {
+    readonly start: 1;
+    readonly end: 2;
+  }], readonly [{
+    readonly start: 4;
+    readonly end: 5;
+  }, {
+    readonly start: 0;
+    readonly end: 1;
+  }]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The lattice of the range sets under the intersection and the union, with the order of the subsets. */
+const RANGE_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "RangeSet (∩, ∪)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => boolean;
+  };
+  readonly meet: typeof RANGE_SET_INTERSECTION;
+  readonly join: typeof RANGE_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+/** The commutative monoid of the range sets under the union. */
+const RANGE_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "RangeSet (∪)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => RangeSet;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: RangeSet;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
 /** An operation that joins two values. `combine` must be associative. */
 interface Semigroup<T> {
   readonly combine: (left: T, right: T) => T;
@@ -4187,19 +4654,168 @@ const TEXTS: {
   readonly show: (a: string) => string;
 };
 
+/** The domain of the TreeSets of texts. Its order is by the code units of the texts. */
+const TREE_SETS: {
+  readonly name: "TreeSet";
+  readonly description: "the finite sets of texts in a TreeSet";
+  readonly exact: true;
+  readonly equals: (a: TreeSet<string>, b: TreeSet<string>) => boolean;
+  readonly contains: (a: TreeSet<string>) => boolean;
+  readonly sample: (random: Draw) => TreeSet<string>;
+  readonly show: (a: TreeSet<string>) => string;
+};
+
+/** The TreeSets under the intersection. It has no identity, because no finite set has each text. */
+const TREE_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "TreeSet (∩)";
+  readonly carrier: typeof TREE_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+/** The functor of the TreeSets over their items. Items that become equal are one item. */
+const TREE_SET_ITEMS: {
+  readonly level: "functor";
+  readonly name: "TreeSet items";
+  readonly carrier: typeof TREE_SETS;
+  readonly map: {
+    readonly name: "mapSet";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, f: (item: string) => string) => TreeSet<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The TreeSets as sorted arrays of JSON. Each set has one array, and the decoder refuses each other array. */
+const TREE_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "TreeSet as JSON";
+  readonly carrier: typeof TREE_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: TreeSet<string>) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<TreeSet<string>>;
+  };
+  readonly foreign: typeof FOREIGN;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The lattice of the TreeSets under the intersection and the union, with the order of the subsets. */
+const TREE_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "TreeSet (∩, ∪)";
+  readonly carrier: typeof TREE_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => boolean;
+  };
+  readonly meet: typeof TREE_SET_INTERSECTION;
+  readonly join: typeof TREE_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+/** The commutative monoid of the TreeSets under the union. Each read of the empty set gives a new one. */
+const TREE_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "TreeSet (∪)";
+  readonly carrier: typeof TREE_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => TreeSet<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: TreeSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
 /** The types of this library. The function `checkPackage` of `@mark1russell7/structures/catalog` reads this list. */
 const TYPES: readonly [{
   readonly name: "List";
   readonly domain: typeof LISTS;
   readonly codecs: readonly [typeof LIST_JSON];
   readonly structures: readonly [typeof LIST_JOIN, typeof LIST_MONAD];
-  readonly maps: readonly [typeof LIST_LENGTH];
+  readonly maps: readonly [typeof LIST_LENGTH, typeof LIST_TO_BAG, typeof LIST_TO_HASH_SET, typeof LIST_TO_TREE_SET];
 }, {
   readonly name: "Object";
   readonly domain: typeof OBJECTS;
   readonly codecs: readonly [typeof OBJECT_JSON];
   readonly structures: readonly [typeof OBJECT_MERGE, typeof OBJECT_VALUES, typeof PAIR_JOIN];
   readonly maps: readonly [typeof PAIRS_TO_OBJECT, typeof OBJECT_TO_PAIRS];
+}, {
+  readonly name: "Bag";
+  readonly domain: typeof BAGS;
+  readonly codecs: readonly [typeof BAG_JSON];
+  readonly structures: readonly [typeof BAG_JOIN, typeof BAG_ITEMS];
+  readonly maps: readonly [typeof BAG_TO_HASH_SET, typeof BAG_TO_TREE_SET];
+}, {
+  readonly name: "HashSet";
+  readonly domain: typeof HASH_SETS;
+  readonly codecs: readonly [typeof HASH_SET_JSON];
+  readonly structures: readonly [typeof HASH_SET_LATTICE, typeof HASH_SET_ITEMS];
+  readonly maps: readonly [];
+}, {
+  readonly name: "TreeSet";
+  readonly domain: typeof TREE_SETS;
+  readonly codecs: readonly [typeof TREE_SET_JSON];
+  readonly structures: readonly [typeof TREE_SET_LATTICE, typeof TREE_SET_ITEMS];
+  readonly maps: readonly [];
+}, {
+  readonly name: "RangeSet";
+  readonly domain: typeof RANGE_SETS;
+  readonly codecs: readonly [typeof RANGE_SET_JSON];
+  readonly structures: readonly [typeof RANGE_SET_LATTICE];
+  readonly maps: readonly [];
 }];
 
 /**
@@ -4209,6 +4825,17 @@ const TYPES: readonly [{
 interface Table<V> {
   readonly [key: string]: V;
 }
+
+/** The monoid of the bags. The join is the merge of two objects with the sum of the counts, and it commutes. */
+const bagMonoid: Monoid<Bag>;
+
+/**
+ * This function gives the bag of a list: the count of each item. The order of the items does not change the bag.
+ *
+ * @example
+ * bagOf(["tea", "milk", "tea"]); // { tea: 2, milk: 1 }
+ */
+function bagOf(items: Iterable<string>): Bag;
 
 /**
  * The sum of two counts. A sum stops at `Number.MAX_SAFE_INTEGER`, so each result is an exact integer and the order of
@@ -4262,6 +4889,15 @@ const listMonad: ListMonad;
 function listMonoid<T>(): ListMonoid<T>;
 
 /**
+ * This function changes each item of a bag. The counts of items that become equal are added, so the bag of a mapped list
+ * is the mapped bag of the list.
+ *
+ * @example
+ * mapBag({ ab: 1, ac: 2 }, (item) => item.slice(0, 1)); // { a: 3 }
+ */
+function mapBag(bag: Bag, f: (item: string) => string): Bag;
+
+/**
  * This function changes each key of an object. When two keys become equal, their values join with `values`, in the
  * order of the old keys by code units. So the order of the inserts does not change the result.
  *
@@ -4272,6 +4908,12 @@ function listMonoid<T>(): ListMonoid<T>;
  * mapKeys({ ab: 1, ac: 2, b: 3 }, (key) => key.slice(0, 1), countMonoid); // { a: 3, b: 3 }
  */
 function mapKeys<V>(object: Table<V>, f: (key: string) => string, values: Semigroup<V>): Table<V>;
+
+/**
+ * This function makes the set of the results of `f`. The function `f` gets the item only. Items that become equal are
+ * one item in the result.
+ */
+function mapSet<A, B, S extends Set<B>>(make: () => S & Set<B>, items: ReadonlySet<A>, f: (item: A) => NoInfer<B>): S;
 
 /**
  * This function changes each value of an object, and keeps the keys. The function `f` gets the value only.
@@ -4314,6 +4956,35 @@ function objectOf<V>(pairs: Iterable<Pair<V>>, values?: Semigroup<V>): Table<V>;
  * pairsOf({ b: 2, a: 1, 10: 0 }); // [["10", 0], ["a", 1], ["b", 2]]
  */
 function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
+
+/** The lattice of the range sets: `join` is `unionRanges`, and `meet` is `intersectRanges`. */
+const rangeLattice: Lattice<RangeSet>;
+
+/**
+ * This function gives the lattice of a set type: `join` is the union, and `meet` is the intersection. Each operation
+ * makes a new set and changes no input. The two inputs must have the equality or the order of the sets of `make`.
+ *
+ * @example
+ * const { meet, join } = setLattice(() => hashSet<number>());
+ * join(hashSet([1, 2]), hashSet([2, 3])); // the set 1, 2, 3
+ * meet(hashSet([1, 2]), hashSet([2, 3])); // the set 2
+ */
+function setLattice<S extends Set<any>>(make: () => S): Lattice<S>;
+
+/**
+ * This function makes a set from items. The parameter `make` gives an empty set, so the caller selects the type of the
+ * set and its equality or its order.
+ *
+ * @example
+ * setOf(() => treeSet<number>(), [3, 1, 3]); // the set 1, 3
+ */
+function setOf<T, S extends Set<T>>(make: () => S & Set<T>, items: Iterable<NoInfer<T>>): S;
+
+/** This function makes the set of the items of a bag. It loses the counts. */
+function setOfBag<S extends Set<string>>(make: () => S, bag: Bag): S;
+
+/** This function gives the monoid of a set type under the union. Each read of `empty` gives a new set, because a set can change. */
+function unionMonoid<S extends Set<any>>(make: () => S): Monoid<S>;
 
 /** This function gives the value of an own key, or `undefined`. An inherited name, for example `toString`, has no value. */
 function valueAt<V>(object: Table<V>, key: string): V | undefined;

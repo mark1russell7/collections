@@ -97,17 +97,32 @@ const planted = (layer: Layer, method: string, fault: LayerFault): Layer => ({ .
 
 /** The laws of the layers, with the fault of a write and the fault of a read that each of them must find. */
 const LAWS = [
-  { name: "a layer", law: layerLaw, list: layers, write: noEffect, read: lostResult },
-  { name: "a view", law: viewLaw, list: views, write: goesThrough, read: lostResult },
-  { name: "a lock", law: lockLaw, list: locks, write: startsLate, read: lostPromise },
-];
+  { name: "a layer", list: layers, write: noEffect, read: lostResult },
+  { name: "a view", list: views, write: goesThrough, read: lostResult },
+  { name: "a lock", list: locks, write: startsLate, read: lostPromise },
+] as const;
 
-describe.each(LAWS)("the law of $name", ({ law, list, write, read }) => {
+/**
+ * This function starts the law of a row on a layer. The rows hold no law, because the gate of the awaits cannot find the
+ * callers of a function in a table.
+ */
+function follows(name: (typeof LAWS)[number]["name"], layer: Layer): Promise<void> {
+  switch (name) {
+    case "a layer":
+      return layerLaw(layer, RUN);
+    case "a view":
+      return viewLaw(layer, RUN);
+    case "a lock":
+      return lockLaw(layer, RUN);
+  }
+}
+
+describe.each(LAWS)("the law of $name", ({ name, list, write, read }) => {
   it.each(onEachKind(list))("finds a fault of $name on a $kind", async ({ kind, layer }) => {
     // The control: with a wrapper that changes nothing, the layer follows the law
     const same: LayerFault = (layered, _base, method) => layered[method].bind(layered);
-    await law(planted(layer, writeOf(kind), same), RUN);
-    await expect(law(planted(layer, writeOf(kind), write), RUN), "a fault of the write").rejects.toThrow("Property failed");
-    await expect(law(planted(layer, readOf(kind), read), RUN), "a fault of the read").rejects.toThrow("Property failed");
+    await follows(name, planted(layer, writeOf(kind), same));
+    await expect(follows(name, planted(layer, writeOf(kind), write)), "a fault of the write").rejects.toThrow("Property failed");
+    await expect(follows(name, planted(layer, readOf(kind), read)), "a fault of the read").rejects.toThrow("Property failed");
   }, TIME);
 });

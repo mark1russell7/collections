@@ -139,7 +139,7 @@ const NOT_STRUCTURES: Readonly<Record<string, string>> = {
 describe("the register of the laws", () => {
   // The report has each export with its type, and the check of the public API fails when the report is old
   const report = readFileSync(new URL("../../test/api/public-api.txt", import.meta.url), "utf8");
-  const root = report.slice(report.indexOf("### build/index.d.ts#")).split("\n### ").filter((part) => /^(### )?build\/index\.d\.ts#/.test(part));
+  const root = report.slice(report.indexOf("\n### ")).split("\n### ").filter((part) => /^\.[:#]/.test(part));
   const nameOf = (part: string): string => /#(\w+)/.exec(part)?.[1] ?? "";
 
   it("has a line for each structure that the package exports", () => {

@@ -6,983 +6,413 @@
 
 ## . (build/index.d.ts): names
 
-ArrayDeque: build/index.d.ts#ArrayDeque
-ArrayDequeOptions: build/index.d.ts#ArrayDequeOptions
-ArrayList: build/index.d.ts#ArrayList
-ArrayListOptions: build/index.d.ts#ArrayListOptions
-Async: build/index.d.ts#Async
-AsyncQueue: build/index.d.ts#AsyncQueue
-AsyncQueueOptions: build/index.d.ts#AsyncQueueOptions
-Bounded: build/index.d.ts#Bounded
-BoundedCollection: build/index.d.ts#BoundedCollection
-type BoundedOptions: build/index.d.ts#BoundedOptions
-Collection: build/index.d.ts#Collection
-CollectionEvents: build/index.d.ts#CollectionEvents
-Collector: build/index.d.ts#Collector
-Compare: build/index.d.ts#Compare
-type Deque: build/index.d.ts#Deque
-DequeEvents: build/index.d.ts#DequeEvents
-ElementRemoval: build/index.d.ts#ElementRemoval
-Emitter: build/index.d.ts#Emitter
-Entry: build/index.d.ts#Entry
-Eq: build/index.d.ts#Eq
-EventMap: build/index.d.ts#EventMap
-Evented: build/index.d.ts#Evented
-Hash: build/index.d.ts#Hash
-HashMap: build/index.d.ts#HashMap
-HashMapOptions: build/index.d.ts#HashMapOptions
-HashSet: build/index.d.ts#HashSet
-HashSetOptions: build/index.d.ts#HashSetOptions
-type IAsyncQueue: build/index.d.ts#AsyncQueue$1
-type IPriorityQueue: build/index.d.ts#PriorityQueue
-IntegerRange: build/index.d.ts#IntegerRange
-type KeyCheckOptions: build/index.d.ts#KeyCheckOptions
-type KeyedItem: build/index.d.ts#KeyedItem
-LRUCache: build/index.d.ts#LRUCache
-LRUCacheOptions: build/index.d.ts#LRUCacheOptions
-LRUOptions: build/index.d.ts#LRUOptions
-LRUSizeBound: build/index.d.ts#LRUSizeBound
-LinkedHashMap: build/index.d.ts#LinkedHashMap
-LinkedHashMapOptions: build/index.d.ts#LinkedHashMapOptions
-LinkedList: build/index.d.ts#LinkedList
-LinkedListOptions: build/index.d.ts#LinkedListOptions
-List: build/index.d.ts#List
-ListEvents: build/index.d.ts#ListEvents
-Listener: build/index.d.ts#Listener
-type ListenerErrorHandler: build/index.d.ts#ListenerErrorHandler
-LockMode: build/index.d.ts#LockMode
-LockOptions: build/index.d.ts#LockOptions
-LruMemo: build/index.d.ts#LruMemo
-MapEvents: build/index.d.ts#MapEvents
-MapLike: build/index.d.ts#MapLike
-MapRemoval: build/index.d.ts#MapRemoval
-Middleware: build/index.d.ts#Middleware
-NavigableMap: build/index.d.ts#NavigableMap
-NavigableSet: build/index.d.ts#NavigableSet
-OverflowContext: build/index.d.ts#OverflowContext
-OverflowHandler: build/index.d.ts#OverflowHandler
-OverflowPolicy: build/index.d.ts#OverflowPolicy
-PartsLimit: build/index.d.ts#PartsLimit
-type Point: build/index.d.ts#Point
-PriorityQueue: build/index.d.ts#PriorityQueue$1
-PriorityQueueOptions: build/index.d.ts#PriorityQueueOptions
-type Queue: build/index.d.ts#Queue
-QueueEvents: build/index.d.ts#QueueEvents
-RandomAccess: build/index.d.ts#RandomAccess
-RangeSet: build/index.d.ts#RangeSet
-Readonly: build/index.d.ts#Readonly
-ReadonlyCollection: build/index.d.ts#ReadonlyCollection
-ReadonlyList: build/index.d.ts#ReadonlyList
-ReadonlyMapLike: build/index.d.ts#ReadonlyMapLike
-ReadonlyOptions: build/index.d.ts#ReadonlyOptions
-type ReadonlyQueue: build/index.d.ts#ReadonlyQueue
-ReadonlySet: build/index.d.ts#ReadonlySet
-RemovalChannel: build/index.d.ts#RemovalChannel
-RemovalReason: build/index.d.ts#RemovalReason
-RemovalSource: build/index.d.ts#RemovalSource
-RwLock: build/index.d.ts#RwLock
-SafeDequeOperations: build/index.d.ts#SafeDequeOperations
-SafeListOperations: build/index.d.ts#SafeListOperations
-SafeMapOperations: build/index.d.ts#SafeMapOperations
-SafeQueueOperations: build/index.d.ts#SafeQueueOperations
-Semaphore: build/index.d.ts#Semaphore
-Set: build/index.d.ts#Set$1
-Settled: build/index.d.ts#Settled
-SortedMap: build/index.d.ts#SortedMap
-SortedSet: build/index.d.ts#SortedSet
-Stack: build/index.d.ts#Stack
-StorageListeners: build/index.d.ts#StorageListeners
-type SummaryLocation: build/functions.d.ts#SummaryLocation
-type SummaryMonoid: build/functions.d.ts#SummaryMonoid
-type SummaryNode: build/functions.d.ts#SummaryNode
-type SummarySearch: build/functions.d.ts#SummarySearch
-type SummarySpec: build/functions.d.ts#SummarySpec
-SummaryStatistics: build/index.d.ts#SummaryStatistics
-SummaryTree: build/index.d.ts#SummaryTree
-type SummaryTreeRecord: build/functions.d.ts#SummaryTreeRecord
-TTLCache: build/index.d.ts#TTLCache
-TTLOptions: build/index.d.ts#TTLOptions
-TreeMap: build/index.d.ts#TreeMap
-TreeMapOptions: build/index.d.ts#TreeMapOptions
-TreeSet: build/index.d.ts#TreeSet
-TreeSetOptions: build/index.d.ts#TreeSetOptions
-UniqueKeysOptions: build/index.d.ts#UniqueKeysOptions
-Unsubscribe: build/index.d.ts#Unsubscribe
-addRange: build/index.d.ts#addRange
-arrayDeque: build/index.d.ts#arrayDeque
-arrayList: build/index.d.ts#arrayList
-asSettled: build/index.d.ts#asSettled
-asyncQueue: build/index.d.ts#asyncQueue
-average: build/index.d.ts#average
-averagingNumber: build/index.d.ts#averagingNumber
-blockMethods: build/index.d.ts#blockMethods
-booleanCompare: build/index.d.ts#booleanCompare
-bounded: build/index.d.ts#bounded
-boundedDeque: build/index.d.ts#boundedDeque
-boundedList: build/index.d.ts#boundedList
-boundedMap: build/index.d.ts#boundedMap
-boundedQueue: build/index.d.ts#boundedQueue
-buildList: build/index.d.ts#buildList
-buildMap: build/index.d.ts#buildMap
-bundle: build/index.d.ts#bundle
-chunk: build/index.d.ts#chunk
-collect: build/index.d.ts#collect
-collectToArray: build/index.d.ts#toArray
-collectToList: build/index.d.ts#toList
-collectToMap: build/index.d.ts#toMap
-collectToSet: build/index.d.ts#toSet
-combineHashes: build/index.d.ts#combineHashes
-compareKeys: build/index.d.ts#compareKeys
-comparing: build/index.d.ts#comparing
-comparingKey: build/index.d.ts#comparingKey
-compose: build/index.d.ts#compose
-concat: build/index.d.ts#concat
-count: build/index.d.ts#count
-counting: build/index.d.ts#counting
-createEmitter: build/index.d.ts#createEmitter
-dateCompare: build/index.d.ts#dateCompare
-deepEq: build/index.d.ts#deepEq
-defaultCompare: build/index.d.ts#defaultCompare
-defaultEq: build/index.d.ts#defaultEq
-defaultHash: build/index.d.ts#defaultHash
-delegate: build/index.d.ts#delegate
-distinct: build/index.d.ts#distinct
-distinctConsecutive: build/index.d.ts#distinctConsecutive
-dropIndex: build/index.d.ts#dropIndex
-emptyList: build/index.d.ts#emptyList
-emptyMap: build/index.d.ts#emptyMap
-emptyQueue: build/index.d.ts#emptyQueue
-enhanceMethod: build/index.d.ts#enhanceMethod
-enumerate: build/index.d.ts#enumerate
-eqBy: build/index.d.ts#eqBy
-evented: build/index.d.ts#evented
-eventedDeque: build/index.d.ts#eventedDeque
-eventedList: build/index.d.ts#eventedList
-eventedMap: build/index.d.ts#eventedMap
-eventedQueue: build/index.d.ts#eventedQueue
-every: build/index.d.ts#every
-filter: build/index.d.ts#filter
-filtering: build/index.d.ts#filtering
-find: build/index.d.ts#find
-first: build/index.d.ts#first
-flatMap: build/index.d.ts#flatMap
-flatMapping: build/index.d.ts#flatMapping
-flatten: build/index.d.ts#flatten
-groupBy: build/index.d.ts#groupBy
-groupingBy: build/index.d.ts#groupingBy
-groupingByWith: build/index.d.ts#groupingByWith
-hasCapability: build/index.d.ts#hasCapability
-hashBy: build/index.d.ts#hashBy
-hashMap: build/index.d.ts#hashMap
-hashNumber: build/index.d.ts#hashNumber
-hashSet: build/index.d.ts#hashSet
-hashString: build/index.d.ts#hashString
-immutableListOf: build/index.d.ts#immutableListOf
-immutableMapOf: build/index.d.ts#immutableMapOf
-interceptMethods: build/index.d.ts#interceptMethods
-intersectRanges: build/index.d.ts#intersectRanges
-isIntegerRange: build/index.d.ts#isIntegerRange
-isValidKey: build/index.d.ts#isValidKey
-iterToMap: build/index.d.ts#toMap$1
-joining: build/index.d.ts#joining
-keyBetween: build/index.d.ts#keyBetween
-keysBetween: build/index.d.ts#keysBetween
-keysForDrop: build/index.d.ts#keysForDrop
-last: build/index.d.ts#last
-linkedHashMap: build/index.d.ts#linkedHashMap
-linkedList: build/index.d.ts#linkedList
-listOf: build/index.d.ts#listOf
-lruCache: build/index.d.ts#lruCache
-lruMap: build/index.d.ts#lruMap
-lruMemo: build/index.d.ts#lruMemo
-map: build/index.d.ts#map
-mapOf: build/index.d.ts#mapOf
-mapping: build/index.d.ts#mapping
-max: build/index.d.ts#max
-maxBy: build/index.d.ts#maxBy
-min: build/index.d.ts#min
-minBy: build/index.d.ts#minBy
-missingRanges: build/index.d.ts#missingRanges
-nCopies: build/index.d.ts#nCopies
-none: build/index.d.ts#none
-normalizeRanges: build/index.d.ts#normalizeRanges
-nullsFirst: build/index.d.ts#nullsFirst
-nullsLast: build/index.d.ts#nullsLast
-numberCompare: build/index.d.ts#numberCompare
-partition: build/index.d.ts#partition
-partitioningBy: build/index.d.ts#partitioningBy
-partsOf: build/index.d.ts#partsOf
-pipe: build/index.d.ts#pipe
-planChunks: build/index.d.ts#planChunks
-priorityQueue: build/index.d.ts#priorityQueue
-queueOf: build/index.d.ts#queueOf
-range: build/index.d.ts#range
-rangeLength: build/index.d.ts#rangeLength
-rangeTo: build/index.d.ts#rangeTo
-readWriteLock: build/index.d.ts#readWriteLock
-readonly: build/index.d.ts#readonly
-readonlyCollection: build/index.d.ts#readonlyCollection
-readonlyList: build/index.d.ts#readonlyList
-readonlyMap: build/index.d.ts#readonlyMap
-readonlyQueue: build/index.d.ts#readonlyQueue
-reduce: build/index.d.ts#reduce
-reducing: build/index.d.ts#reducing
-reducingWith: build/index.d.ts#reducingWith
-removalSource: build/index.d.ts#removalSource
-removals: build/index.d.ts#removals
-removalsOf: build/index.d.ts#removalsOf
-removeRange: build/index.d.ts#removeRange
-reportListenerError: build/index.d.ts#reportListenerError
-reverse: build/index.d.ts#reverse
-reversed: build/index.d.ts#reversed
-rwLock: build/index.d.ts#rwLock
-safeDeque: build/index.d.ts#safeDeque
-safeList: build/index.d.ts#safeList
-safeMap: build/index.d.ts#safeMap
-safeQueue: build/index.d.ts#safeQueue
-scan: build/index.d.ts#scan
-semaphore: build/index.d.ts#semaphore
-shallowEq: build/index.d.ts#shallowEq
-singletonList: build/index.d.ts#singletonList
-singletonMap: build/index.d.ts#singletonMap
-skip: build/index.d.ts#skip
-skipWhile: build/index.d.ts#skipWhile
-some: build/index.d.ts#some
-sort: build/index.d.ts#sort
-stringCompare: build/index.d.ts#stringCompare
-stringCompareIgnoreCase: build/index.d.ts#stringCompareIgnoreCase
-subtractRanges: build/index.d.ts#subtractRanges
-sum: build/index.d.ts#sum
-summarizingNumber: build/index.d.ts#summarizingNumber
-summaryTree: build/index.d.ts#summaryTree
-summingNumber: build/index.d.ts#summingNumber
-synchronized: build/index.d.ts#synchronized
-synchronizedCollection: build/index.d.ts#synchronizedCollection
-synchronizedList: build/index.d.ts#synchronizedList
-synchronizedMap: build/index.d.ts#synchronizedMap
-synchronizedSet: build/index.d.ts#synchronizedSet
-take: build/index.d.ts#take
-takeWhile: build/index.d.ts#takeWhile
-tap: build/index.d.ts#tap
-teeing: build/index.d.ts#teeing
-thenComparing: build/index.d.ts#thenComparing
-toArray: build/index.d.ts#toArray$1
-toList: build/index.d.ts#toList
-toMap: build/index.d.ts#toMap$2
-toSet: build/index.d.ts#toSet$1
-treeMap: build/index.d.ts#treeMap
-treeSet: build/index.d.ts#treeSet
-ttlCache: build/index.d.ts#ttlCache
-ttlCollection: build/index.d.ts#ttlCollection
-ttlMap: build/index.d.ts#ttlMap
-unionRanges: build/index.d.ts#unionRanges
-uniqueKeys: build/index.d.ts#uniqueKeys
-window: build/index.d.ts#window
-zip: build/index.d.ts#zip
+ArrayDeque: .#ArrayDeque
+ArrayDequeOptions: .#ArrayDequeOptions
+ArrayList: .#ArrayList
+ArrayListOptions: .#ArrayListOptions
+Async: .#Async
+AsyncQueue: .#AsyncQueue
+AsyncQueueOptions: .#AsyncQueueOptions
+Bounded: .#Bounded
+BoundedCollection: .#BoundedCollection
+type BoundedOptions: .#BoundedOptions
+Collection: .#Collection
+CollectionEvents: .#CollectionEvents
+Collector: .#Collector
+Compare: .#Compare
+type Deque: .#Deque
+DequeEvents: .#DequeEvents
+ElementRemoval: .#ElementRemoval
+Emitter: .#Emitter
+Entry: .#Entry
+Eq: .#Eq
+EventMap: .#EventMap
+Evented: .#Evented
+Hash: .#Hash
+HashMap: .#HashMap
+HashMapOptions: .#HashMapOptions
+HashSet: .#HashSet
+HashSetOptions: .#HashSetOptions
+type IAsyncQueue: .:IAsyncQueue#AsyncQueue$1
+type IPriorityQueue: .:IPriorityQueue#PriorityQueue
+IntegerRange: .#IntegerRange
+type KeyCheckOptions: .#KeyCheckOptions
+type KeyedItem: .#KeyedItem
+LRUCache: .#LRUCache
+LRUCacheOptions: .#LRUCacheOptions
+LRUOptions: .#LRUOptions
+LRUSizeBound: .#LRUSizeBound
+LinkedHashMap: .#LinkedHashMap
+LinkedHashMapOptions: .#LinkedHashMapOptions
+LinkedList: .#LinkedList
+LinkedListOptions: .#LinkedListOptions
+List: .#List
+ListEvents: .#ListEvents
+Listener: .#Listener
+type ListenerErrorHandler: .#ListenerErrorHandler
+LockMode: .#LockMode
+LockOptions: .#LockOptions
+LruMemo: .#LruMemo
+MapEvents: .#MapEvents
+MapLike: .#MapLike
+MapRemoval: .#MapRemoval
+Middleware: .#Middleware
+NavigableMap: .#NavigableMap
+NavigableSet: .#NavigableSet
+OverflowContext: .#OverflowContext
+OverflowHandler: .#OverflowHandler
+OverflowPolicy: .#OverflowPolicy
+PartsLimit: .#PartsLimit
+type Point: .#Point
+PriorityQueue: .:PriorityQueue#PriorityQueue$1
+PriorityQueueOptions: .#PriorityQueueOptions
+type Queue: .#Queue
+QueueEvents: .#QueueEvents
+RandomAccess: .#RandomAccess
+RangeSet: .#RangeSet
+Readonly: .#Readonly
+ReadonlyCollection: .#ReadonlyCollection
+ReadonlyList: .#ReadonlyList
+ReadonlyMapLike: .#ReadonlyMapLike
+ReadonlyOptions: .#ReadonlyOptions
+type ReadonlyQueue: .#ReadonlyQueue
+ReadonlySet: .#ReadonlySet
+RemovalChannel: .#RemovalChannel
+RemovalReason: .#RemovalReason
+RemovalSource: .#RemovalSource
+RwLock: .#RwLock
+SafeDequeOperations: .#SafeDequeOperations
+SafeListOperations: .#SafeListOperations
+SafeMapOperations: .#SafeMapOperations
+SafeQueueOperations: .#SafeQueueOperations
+Semaphore: .#Semaphore
+Set: .:Set#Set$1
+Settled: .#Settled
+SortedMap: .#SortedMap
+SortedSet: .#SortedSet
+Stack: .#Stack
+StorageListeners: .#StorageListeners
+type SummaryLocation: .#SummaryLocation
+type SummaryMonoid: .#SummaryMonoid
+type SummaryNode: .#SummaryNode
+type SummarySearch: .#SummarySearch
+type SummarySpec: .#SummarySpec
+SummaryStatistics: .#SummaryStatistics
+SummaryTree: .#SummaryTree
+type SummaryTreeRecord: .#SummaryTreeRecord
+TTLCache: .#TTLCache
+TTLOptions: .#TTLOptions
+TreeMap: .#TreeMap
+TreeMapOptions: .#TreeMapOptions
+TreeSet: .#TreeSet
+TreeSetOptions: .#TreeSetOptions
+UniqueKeysOptions: .#UniqueKeysOptions
+Unsubscribe: .#Unsubscribe
+addRange: .#addRange
+arrayDeque: .#arrayDeque
+arrayList: .#arrayList
+asSettled: .#asSettled
+asyncQueue: .#asyncQueue
+average: .#average
+averagingNumber: .#averagingNumber
+blockMethods: .#blockMethods
+booleanCompare: .#booleanCompare
+bounded: .#bounded
+boundedDeque: .#boundedDeque
+boundedList: .#boundedList
+boundedMap: .#boundedMap
+boundedQueue: .#boundedQueue
+buildList: .#buildList
+buildMap: .#buildMap
+bundle: .#bundle
+chunk: .#chunk
+collect: .#collect
+collectToArray: .:collectToArray#toArray
+collectToList: .#toList
+collectToMap: .:collectToMap#toMap
+collectToSet: .:collectToSet#toSet
+combineHashes: .#combineHashes
+compareKeys: .#compareKeys
+comparing: .#comparing
+comparingKey: .#comparingKey
+compose: .#compose
+concat: .#concat
+count: .#count
+counting: .#counting
+createEmitter: .#createEmitter
+dateCompare: .#dateCompare
+deepEq: .#deepEq
+defaultCompare: .#defaultCompare
+defaultEq: .#defaultEq
+defaultHash: .#defaultHash
+delegate: .#delegate
+distinct: .#distinct
+distinctConsecutive: .#distinctConsecutive
+dropIndex: .#dropIndex
+emptyList: .#emptyList
+emptyMap: .#emptyMap
+emptyQueue: .#emptyQueue
+enhanceMethod: .#enhanceMethod
+enumerate: .#enumerate
+eqBy: .#eqBy
+evented: .#evented
+eventedDeque: .#eventedDeque
+eventedList: .#eventedList
+eventedMap: .#eventedMap
+eventedQueue: .#eventedQueue
+every: .#every
+filter: .#filter
+filtering: .#filtering
+find: .#find
+first: .#first
+flatMap: .#flatMap
+flatMapping: .#flatMapping
+flatten: .#flatten
+groupBy: .#groupBy
+groupingBy: .#groupingBy
+groupingByWith: .#groupingByWith
+hasCapability: .#hasCapability
+hashBy: .#hashBy
+hashMap: .#hashMap
+hashNumber: .#hashNumber
+hashSet: .#hashSet
+hashString: .#hashString
+immutableListOf: .#immutableListOf
+immutableMapOf: .#immutableMapOf
+interceptMethods: .#interceptMethods
+intersectRanges: .#intersectRanges
+isIntegerRange: .#isIntegerRange
+isValidKey: .#isValidKey
+iterToMap: .:iterToMap#toMap$1
+joining: .#joining
+keyBetween: .#keyBetween
+keysBetween: .#keysBetween
+keysForDrop: .#keysForDrop
+last: .#last
+linkedHashMap: .#linkedHashMap
+linkedList: .#linkedList
+listOf: .#listOf
+lruCache: .#lruCache
+lruMap: .#lruMap
+lruMemo: .#lruMemo
+map: .#map
+mapOf: .#mapOf
+mapping: .#mapping
+max: .#max
+maxBy: .#maxBy
+min: .#min
+minBy: .#minBy
+missingRanges: .#missingRanges
+nCopies: .#nCopies
+none: .#none
+normalizeRanges: .#normalizeRanges
+nullsFirst: .#nullsFirst
+nullsLast: .#nullsLast
+numberCompare: .#numberCompare
+partition: .#partition
+partitioningBy: .#partitioningBy
+partsOf: .#partsOf
+pipe: .#pipe
+planChunks: .#planChunks
+priorityQueue: .#priorityQueue
+queueOf: .#queueOf
+range: .#range
+rangeLength: .#rangeLength
+rangeTo: .#rangeTo
+readWriteLock: .#readWriteLock
+readonly: .#readonly
+readonlyCollection: .#readonlyCollection
+readonlyList: .#readonlyList
+readonlyMap: .#readonlyMap
+readonlyQueue: .#readonlyQueue
+reduce: .#reduce
+reducing: .#reducing
+reducingWith: .#reducingWith
+removalSource: .#removalSource
+removals: .#removals
+removalsOf: .#removalsOf
+removeRange: .#removeRange
+reportListenerError: .#reportListenerError
+reverse: .#reverse
+reversed: .#reversed
+rwLock: .#rwLock
+safeDeque: .#safeDeque
+safeList: .#safeList
+safeMap: .#safeMap
+safeQueue: .#safeQueue
+scan: .#scan
+semaphore: .#semaphore
+shallowEq: .#shallowEq
+singletonList: .#singletonList
+singletonMap: .#singletonMap
+skip: .#skip
+skipWhile: .#skipWhile
+some: .#some
+sort: .#sort
+stringCompare: .#stringCompare
+stringCompareIgnoreCase: .#stringCompareIgnoreCase
+subtractRanges: .#subtractRanges
+sum: .#sum
+summarizingNumber: .#summarizingNumber
+summaryTree: .#summaryTree
+summingNumber: .#summingNumber
+synchronized: .#synchronized
+synchronizedCollection: .#synchronizedCollection
+synchronizedList: .#synchronizedList
+synchronizedMap: .#synchronizedMap
+synchronizedSet: .#synchronizedSet
+take: .#take
+takeWhile: .#takeWhile
+tap: .#tap
+teeing: .#teeing
+thenComparing: .#thenComparing
+toArray: .:toArray#toArray$1
+toList: .#toList
+toMap: .:toMap#toMap$2
+toSet: .:toSet#toSet$1
+treeMap: .#treeMap
+treeSet: .#treeSet
+ttlCache: .#ttlCache
+ttlCollection: .#ttlCollection
+ttlMap: .#ttlMap
+unionRanges: .#unionRanges
+uniqueKeys: .#uniqueKeys
+window: .#window
+zip: .#zip
 
 ## ./dag (build/dag/index.d.ts): names
 
-type DAGExecutionOptions: build/dag/index.d.ts#DAGExecutionOptions
-type DAGNode: build/dag/index.d.ts#DAGNode
-type DAGResult: build/dag/index.d.ts#DAGResult
-type DependencyDAG: build/dag/index.d.ts#DependencyDAG
-type NodeProcessor: build/dag/index.d.ts#NodeProcessor
-type NodeResult: build/dag/index.d.ts#NodeResult
-buildLeveledDAG: build/dag/index.d.ts#buildLeveledDAG
-buildNodeMap: build/dag/index.d.ts#buildNodeMap
-createNode: build/dag/index.d.ts#createNode
-createProcessor: build/dag/index.d.ts#createProcessor
-executeDAG: build/dag/index.d.ts#executeDAG
-executeDAGSequential: build/dag/index.d.ts#executeDAGSequential
-filterDAGFromRoot: build/dag/index.d.ts#filterDAGFromRoot
-getAncestors: build/dag/index.d.ts#getAncestors
-getDescendants: build/dag/index.d.ts#getDescendants
-getTopologicalOrder: build/dag/index.d.ts#getTopologicalOrder
-visualizeDAG: build/dag/index.d.ts#visualizeDAG
+type DAGExecutionOptions: ./dag#DAGExecutionOptions
+type DAGNode: ./dag#DAGNode
+type DAGResult: ./dag#DAGResult
+type DependencyDAG: ./dag#DependencyDAG
+type NodeProcessor: ./dag#NodeProcessor
+type NodeResult: ./dag#NodeResult
+buildLeveledDAG: ./dag#buildLeveledDAG
+buildNodeMap: ./dag#buildNodeMap
+createNode: ./dag#createNode
+createProcessor: ./dag#createProcessor
+executeDAG: ./dag#executeDAG
+executeDAGSequential: ./dag#executeDAGSequential
+filterDAGFromRoot: ./dag#filterDAGFromRoot
+getAncestors: ./dag#getAncestors
+getDescendants: ./dag#getDescendants
+getTopologicalOrder: ./dag#getTopologicalOrder
+visualizeDAG: ./dag#visualizeDAG
 
 ## ./graph (build/graph/index.d.ts): names
 
-type AlternativePath: build/graph/index.d.ts#AlternativePath
-type AlternativePaths: build/graph/index.d.ts#AlternativePaths
-type AlternativePathsOptions: build/graph/index.d.ts#AlternativePathsOptions
-type Antichain: build/graph/index.d.ts#Antichain
-type ComponentHeightsOptions: build/graph/index.d.ts#ComponentHeightsOptions
-type CriticalPath: build/graph/index.d.ts#CriticalPath
-type DirectedCycle: build/graph/index.d.ts#DirectedCycle
-type HittingSet: build/graph/index.d.ts#HittingSet
-type HittingSetChoice: build/graph/index.d.ts#HittingSetChoice
-type HittingSetOptions: build/graph/index.d.ts#HittingSetOptions
-type ListSchedule: build/graph/index.d.ts#ListSchedule
-type ListScheduleOptions: build/graph/index.d.ts#ListScheduleOptions
-NUMBER_RING: build/graph/index.d.ts#NUMBER_RING
-type OrderedRing: build/graph/index.d.ts#OrderedRing
-type PathEdge: build/graph/index.d.ts#PathEdge
-type PathSetReliability: build/graph/index.d.ts#PathSetReliability
-type PathSetReliabilityOptions: build/graph/index.d.ts#PathSetReliabilityOptions
-type PeriodSchedule: build/graph/index.d.ts#PeriodSchedule
-type PeriodScheduleOptions: build/graph/index.d.ts#PeriodScheduleOptions
-type PeriodTask: build/graph/index.d.ts#PeriodTask
-type ReliabilityEdge: build/graph/index.d.ts#ReliabilityEdge
-type ReliabilityOptions: build/graph/index.d.ts#ReliabilityOptions
-type ReliabilityPath: build/graph/index.d.ts#ReliabilityPath
-STOP_ORDER_EXACT_LIMIT: build/graph/index.d.ts#STOP_ORDER_EXACT_LIMIT
-type ScheduleProblem: build/graph/index.d.ts#ScheduleProblem
-type ScheduleTask: build/graph/index.d.ts#ScheduleTask
-type ScheduledTask: build/graph/index.d.ts#ScheduledTask
-type ShortestPath: build/graph/index.d.ts#ShortestPath
-type ShortestPathOptions: build/graph/index.d.ts#ShortestPathOptions
-type StopOrder: build/graph/index.d.ts#StopOrder
-type StopOrderInput: build/graph/index.d.ts#StopOrderInput
-type StopOrderOptions: build/graph/index.d.ts#StopOrderOptions
-type StopVisit: build/graph/index.d.ts#StopVisit
-type StopWindow: build/graph/index.d.ts#StopWindow
-type StrongComponents: build/graph/index.d.ts#StrongComponents
-type TaskTimes: build/graph/index.d.ts#TaskTimes
-type TwoTerminalReliability: build/graph/index.d.ts#TwoTerminalReliability
-type WeightedEdge: build/graph/index.d.ts#WeightedEdge
-type WeightedPath: build/graph/index.d.ts#WeightedPath
-alternativePaths: build/graph/index.d.ts#alternativePaths
-componentHeights: build/graph/index.d.ts#componentHeights
-criticalPath: build/graph/index.d.ts#criticalPath
-cycleThrough: build/graph/index.d.ts#cycleThrough
-cyclicComponents: build/graph/index.d.ts#cyclicComponents
-directedCycles: build/graph/index.d.ts#directedCycles
-hubBreadthFirstOrder: build/graph/index.d.ts#hubBreadthFirstOrder
-listSchedule: build/graph/index.d.ts#listSchedule
-maxWeightAntichain: build/graph/index.d.ts#maxWeightAntichain
-minimumHittingSet: build/graph/index.d.ts#minimumHittingSet
-pathSetReliability: build/graph/index.d.ts#pathSetReliability
-periodSchedule: build/graph/index.d.ts#periodSchedule
-postorder: build/graph/index.d.ts#postorder
-reachableCompact: build/graph/index.d.ts#reachableCompact
-shortestPath: build/graph/index.d.ts#shortestPath
-stopOrder: build/graph/index.d.ts#stopOrder
-strongComponentsCompact: build/graph/index.d.ts#strongComponentsCompact
-stronglyConnectedComponents: build/graph/index.d.ts#stronglyConnectedComponents
-twoTerminalReliability: build/graph/index.d.ts#twoTerminalReliability
+type AlternativePath: ./graph#AlternativePath
+type AlternativePaths: ./graph#AlternativePaths
+type AlternativePathsOptions: ./graph#AlternativePathsOptions
+type Antichain: ./graph#Antichain
+type ComponentHeightsOptions: ./graph#ComponentHeightsOptions
+type CriticalPath: ./graph#CriticalPath
+type DirectedCycle: ./graph#DirectedCycle
+type HittingSet: ./graph#HittingSet
+type HittingSetChoice: ./graph#HittingSetChoice
+type HittingSetOptions: ./graph#HittingSetOptions
+type ListSchedule: ./graph#ListSchedule
+type ListScheduleOptions: ./graph#ListScheduleOptions
+NUMBER_RING: ./graph#NUMBER_RING
+type OrderedRing: ./graph#OrderedRing
+type PathEdge: ./graph#PathEdge
+type PathSetReliability: ./graph#PathSetReliability
+type PathSetReliabilityOptions: ./graph#PathSetReliabilityOptions
+type PeriodSchedule: ./graph#PeriodSchedule
+type PeriodScheduleOptions: ./graph#PeriodScheduleOptions
+type PeriodTask: ./graph#PeriodTask
+type ReliabilityEdge: ./graph#ReliabilityEdge
+type ReliabilityOptions: ./graph#ReliabilityOptions
+type ReliabilityPath: ./graph#ReliabilityPath
+STOP_ORDER_EXACT_LIMIT: ./graph#STOP_ORDER_EXACT_LIMIT
+type ScheduleProblem: ./graph#ScheduleProblem
+type ScheduleTask: ./graph#ScheduleTask
+type ScheduledTask: ./graph#ScheduledTask
+type ShortestPath: ./graph#ShortestPath
+type ShortestPathOptions: ./graph#ShortestPathOptions
+type StopOrder: ./graph#StopOrder
+type StopOrderInput: ./graph#StopOrderInput
+type StopOrderOptions: ./graph#StopOrderOptions
+type StopVisit: ./graph#StopVisit
+type StopWindow: ./graph#StopWindow
+type StrongComponents: ./graph#StrongComponents
+type TaskTimes: ./graph#TaskTimes
+type TwoTerminalReliability: ./graph#TwoTerminalReliability
+type WeightedEdge: ./graph#WeightedEdge
+type WeightedPath: ./graph#WeightedPath
+alternativePaths: ./graph#alternativePaths
+componentHeights: ./graph#componentHeights
+criticalPath: ./graph#criticalPath
+cycleThrough: ./graph#cycleThrough
+cyclicComponents: ./graph#cyclicComponents
+directedCycles: ./graph#directedCycles
+hubBreadthFirstOrder: ./graph#hubBreadthFirstOrder
+listSchedule: ./graph#listSchedule
+maxWeightAntichain: ./graph#maxWeightAntichain
+minimumHittingSet: ./graph#minimumHittingSet
+pathSetReliability: ./graph#pathSetReliability
+periodSchedule: ./graph#periodSchedule
+postorder: ./graph#postorder
+reachableCompact: ./graph#reachableCompact
+shortestPath: ./graph#shortestPath
+stopOrder: ./graph#stopOrder
+strongComponentsCompact: ./graph#strongComponentsCompact
+stronglyConnectedComponents: ./graph#stronglyConnectedComponents
+twoTerminalReliability: ./graph#twoTerminalReliability
 
 ## ./layers (build/core/layers.d.ts): names
 
-Chain: build/layers.d.ts#Chain
-Composed: build/layers.d.ts#Composed
-InnerOf: build/layers.d.ts#InnerOf
-Layer: build/layers.d.ts#Layer
-OuterOf: build/layers.d.ts#OuterOf
-Outers: build/layers.d.ts#Outers
-Stacked: build/layers.d.ts#Stacked
-compose: build/layers.d.ts#compose
+Chain: ./layers#Chain
+Composed: ./layers#Composed
+InnerOf: ./layers#InnerOf
+Layer: ./layers#Layer
+OuterOf: ./layers#OuterOf
+Outers: ./layers#Outers
+Stacked: ./layers#Stacked
+compose: ./layers#compose
 
 ## ./summary-tree (build/summary-tree/index.d.ts): names
 
-SummaryLocation: build/functions.d.ts#SummaryLocation
-SummaryMonoid: build/functions.d.ts#SummaryMonoid
-SummaryNode: build/functions.d.ts#SummaryNode
-SummarySearch: build/functions.d.ts#SummarySearch
-SummarySpec: build/functions.d.ts#SummarySpec
-SummaryTreeRecord: build/functions.d.ts#SummaryTreeRecord
-append: build/functions.d.ts#append
-at: build/functions.d.ts#at
-concat: build/functions.d.ts#concat
-height: build/functions.d.ts#height
-insert: build/functions.d.ts#insert
-isEmpty: build/functions.d.ts#isEmpty
-leaves: build/functions.d.ts#leaves
-locate: build/functions.d.ts#locate
-of: build/functions.d.ts#of
-prepend: build/functions.d.ts#prepend
-remove: build/functions.d.ts#remove
-search: build/functions.d.ts#search
-set: build/functions.d.ts#set
-size: build/functions.d.ts#size
-slice: build/functions.d.ts#slice
-splice: build/functions.d.ts#splice
-split: build/functions.d.ts#split
-splitAt: build/functions.d.ts#splitAt
-summary: build/functions.d.ts#summary
-summaryOf: build/functions.d.ts#summaryOf
-toArray: build/functions.d.ts#toArray
+SummaryLocation: .#SummaryLocation
+SummaryMonoid: .#SummaryMonoid
+SummaryNode: .#SummaryNode
+SummarySearch: .#SummarySearch
+SummarySpec: .#SummarySpec
+SummaryTreeRecord: .#SummaryTreeRecord
+append: ./summary-tree#append
+at: ./summary-tree#at
+concat: ./summary-tree#concat
+height: ./summary-tree#height
+insert: ./summary-tree#insert
+isEmpty: ./summary-tree#isEmpty
+leaves: ./summary-tree#leaves
+locate: ./summary-tree#locate
+of: ./summary-tree#of
+prepend: ./summary-tree#prepend
+remove: ./summary-tree#remove
+search: ./summary-tree#search
+set: ./summary-tree#set
+size: ./summary-tree#size
+slice: ./summary-tree#slice
+splice: ./summary-tree#splice
+split: ./summary-tree#split
+splitAt: ./summary-tree#splitAt
+summary: ./summary-tree#summary
+summaryOf: ./summary-tree#summaryOf
+toArray: ./summary-tree#toArray
 
 ## ./testing (build/testing/index.d.ts): names
 
-ContractViolation: build/testing/index.d.ts#ContractViolation
-holds: build/testing/index.d.ts#holds
-rejects: build/testing/index.d.ts#rejects
-same: build/testing/index.d.ts#same
-show: build/testing/index.d.ts#show
+ContractViolation: ./testing#ContractViolation
+holds: ./testing#holds
+rejects: ./testing#rejects
+same: ./testing#same
+show: ./testing#show
 
 ## Declarations
 
-### build/dag/index.d.ts#DAGExecutionOptions
-interface DAGExecutionOptions<TNode extends DAGNode = DAGNode> {
-  concurrency?: number;
-  failFast?: boolean;
-  skipDependents?: boolean;
-  onNodeStart?: (node: TNode) => void;
-  onNodeComplete?: (result: NodeResult<TNode>) => void;
-}
-
-### build/dag/index.d.ts#DAGNode
-interface DAGNode<TData = unknown> {
-  id: string;
-  dependencies: string[];
-  level?: number;
-  data?: TData | undefined;
-}
-
-### build/dag/index.d.ts#DAGResult
-interface DAGResult<TNode extends DAGNode = DAGNode> {
-  success: boolean;
-  results: Map<string, NodeResult<TNode>>;
-  failedNodes: string[];
-  skippedNodes: string[];
-  totalDuration: number;
-}
-
-### build/dag/index.d.ts#DependencyDAG
-interface DependencyDAG<TNode extends DAGNode = DAGNode> {
-  nodes: Map<string, TNode>;
-  levels: TNode[][];
-  roots: string[];
-  leaves: string[];
-}
-
-### build/dag/index.d.ts#NodeProcessor
-type NodeProcessor<TNode extends DAGNode = DAGNode> = (node: TNode) => Promise<NodeResult<TNode>>;
-
-### build/dag/index.d.ts#NodeResult
-interface NodeResult<TNode extends DAGNode = DAGNode> {
-  node: TNode;
-  success: boolean;
-  error?: Error | undefined;
-  duration: number;
-  logs: string[];
-  output?: unknown | undefined;
-  skipped?: boolean | undefined;
-}
-
-### build/dag/index.d.ts#buildLeveledDAG
-export declare function buildLeveledDAG<TNode extends DAGNode>(nodes: Map<string, TNode>): DependencyDAG<TNode>;
-
-### build/dag/index.d.ts#buildNodeMap
-export declare function buildNodeMap<TNode extends DAGNode>(nodes: TNode[]): Map<string, TNode>;
-
-### build/dag/index.d.ts#createNode
-export declare function createNode<TData = unknown>(id: string, dependencies?: string[], data?: TData | undefined): DAGNode<TData>;
-
-### build/dag/index.d.ts#createProcessor
-export declare function createProcessor<TNode extends DAGNode>(fn: (node: TNode) => Promise<void>): (node: TNode) => Promise<NodeResult<TNode>>;
-
-### build/dag/index.d.ts#executeDAG
-export declare function executeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>, processor: (node: TNode) => Promise<NodeResult<TNode>>, options?: DAGExecutionOptions<TNode>): Promise<DAGResult<TNode>>;
-
-### build/dag/index.d.ts#executeDAGSequential
-export declare function executeDAGSequential<TNode extends DAGNode>(dag: DependencyDAG<TNode>, processor: (node: TNode) => Promise<NodeResult<TNode>>, options?: Omit<DAGExecutionOptions<TNode>, "concurrency">): Promise<DAGResult<TNode>>;
-
-### build/dag/index.d.ts#filterDAGFromRoot
-export declare function filterDAGFromRoot<TNode extends DAGNode>(nodes: Map<string, TNode>, rootId: string): Map<string, TNode>;
-
-### build/dag/index.d.ts#getAncestors
-export declare function getAncestors<TNode extends DAGNode>(nodes: Map<string, TNode>, id: string): Set<string>;
-
-### build/dag/index.d.ts#getDescendants
-export declare function getDescendants<TNode extends DAGNode>(nodes: Map<string, TNode>, id: string): Set<string>;
-
-### build/dag/index.d.ts#getTopologicalOrder
-export declare function getTopologicalOrder<TNode extends DAGNode>(dag: DependencyDAG<TNode>): TNode[];
-
-### build/dag/index.d.ts#visualizeDAG
-export declare function visualizeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>): string;
-
-### build/functions.d.ts#SummaryLocation
-export interface SummaryLocation<Leaf> {
-  readonly index: number;
-  readonly leaf: Leaf;
-  readonly offset: number;
-}
-
-### build/functions.d.ts#SummaryMonoid
-export interface SummaryMonoid<Summary> {
-  readonly empty: Summary;
-  readonly combine: (left: Summary, right: Summary) => Summary;
-}
-
-### build/functions.d.ts#SummaryNode
-export interface SummaryNode<Leaf, Summary> {
-  readonly left: SummaryNode<Leaf, Summary> | null;
-  readonly leaf: Leaf;
-  readonly own: Summary;
-  readonly inner: Summary;
-  readonly right: SummaryNode<Leaf, Summary> | null;
-  readonly height: number;
-  readonly size: number;
-  readonly summary: Summary;
-}
-
-### build/functions.d.ts#SummarySearch
-export interface SummarySearch<Leaf, Summary> {
-  readonly index: number;
-  readonly leaf: Leaf;
-  readonly before: Summary;
-  readonly through: Summary;
-}
-
-### build/functions.d.ts#SummarySpec
-export interface SummarySpec<Leaf, Summary> {
-  readonly monoid: SummaryMonoid<Summary>;
-  readonly measure: (leaf: Leaf) => Summary;
-  readonly merge?: (left: Leaf, right: Leaf) => Leaf | undefined;
-}
-
-### build/functions.d.ts#SummaryTreeRecord
-export interface SummaryTreeRecord<Leaf, Summary> {
-  readonly spec: SummarySpec<Leaf, Summary>;
-  readonly root: SummaryNode<Leaf, Summary> | null;
-}
-
-### build/functions.d.ts#append
-export declare function append<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#at
-export declare function at<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): Leaf | undefined;
-
-### build/functions.d.ts#concat
-export declare function concat<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, other: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#height
-export declare function height<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
-
-### build/functions.d.ts#insert
-export declare function insert<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, inserted: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#isEmpty
-export declare function isEmpty<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): boolean;
-
-### build/functions.d.ts#leaves
-export declare function leaves<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Generator<Leaf, void, undefined>;
-
-### build/functions.d.ts#locate
-export declare function locate<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, key: (summary: Summary) => number, target: number): SummaryLocation<Leaf> | undefined;
-
-### build/functions.d.ts#of
-export declare function of<Leaf, Summary>(spec: SummarySpec<Leaf, Summary>, leaves?: Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#prepend
-export declare function prepend<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#remove
-export declare function remove<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#search
-export declare function search<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): SummarySearch<Leaf, Summary> | undefined;
-
-### build/functions.d.ts#set
-export declare function set<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, leaf: Leaf): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#size
-export declare function size<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
-
-### build/functions.d.ts#slice
-export declare function slice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#splice
-export declare function splice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, deleteCount?: number, inserted?: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
-
-### build/functions.d.ts#split
-export declare function split<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
-
-### build/functions.d.ts#splitAt
-export declare function splitAt<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
-
-### build/functions.d.ts#summary
-export declare function summary<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Summary;
-
-### build/functions.d.ts#summaryOf
-export declare function summaryOf<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): Summary;
-
-### build/functions.d.ts#toArray
-export declare function toArray<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Leaf[];
-
-### build/graph/index.d.ts#AlternativePath
-interface AlternativePath<Node> extends WeightedPath<Node> {
-  readonly overlap: number;
-}
-
-### build/graph/index.d.ts#AlternativePaths
-interface AlternativePaths<Node> {
-  readonly paths: readonly AlternativePath<Node>[];
-  readonly rounds: number;
-}
-
-### build/graph/index.d.ts#AlternativePathsOptions
-interface AlternativePathsOptions<Node> extends ShortestPathOptions<Node> {
-  readonly count?: number | undefined;
-  readonly mode?: "penalty" | "disjoint" | undefined;
-  readonly penalty?: number | undefined;
-  readonly maxOverlap?: number | undefined;
-  readonly maxRounds?: number | undefined;
-}
-
-### build/graph/index.d.ts#Antichain
-interface Antichain<Id> {
-  readonly nodes: readonly Id[];
-  readonly weight: number;
-}
-
-### build/graph/index.d.ts#ComponentHeightsOptions
-interface ComponentHeightsOptions {
-  readonly isJoint?: (node: number) => boolean;
-}
-
-### build/graph/index.d.ts#CriticalPath
-type CriticalPath<K> = {
-  readonly kind: "ok";
-  readonly length: number;
-  readonly order: readonly K[];
-  readonly times: ReadonlyMap<K, TaskTimes>;
-  readonly path: readonly K[];
-} | ScheduleProblem<K>;
-
-### build/graph/index.d.ts#DirectedCycle
-interface DirectedCycle<Id> {
-  readonly nodes: readonly Id[];
-  readonly path: readonly Id[];
-}
-
-### build/graph/index.d.ts#HittingSet
-type HittingSet<T> = (HittingSetChoice<T> & {
-  readonly kind: "exact";
-  readonly steps: number;
-}) | {
-  readonly kind: "budget";
-  readonly best: HittingSetChoice<T>;
-  readonly steps: number;
-} | {
-  readonly kind: "none";
-  readonly empty: number;
-};
-
-### build/graph/index.d.ts#HittingSetChoice
-interface HittingSetChoice<T> {
-  readonly elements: readonly T[];
-  readonly weight: number;
-}
-
-### build/graph/index.d.ts#HittingSetOptions
-interface HittingSetOptions<T> {
-  readonly weight?: ((element: T) => number) | undefined;
-  readonly maxSteps?: number | undefined;
-}
-
-### build/graph/index.d.ts#ListSchedule
-type ListSchedule<K, R> = {
-  readonly kind: "ok";
-  readonly makespan: number;
-  readonly tasks: readonly ScheduledTask<K, R>[];
-  readonly byId: ReadonlyMap<K, ScheduledTask<K, R>>;
-} | ScheduleProblem<K>;
-
-### build/graph/index.d.ts#ListScheduleOptions
-interface ListScheduleOptions<K, R> {
-  readonly resource?: ((task: K) => R) | undefined;
-  readonly capacity?: ((resource: R) => number) | undefined;
-  readonly priority?: ((task: K) => number) | undefined;
-  readonly release?: ((task: K) => number) | undefined;
-}
-
-### build/graph/index.d.ts#NUMBER_RING
-export declare const NUMBER_RING: OrderedRing<number>;
-
-### build/graph/index.d.ts#OrderedRing
-interface OrderedRing<N> {
-  readonly zero: N;
-  readonly one: N;
-  readonly add: (a: N, b: N) => N;
-  readonly sub: (a: N, b: N) => N;
-  readonly mul: (a: N, b: N) => N;
-  readonly compare: (a: N, b: N) => number;
-}
-
-### build/graph/index.d.ts#PathEdge
-interface PathEdge<Node> {
-  readonly from: Node;
-  readonly to: Node;
-  readonly weight: number;
-}
-
-### build/graph/index.d.ts#PathSetReliability
-type PathSetReliability<N> = {
-  readonly kind: "exact";
-  readonly value: N;
-  readonly importance: readonly N[];
-  readonly steps: number;
-} | {
-  readonly kind: "budget";
-  readonly steps: number;
-} | {
-  readonly kind: "interval";
-  readonly low: N;
-  readonly high: N;
-  readonly open: number;
-  readonly steps: number;
-};
-
-### build/graph/index.d.ts#PathSetReliabilityOptions
-interface PathSetReliabilityOptions {
-  readonly maxSteps?: number | undefined;
-  readonly interval?: boolean | undefined;
-}
-
-### build/graph/index.d.ts#PeriodSchedule
-type PeriodSchedule<K, R> = {
-  readonly kind: "ok";
-  readonly periods: number;
-  readonly tasks: readonly PeriodTask<K, R>[];
-  readonly byId: ReadonlyMap<K, PeriodTask<K, R>>;
-  readonly unfinished: readonly K[];
-} | ScheduleProblem<K>;
-
-### build/graph/index.d.ts#PeriodScheduleOptions
-interface PeriodScheduleOptions<K, R> {
-  readonly resource?: ((task: K) => R) | undefined;
-  readonly capacity?: ((resource: R, period: number) => number) | undefined;
-  readonly priority?: ((task: K) => number) | undefined;
-  readonly release?: ((task: K) => number) | undefined;
-  readonly gap?: number | undefined;
-  readonly horizon?: number | undefined;
-}
-
-### build/graph/index.d.ts#PeriodTask
-interface PeriodTask<K, R> {
-  readonly id: K;
-  readonly resource: R;
-  readonly start: number;
-  readonly end: number;
-  readonly wait: number;
-}
-
-### build/graph/index.d.ts#ReliabilityEdge
-interface ReliabilityEdge<Node, N> {
-  readonly from: Node;
-  readonly to: Node;
-  readonly chance: N;
-}
-
-### build/graph/index.d.ts#ReliabilityOptions
-interface ReliabilityOptions {
-  readonly hopCap?: number | undefined;
-  readonly maxSteps?: number | undefined;
-}
-
-### build/graph/index.d.ts#ReliabilityPath
-interface ReliabilityPath<N> {
-  readonly edges: readonly number[];
-  readonly chance: N;
-}
-
-### build/graph/index.d.ts#STOP_ORDER_EXACT_LIMIT
-export declare const STOP_ORDER_EXACT_LIMIT = 16;
-
-### build/graph/index.d.ts#ScheduleProblem
-type ScheduleProblem<K> =
-{
-  readonly kind: "duplicate";
-  readonly task: K;
-} |   {
-  readonly kind: "missing";
-  readonly task: K;
-  readonly dependency: K;
-} |   {
-  readonly kind: "cycle";
-  readonly cycle: readonly K[];
-};
-
-### build/graph/index.d.ts#ScheduleTask
-interface ScheduleTask<K> {
-  readonly id: K;
-  readonly duration: number;
-  readonly after?: Iterable<K> | undefined;
-}
-
-### build/graph/index.d.ts#ScheduledTask
-interface ScheduledTask<K, R> {
-  readonly id: K;
-  readonly resource: R;
-  readonly unit: number;
-  readonly start: number;
-  readonly end: number;
-  readonly wait: number;
-}
-
-### build/graph/index.d.ts#ShortestPath
-type ShortestPath<Node> = (WeightedPath<Node> & {
-  readonly kind: "path";
-  readonly steps: number;
-}) | {
-  readonly kind: "none";
-  readonly steps: number;
-};
-
-### build/graph/index.d.ts#ShortestPathOptions
-interface ShortestPathOptions<Node> {
-  readonly heuristic?: ((node: Node) => number) | undefined;
-}
-
-### build/graph/index.d.ts#StopOrder
-interface StopOrder {
-  readonly kind: "exact" | "local" | "none";
-  readonly visits: readonly StopVisit[];
-  readonly dropped: readonly number[];
-  readonly finish: number;
-  readonly drive: number;
-  readonly wait: number;
-  readonly lowerBound: number;
-  readonly gap: number;
-  readonly steps: number;
-}
-
-### build/graph/index.d.ts#StopOrderInput
-interface StopOrderInput {
-  readonly cost: readonly (readonly (number | null)[])[];
-  readonly start?: number | undefined;
-  readonly end?: number | "start" | undefined;
-  readonly stops?: readonly number[] | undefined;
-  readonly dwell?: readonly (number | undefined)[] | undefined;
-  readonly windows?: readonly (StopWindow | null | undefined)[] | undefined;
-  readonly startTime?: number | undefined;
-}
-
-### build/graph/index.d.ts#StopOrderOptions
-interface StopOrderOptions {
-  readonly objective?: "finish" | "drive" | undefined;
-  readonly exactUpTo?: number | undefined;
-  readonly maxRounds?: number | undefined;
-}
-
-### build/graph/index.d.ts#StopVisit
-interface StopVisit {
-  readonly node: number;
-  readonly arrive: number;
-  readonly begin: number;
-  readonly leave: number;
-  readonly slack: number;
-}
-
-### build/graph/index.d.ts#StopWindow
-interface StopWindow {
-  readonly open: number;
-  readonly close: number;
-}
-
-### build/graph/index.d.ts#StrongComponents
-interface StrongComponents {
-  readonly of: Int32Array;
-  readonly list: readonly (readonly number[])[];
-}
-
-### build/graph/index.d.ts#TaskTimes
-interface TaskTimes {
-  readonly earliestStart: number;
-  readonly earliestEnd: number;
-  readonly latestStart: number;
-  readonly latestEnd: number;
-  readonly slack: number;
-  readonly tail: number;
-}
-
-### build/graph/index.d.ts#TwoTerminalReliability
-type TwoTerminalReliability<N> = {
-  readonly kind: "exact";
-  readonly value: N;
-  readonly best: N;
-  readonly noisyOr: N;
-  readonly importance: readonly N[];
-  readonly paths: readonly ReliabilityPath<N>[];
-  readonly steps: number;
-} | {
-  readonly kind: "bounds";
-  readonly best: N;
-  readonly noisyOr: N;
-  readonly paths: readonly ReliabilityPath<N>[];
-  readonly steps: number;
-} | {
-  readonly kind: "partial";
-  readonly best: N;
-  readonly paths: readonly ReliabilityPath<N>[];
-  readonly steps: number;
-};
-
-### build/graph/index.d.ts#WeightedEdge
-interface WeightedEdge {
-  readonly a: number;
-  readonly b: number;
-  readonly weight?: number | undefined;
-}
-
-### build/graph/index.d.ts#WeightedPath
-interface WeightedPath<Node> {
-  readonly nodes: readonly Node[];
-  readonly edges: readonly number[];
-  readonly cost: number;
-}
-
-### build/graph/index.d.ts#alternativePaths
-export declare function alternativePaths<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: AlternativePathsOptions<Node>): AlternativePaths<Node>;
-
-### build/graph/index.d.ts#componentHeights
-export declare function componentHeights(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>, options?: ComponentHeightsOptions): Int32Array;
-
-### build/graph/index.d.ts#criticalPath
-export declare function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
-
-### build/graph/index.d.ts#cycleThrough
-export declare function cycleThrough<Id>(start: Id, successors: (node: Id) => Iterable<Id>): Id[] | undefined;
-
-### build/graph/index.d.ts#cyclicComponents
-export declare function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
-
-### build/graph/index.d.ts#directedCycles
-export declare function directedCycles<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): DirectedCycle<Id>[];
-
-### build/graph/index.d.ts#hubBreadthFirstOrder
-export declare function hubBreadthFirstOrder(n: number, edges?: readonly WeightedEdge[], compare?: (i: number, j: number) => number): number[];
-
-### build/graph/index.d.ts#listSchedule
-export declare function listSchedule<K, R = undefined>(tasks: Iterable<ScheduleTask<K>>, options?: ListScheduleOptions<K, R>): ListSchedule<K, R>;
-
-### build/graph/index.d.ts#maxWeightAntichain
-export declare function maxWeightAntichain<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>, weight?: (node: Id) => number): Antichain<Id>;
-
-### build/graph/index.d.ts#minimumHittingSet
-export declare function minimumHittingSet<T>(sets: Iterable<Iterable<T>>, options?: HittingSetOptions<T>): HittingSet<T>;
-
-### build/graph/index.d.ts#pathSetReliability
-export declare function pathSetReliability<N>(paths: readonly (readonly number[])[], chances: readonly N[], ring: OrderedRing<N>, options?: PathSetReliabilityOptions): PathSetReliability<N>;
-
-### build/graph/index.d.ts#periodSchedule
-export declare function periodSchedule<K, R = undefined>(tasks: Iterable<ScheduleTask<K>>, options?: PeriodScheduleOptions<K, R>): PeriodSchedule<K, R>;
-
-### build/graph/index.d.ts#postorder
-export declare function postorder<Id>(from: Id, successors: (node: Id) => Iterable<Id> | undefined): Id[];
-
-### build/graph/index.d.ts#reachableCompact
-export declare function reachableCompact(n: number, start: ArrayLike<number>, targets: ArrayLike<number>, from: Iterable<number>): Uint8Array;
-
-### build/graph/index.d.ts#shortestPath
-export declare function shortestPath<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: ShortestPathOptions<Node>): ShortestPath<Node>;
-
-### build/graph/index.d.ts#stopOrder
-export declare function stopOrder(input: StopOrderInput, options?: StopOrderOptions): StopOrder;
-
-### build/graph/index.d.ts#strongComponentsCompact
-export declare function strongComponentsCompact(n: number, start: ArrayLike<number>, targets: ArrayLike<number>): StrongComponents;
-
-### build/graph/index.d.ts#stronglyConnectedComponents
-export declare function stronglyConnectedComponents<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): Id[][];
-
-### build/graph/index.d.ts#twoTerminalReliability
-export declare function twoTerminalReliability<Node, N>(edges: readonly ReliabilityEdge<Node, N>[], source: Node, target: Node, ring: OrderedRing<N>, options?: ReliabilityOptions): TwoTerminalReliability<N>;
-
-### build/index.d.ts#ArrayDeque
+### .#ArrayDeque
 export declare class ArrayDeque<T> implements Deque<T> {
   constructor(options?: ArrayDequeOptions<T>);
   get size(): number;
@@ -1024,13 +454,13 @@ export declare class ArrayDeque<T> implements Deque<T> {
   toString(): string;
 }
 
-### build/index.d.ts#ArrayDequeOptions
+### .#ArrayDequeOptions
 export interface ArrayDequeOptions<T> {
   initialCapacity?: number;
   eq?: Eq<T>;
 }
 
-### build/index.d.ts#ArrayList
+### .#ArrayList
 export declare class ArrayList<T> implements List<T>, RandomAccess {
   readonly supportsRandomAccess: true;
   constructor(options?: ArrayListOptions<T>);
@@ -1070,18 +500,18 @@ export declare class ArrayList<T> implements List<T>, RandomAccess {
   trimToSize(): void;
 }
 
-### build/index.d.ts#ArrayListOptions
+### .#ArrayListOptions
 export interface ArrayListOptions<T> {
   initialCapacity?: number;
   eq?: Eq<T>;
 }
 
-### build/index.d.ts#Async
+### .#Async
 export interface Async<T> {
   [Symbol.asyncIterator](): AsyncIterator<T>;
 }
 
-### build/index.d.ts#AsyncQueue
+### .#AsyncQueue
 export declare class AsyncQueue<T> implements AsyncQueue$1<T> {
   constructor(options?: AsyncQueueOptions);
   get size(): number;
@@ -1112,40 +542,27 @@ export declare class AsyncQueue<T> implements AsyncQueue$1<T> {
   toString(): string;
 }
 
-### build/index.d.ts#AsyncQueue$1
-interface AsyncQueue$1<T> extends AsyncIterable<T> {
-  readonly size: number;
-  readonly isEmpty: boolean;
-  put(element: T): Promise<void>;
-  take(): Promise<T>;
-  tryPut(element: T): boolean;
-  tryTake(): T | undefined;
-  peek(): Promise<T>;
-  close(): void;
-  readonly isClosed: boolean;
-}
-
-### build/index.d.ts#AsyncQueueOptions
+### .#AsyncQueueOptions
 export interface AsyncQueueOptions {
   capacity?: number;
   timeout?: number;
 }
 
-### build/index.d.ts#Bounded
+### .#Bounded
 export interface Bounded {
   readonly capacity: number;
   readonly isFull: boolean;
   readonly remainingCapacity: number;
 }
 
-### build/index.d.ts#BoundedCollection
+### .#BoundedCollection
 export interface BoundedCollection {
   readonly capacity: number;
   readonly isFull: boolean;
   readonly remainingCapacity: number;
 }
 
-### build/index.d.ts#BoundedOptions
+### .#BoundedOptions
 interface BoundedOptions<T> {
   capacity: number;
   policy?: OverflowPolicy;
@@ -1153,7 +570,7 @@ interface BoundedOptions<T> {
   clock?: Clock;
 }
 
-### build/index.d.ts#Collection
+### .#Collection
 export interface Collection<T> extends ReadonlyCollection<T> {
   add(element: T): boolean;
   addAll(other: Iterable<T>): boolean;
@@ -1163,7 +580,7 @@ export interface Collection<T> extends ReadonlyCollection<T> {
   clear(): void;
 }
 
-### build/index.d.ts#CollectionEvents
+### .#CollectionEvents
 export interface CollectionEvents<T> {
   add: {
     value: T;
@@ -1175,7 +592,7 @@ export interface CollectionEvents<T> {
   clear: {};
 }
 
-### build/index.d.ts#Collector
+### .#Collector
 export interface Collector<T, A, R> {
   supplier: () => A;
   accumulator: (acc: A, element: T) => A;
@@ -1183,10 +600,10 @@ export interface Collector<T, A, R> {
   finisher: (acc: A) => R;
 }
 
-### build/index.d.ts#Compare
+### .#Compare
 export type Compare<T> = (a: T, b: T) => number;
 
-### build/index.d.ts#Deque
+### .#Deque
 interface Deque<T> extends Queue<T> {
   addFirst(element: T): void;
   offerFirst(element: T): boolean;
@@ -1204,7 +621,7 @@ interface Deque<T> extends Queue<T> {
   pop(): T;
 }
 
-### build/index.d.ts#DequeEvents
+### .#DequeEvents
 export interface DequeEvents<T> {
   addFirst: {
     value: T;
@@ -1227,14 +644,14 @@ export interface DequeEvents<T> {
   clear: {};
 }
 
-### build/index.d.ts#ElementRemoval
+### .#ElementRemoval
 export interface ElementRemoval<T> {
   readonly value: T;
   readonly end?: "first" | "last";
   readonly reason: RemovalReason;
 }
 
-### build/index.d.ts#Emitter
+### .#Emitter
 export declare class Emitter<E extends EventMap> {
   on<K extends keyof E>(event: K, listener: Listener<E[K]>): Unsubscribe;
   once<K extends keyof E>(event: K, listener: Listener<E[K]>): Unsubscribe;
@@ -1246,27 +663,27 @@ export declare class Emitter<E extends EventMap> {
   dispose(): void;
 }
 
-### build/index.d.ts#Entry
+### .#Entry
 export interface Entry<K, V> {
   readonly key: K;
   readonly value: V;
 }
 
-### build/index.d.ts#Eq
+### .#Eq
 export type Eq<T> = (a: T, b: T) => boolean;
 
-### build/index.d.ts#EventMap
+### .#EventMap
 export type EventMap = Record<string, any>;
 
-### build/index.d.ts#Evented
+### .#Evented
 export interface Evented<E extends Record<string, any>> {
   on<K extends keyof E>(event: K, handler: (payload: E[K]) => void): () => void;
 }
 
-### build/index.d.ts#Hash
+### .#Hash
 export type Hash<T> = (value: T) => number;
 
-### build/index.d.ts#HashMap
+### .#HashMap
 export declare class HashMap<K, V> implements MapLike<K, V> {
   constructor(options?: HashMapOptions<K, V>);
   get size(): number;
@@ -1307,7 +724,7 @@ export declare class HashMap<K, V> implements MapLike<K, V> {
   };
 }
 
-### build/index.d.ts#HashMapOptions
+### .#HashMapOptions
 export interface HashMapOptions<K, V> {
   initialCapacity?: number;
   loadFactor?: number;
@@ -1318,7 +735,7 @@ export interface HashMapOptions<K, V> {
   valueEq?: Eq<V>;
 }
 
-### build/index.d.ts#HashSet
+### .#HashSet
 export declare class HashSet<T> implements Set$1<T> {
   constructor(options?: HashSetOptions<T>);
   get size(): number;
@@ -1347,7 +764,7 @@ export declare class HashSet<T> implements Set$1<T> {
   toString(): string;
 }
 
-### build/index.d.ts#HashSetOptions
+### .#HashSetOptions
 export interface HashSetOptions<T> {
   initialCapacity?: number;
   loadFactor?: number;
@@ -1355,24 +772,24 @@ export interface HashSetOptions<T> {
   hash?: Hash<T>;
 }
 
-### build/index.d.ts#IntegerRange
+### .#IntegerRange
 export interface IntegerRange {
   readonly start: number;
   readonly end: number;
 }
 
-### build/index.d.ts#KeyCheckOptions
+### .#KeyCheckOptions
 interface KeyCheckOptions {
   readonly maxLength?: number;
 }
 
-### build/index.d.ts#KeyedItem
+### .#KeyedItem
 interface KeyedItem {
   readonly id: string;
   readonly key: string;
 }
 
-### build/index.d.ts#LRUCache
+### .#LRUCache
 export declare class LRUCache<K, V> {
   constructor(capacity: number | LRUCacheOptions<K, V>, onEvict?: ((key: K, value: V) => void) | undefined);
   get size(): number;
@@ -1388,14 +805,14 @@ export declare class LRUCache<K, V> {
   entries(): IterableIterator<[K, V]>;
 }
 
-### build/index.d.ts#LRUCacheOptions
+### .#LRUCacheOptions
 export interface LRUCacheOptions<K, V> {
   capacity?: number | undefined;
   size?: LRUSizeBound<K, V> | undefined;
   onEvict?: ((key: K, value: V) => void) | undefined;
 }
 
-### build/index.d.ts#LRUOptions
+### .#LRUOptions
 export interface LRUOptions {
   capacity: number;
   onEvict?: (info: {
@@ -1406,13 +823,13 @@ export interface LRUOptions {
   clock?: Clock;
 }
 
-### build/index.d.ts#LRUSizeBound
+### .#LRUSizeBound
 export interface LRUSizeBound<K, V> {
   max: number;
   of: (value: V, key: K) => number;
 }
 
-### build/index.d.ts#LinkedHashMap
+### .#LinkedHashMap
 export declare class LinkedHashMap<K, V> implements MapLike<K, V> {
   constructor(options?: LinkedHashMapOptions<K, V>);
   get size(): number;
@@ -1448,7 +865,7 @@ export declare class LinkedHashMap<K, V> implements MapLike<K, V> {
   toString(): string;
 }
 
-### build/index.d.ts#LinkedHashMapOptions
+### .#LinkedHashMapOptions
 export interface LinkedHashMapOptions<K, V> {
   initialCapacity?: number;
   loadFactor?: number;
@@ -1458,7 +875,7 @@ export interface LinkedHashMapOptions<K, V> {
   accessOrder?: boolean;
 }
 
-### build/index.d.ts#LinkedList
+### .#LinkedList
 export declare class LinkedList<T> implements List<T>, Deque<T> {
   constructor(options?: LinkedListOptions<T>);
   get size(): number;
@@ -1514,12 +931,12 @@ export declare class LinkedList<T> implements List<T>, Deque<T> {
   toString(): string;
 }
 
-### build/index.d.ts#LinkedListOptions
+### .#LinkedListOptions
 export interface LinkedListOptions<T> {
   eq?: Eq<T>;
 }
 
-### build/index.d.ts#List
+### .#List
 export interface List<T> extends ReadonlyList<T>, Collection<T> {
   set(index: number, element: T): T;
   insert(index: number, element: T): void;
@@ -1535,7 +952,7 @@ export interface List<T> extends ReadonlyList<T>, Collection<T> {
   unshift(element: T): void;
 }
 
-### build/index.d.ts#ListEvents
+### .#ListEvents
 export interface ListEvents<T> {
   add: {
     value: T;
@@ -1556,28 +973,28 @@ export interface ListEvents<T> {
   reverse: {};
 }
 
-### build/index.d.ts#Listener
+### .#Listener
 export type Listener<P> = (payload: P) => void;
 
-### build/index.d.ts#ListenerErrorHandler
+### .#ListenerErrorHandler
 type ListenerErrorHandler = (error: unknown) => void;
 
-### build/index.d.ts#LockMode
+### .#LockMode
 export type LockMode = "shared" | "exclusive";
 
-### build/index.d.ts#LockOptions
+### .#LockOptions
 export interface LockOptions {
   readonly signal?: AbortSignal | undefined;
 }
 
-### build/index.d.ts#LruMemo
+### .#LruMemo
 export interface LruMemo<K, V> {
   (key: K): V;
   readonly size: () => number;
   readonly clear: () => void;
 }
 
-### build/index.d.ts#MapEvents
+### .#MapEvents
 export interface MapEvents<K, V> {
   set: {
     key: K;
@@ -1592,7 +1009,7 @@ export interface MapEvents<K, V> {
   clear: {};
 }
 
-### build/index.d.ts#MapLike
+### .#MapLike
 export interface MapLike<K, V> extends ReadonlyMapLike<K, V> {
   set(key: K, value: V): V | undefined;
   setIfAbsent(key: K, value: V): V;
@@ -1608,17 +1025,17 @@ export interface MapLike<K, V> extends ReadonlyMapLike<K, V> {
   clear(): void;
 }
 
-### build/index.d.ts#MapRemoval
+### .#MapRemoval
 export interface MapRemoval<K, V> {
   readonly key: K;
   readonly value: V;
   readonly reason: RemovalReason;
 }
 
-### build/index.d.ts#Middleware
+### .#Middleware
 export type Middleware<In = any, Out extends In = In> = (next: In) => Out;
 
-### build/index.d.ts#NavigableMap
+### .#NavigableMap
 export interface NavigableMap<K, V> extends SortedMap<K, V> {
   floorKey(key: K): K | undefined;
   ceilingKey(key: K): K | undefined;
@@ -1636,7 +1053,7 @@ export interface NavigableMap<K, V> extends SortedMap<K, V> {
   descendingKeys(): Iterable<K>;
 }
 
-### build/index.d.ts#NavigableSet
+### .#NavigableSet
 export interface NavigableSet<T> extends SortedSet<T> {
   floor(element: T): T | undefined;
   ceiling(element: T): T | undefined;
@@ -1648,7 +1065,7 @@ export interface NavigableSet<T> extends SortedSet<T> {
   descendingIterator(): Iterator<T>;
 }
 
-### build/index.d.ts#OverflowContext
+### .#OverflowContext
 export interface OverflowContext<T> {
   readonly newElement: T;
   readonly currentSize: number;
@@ -1656,13 +1073,13 @@ export interface OverflowContext<T> {
   readonly timestamp: number;
 }
 
-### build/index.d.ts#OverflowHandler
+### .#OverflowHandler
 export type OverflowHandler<T> = (context: OverflowContext<T>) => void;
 
-### build/index.d.ts#OverflowPolicy
+### .#OverflowPolicy
 export type OverflowPolicy = "throw" | "drop-oldest" | "drop-newest" | "reject" | "grow" | "block";
 
-### build/index.d.ts#PartsLimit
+### .#PartsLimit
 export type PartsLimit<T> = {
   readonly count: number;
   readonly bytes?: undefined;
@@ -1673,58 +1090,20 @@ export type PartsLimit<T> = {
   readonly bytesOf: (value: T) => number;
 };
 
-### build/index.d.ts#Point
+### .#Point
 interface Point {
   readonly x: number;
   readonly y: number;
 }
 
-### build/index.d.ts#PriorityQueue
-interface PriorityQueue<T> extends Queue<T> {
-  readonly compare: Compare<T>;
-  readonly comparator: Compare<T> | undefined;
-}
-
-### build/index.d.ts#PriorityQueue$1
-declare class PriorityQueue$1<T> implements PriorityQueue<T> {
-  constructor(options?: PriorityQueueOptions<T>);
-  get size(): number;
-  get isEmpty(): boolean;
-  get eq(): Eq<T>;
-  get compare(): Compare<T>;
-  get comparator(): Compare<T>;
-  offer(element: T): boolean;
-  poll(): T;
-  pollOrUndefined(): T | undefined;
-  peek(): T;
-  peekOrUndefined(): T | undefined;
-  enqueue(element: T): boolean;
-  dequeue(): T;
-  add(element: T): boolean;
-  addAll(other: Iterable<T>): boolean;
-  contains(element: T): boolean;
-  containsAll(other: Iterable<T>): boolean;
-  remove(element: T): boolean;
-  removeAll(other: Iterable<T>): boolean;
-  retainAll(other: Iterable<T>): boolean;
-  clear(): void;
-  [Symbol.iterator](): Iterator<T>;
-  forEach(action: (element: T, index: number) => void): void;
-  toArray(): T[];
-  toSortedArray(): T[];
-  clone(): PriorityQueue$1<T>;
-  validate(): boolean;
-  toString(): string;
-}
-
-### build/index.d.ts#PriorityQueueOptions
+### .#PriorityQueueOptions
 export interface PriorityQueueOptions<T> {
   initialCapacity?: number;
   compare?: Compare<T>;
   eq?: Eq<T>;
 }
 
-### build/index.d.ts#Queue
+### .#Queue
 interface Queue<T> extends ReadonlyQueue<T>, Collection<T> {
   offer(element: T): boolean;
   poll(): T;
@@ -1733,7 +1112,7 @@ interface Queue<T> extends ReadonlyQueue<T>, Collection<T> {
   dequeue(): T;
 }
 
-### build/index.d.ts#QueueEvents
+### .#QueueEvents
 export interface QueueEvents<T> {
   enqueue: {
     value: T;
@@ -1748,18 +1127,18 @@ export interface QueueEvents<T> {
   clear: {};
 }
 
-### build/index.d.ts#RandomAccess
+### .#RandomAccess
 export interface RandomAccess {
   readonly supportsRandomAccess: true;
 }
 
-### build/index.d.ts#RangeSet
+### .#RangeSet
 export type RangeSet = readonly IntegerRange[];
 
-### build/index.d.ts#Readonly
+### .#Readonly
 export type Readonly<C extends Collection<any>> = C extends Collection<infer T> ? ReadonlyCollection<T> : never;
 
-### build/index.d.ts#ReadonlyCollection
+### .#ReadonlyCollection
 export interface ReadonlyCollection<T> extends Iterable<T> {
   readonly size: number;
   readonly isEmpty: boolean;
@@ -1770,7 +1149,7 @@ export interface ReadonlyCollection<T> extends Iterable<T> {
   readonly eq: Eq<T>;
 }
 
-### build/index.d.ts#ReadonlyList
+### .#ReadonlyList
 export interface ReadonlyList<T> extends ReadonlyCollection<T> {
   get(index: number): T;
   indexOf(element: T, fromIndex?: number): number;
@@ -1780,7 +1159,7 @@ export interface ReadonlyList<T> extends ReadonlyCollection<T> {
   last(): T;
 }
 
-### build/index.d.ts#ReadonlyMapLike
+### .#ReadonlyMapLike
 export interface ReadonlyMapLike<K, V> extends Iterable<Entry<K, V>> {
   readonly size: number;
   readonly isEmpty: boolean;
@@ -1797,38 +1176,38 @@ export interface ReadonlyMapLike<K, V> extends Iterable<Entry<K, V>> {
   readonly valueEq: Eq<V>;
 }
 
-### build/index.d.ts#ReadonlyOptions
+### .#ReadonlyOptions
 export interface ReadonlyOptions {
   errorMessage?: string;
 }
 
-### build/index.d.ts#ReadonlyQueue
+### .#ReadonlyQueue
 interface ReadonlyQueue<T> extends ReadonlyCollection<T> {
   peek(): T;
   peekOrUndefined(): T | undefined;
 }
 
-### build/index.d.ts#ReadonlySet
+### .#ReadonlySet
 export interface ReadonlySet<T> extends ReadonlyCollection<T> {
   contains(element: T): boolean;
   containsAll(other: Iterable<T>): boolean;
 }
 
-### build/index.d.ts#RemovalChannel
+### .#RemovalChannel
 export interface RemovalChannel<R> {
   on(listener: Listener<R>): Unsubscribe;
 }
 
-### build/index.d.ts#RemovalReason
+### .#RemovalReason
 export type RemovalReason = "drop" | "evict" | "expire";
 
-### build/index.d.ts#RemovalSource
+### .#RemovalSource
 export interface RemovalSource<R> {
   readonly channel: RemovalChannel<R>;
   emit(removal: R): void;
 }
 
-### build/index.d.ts#RwLock
+### .#RwLock
 export interface RwLock {
   readonly shared: number;
   readonly exclusive: boolean;
@@ -1837,7 +1216,7 @@ export interface RwLock {
   run<R>(mode: LockMode, task: () => R | PromiseLike<R>, options?: LockOptions): Promise<R>;
 }
 
-### build/index.d.ts#SafeDequeOperations
+### .#SafeDequeOperations
 export interface SafeDequeOperations<T> extends SafeQueueOperations<T> {
   peekFirst(): Optional<T>;
   peekLast(): Optional<T>;
@@ -1846,7 +1225,7 @@ export interface SafeDequeOperations<T> extends SafeQueueOperations<T> {
   pop(): Optional<T>;
 }
 
-### build/index.d.ts#SafeListOperations
+### .#SafeListOperations
 export interface SafeListOperations<T> {
   get(index: number): Optional<T>;
   set(index: number, element: T): Result<T, string>;
@@ -1857,21 +1236,21 @@ export interface SafeListOperations<T> {
   shift(): Optional<T>;
 }
 
-### build/index.d.ts#SafeMapOperations
+### .#SafeMapOperations
 export interface SafeMapOperations<K, V> {
   get(key: K): Optional<V>;
   set(key: K, value: V): Result<V | undefined, string>;
   delete(key: K): Result<V | undefined, string>;
 }
 
-### build/index.d.ts#SafeQueueOperations
+### .#SafeQueueOperations
 export interface SafeQueueOperations<T> {
   peek(): Optional<T>;
   poll(): Optional<T>;
   dequeue(): Optional<T>;
 }
 
-### build/index.d.ts#Semaphore
+### .#Semaphore
 export interface Semaphore {
   readonly permits: number;
   readonly available: number;
@@ -1880,21 +1259,12 @@ export interface Semaphore {
   run<R>(task: () => R | PromiseLike<R>): Promise<R>;
 }
 
-### build/index.d.ts#Set$1
-interface Set$1<T> extends ReadonlySet<T>, Collection<T> {
-  add(element: T): boolean;
-  remove(element: T): boolean;
-  addAll(other: Iterable<T>): boolean;
-  removeAll(other: Iterable<T>): boolean;
-  retainAll(other: Iterable<T>): boolean;
-}
-
-### build/index.d.ts#Settled
+### .#Settled
 export type Settled<T> = {
   readonly index: number;
 } & PromiseSettledResult<T>;
 
-### build/index.d.ts#SortedMap
+### .#SortedMap
 export interface SortedMap<K, V> extends MapLike<K, V> {
   readonly comparator: Compare<K>;
   firstKey(): K;
@@ -1904,7 +1274,7 @@ export interface SortedMap<K, V> extends MapLike<K, V> {
   subMap(fromKey: K, toKey: K): SortedMap<K, V>;
 }
 
-### build/index.d.ts#SortedSet
+### .#SortedSet
 export interface SortedSet<T> extends Set$1<T> {
   readonly comparator: Compare<T>;
   first(): T;
@@ -1914,7 +1284,7 @@ export interface SortedSet<T> extends Set$1<T> {
   subSet(fromElement: T, toElement: T): SortedSet<T>;
 }
 
-### build/index.d.ts#Stack
+### .#Stack
 export interface Stack<T> extends Iterable<T> {
   readonly size: number;
   readonly isEmpty: boolean;
@@ -1925,7 +1295,7 @@ export interface Stack<T> extends Iterable<T> {
   search(element: T): number;
 }
 
-### build/index.d.ts#StorageListeners
+### .#StorageListeners
 export declare class StorageListeners<E> {
   constructor(onError?: ListenerErrorHandler);
   get size(): number;
@@ -1934,7 +1304,47 @@ export declare class StorageListeners<E> {
   clear(): void;
 }
 
-### build/index.d.ts#SummaryStatistics
+### .#SummaryLocation
+export interface SummaryLocation<Leaf> {
+  readonly index: number;
+  readonly leaf: Leaf;
+  readonly offset: number;
+}
+
+### .#SummaryMonoid
+export interface SummaryMonoid<Summary> {
+  readonly empty: Summary;
+  readonly combine: (left: Summary, right: Summary) => Summary;
+}
+
+### .#SummaryNode
+export interface SummaryNode<Leaf, Summary> {
+  readonly left: SummaryNode<Leaf, Summary> | null;
+  readonly leaf: Leaf;
+  readonly own: Summary;
+  readonly inner: Summary;
+  readonly right: SummaryNode<Leaf, Summary> | null;
+  readonly height: number;
+  readonly size: number;
+  readonly summary: Summary;
+}
+
+### .#SummarySearch
+export interface SummarySearch<Leaf, Summary> {
+  readonly index: number;
+  readonly leaf: Leaf;
+  readonly before: Summary;
+  readonly through: Summary;
+}
+
+### .#SummarySpec
+export interface SummarySpec<Leaf, Summary> {
+  readonly monoid: SummaryMonoid<Summary>;
+  readonly measure: (leaf: Leaf) => Summary;
+  readonly merge?: (left: Leaf, right: Leaf) => Leaf | undefined;
+}
+
+### .#SummaryStatistics
 export interface SummaryStatistics {
   count: number;
   sum: number;
@@ -1943,7 +1353,7 @@ export interface SummaryStatistics {
   average: number;
 }
 
-### build/index.d.ts#SummaryTree
+### .#SummaryTree
 export declare class SummaryTree<Leaf, Summary> implements Iterable<Leaf> {
   readonly record: SummaryTreeRecord<Leaf, Summary>;
   private constructor();
@@ -1972,7 +1382,13 @@ export declare class SummaryTree<Leaf, Summary> implements Iterable<Leaf> {
   toArray(): Leaf[];
 }
 
-### build/index.d.ts#TTLCache
+### .#SummaryTreeRecord
+export interface SummaryTreeRecord<Leaf, Summary> {
+  readonly spec: SummarySpec<Leaf, Summary>;
+  readonly root: SummaryNode<Leaf, Summary> | null;
+}
+
+### .#TTLCache
 export declare class TTLCache<K, V> {
   constructor(ttl: number, checkInterval?: number, onExpire?: ((key: K, value: V) => void) | undefined, clock?: Clock);
   get size(): number;
@@ -1990,7 +1406,7 @@ export declare class TTLCache<K, V> {
   entries(): IterableIterator<[K, V]>;
 }
 
-### build/index.d.ts#TTLOptions
+### .#TTLOptions
 export interface TTLOptions {
   ttl: number;
   checkInterval?: number;
@@ -2003,7 +1419,7 @@ export interface TTLOptions {
   clock?: Clock;
 }
 
-### build/index.d.ts#TreeMap
+### .#TreeMap
 export declare class TreeMap<K, V> implements NavigableMap<K, V> {
   constructor(options?: TreeMapOptions<K, V>);
   get size(): number;
@@ -2057,14 +1473,14 @@ export declare class TreeMap<K, V> implements NavigableMap<K, V> {
   toString(): string;
 }
 
-### build/index.d.ts#TreeMapOptions
+### .#TreeMapOptions
 export interface TreeMapOptions<K, V> {
   compare?: Compare<K>;
   eq?: Eq<K>;
   valueEq?: Eq<V>;
 }
 
-### build/index.d.ts#TreeSet
+### .#TreeSet
 export declare class TreeSet<T> implements NavigableSet<T> {
   constructor(options?: TreeSetOptions<T>);
   get size(): number;
@@ -2106,58 +1522,58 @@ export declare class TreeSet<T> implements NavigableSet<T> {
   toString(): string;
 }
 
-### build/index.d.ts#TreeSetOptions
+### .#TreeSetOptions
 export interface TreeSetOptions<T> {
   compare?: Compare<T>;
   eq?: Eq<T>;
 }
 
-### build/index.d.ts#UniqueKeysOptions
+### .#UniqueKeysOptions
 export interface UniqueKeysOptions {
   readonly separator?: string;
   readonly first?: (index: number, copy: number) => number;
 }
 
-### build/index.d.ts#Unsubscribe
+### .#Unsubscribe
 export type Unsubscribe = () => void;
 
-### build/index.d.ts#addRange
+### .#addRange
 export declare function addRange(set: readonly IntegerRange[], range: IntegerRange): IntegerRange[];
 
-### build/index.d.ts#arrayDeque
+### .#arrayDeque
 export declare function arrayDeque<T>(optionsOrElements?: ArrayDequeOptions<T> | Iterable<T>): ArrayDeque<T>;
 
-### build/index.d.ts#arrayList
+### .#arrayList
 export declare function arrayList<T>(optionsOrElements?: ArrayListOptions<T> | Iterable<T>): ArrayList<T>;
 
-### build/index.d.ts#asSettled
+### .#asSettled
 export declare function asSettled<T>(promises: Iterable<Promise<T>>): AsyncGenerator<Settled<T>, void, undefined>;
 
-### build/index.d.ts#asyncQueue
+### .#asyncQueue
 export declare function asyncQueue<T>(options?: AsyncQueueOptions): AsyncQueue<T>;
 
-### build/index.d.ts#average
+### .#average
 export declare function average(iterable: Iterable<number>): number | undefined;
 
-### build/index.d.ts#averagingNumber
+### .#averagingNumber
 export declare function averagingNumber<T>(mapper: (element: T) => number): Collector<T, RunningSummary, number>;
 
-### build/index.d.ts#blockMethods
+### .#blockMethods
 export declare const blockMethods: <C extends object>(target: C, mutatingMethods: Set<string | symbol>, errorMessage?: string) => C;
 
-### build/index.d.ts#booleanCompare
+### .#booleanCompare
 export declare const booleanCompare: Compare<boolean>;
 
-### build/index.d.ts#bounded
+### .#bounded
 export declare function bounded<C extends Collection<any>>(options: BoundedOptions<any>): Middleware<C, C & BoundedCollection$1>;
 
-### build/index.d.ts#boundedDeque
+### .#boundedDeque
 export declare function boundedDeque<T>(options: BoundedOptions<T>): Middleware<Deque<T>, Deque<T> & BoundedCollection$1>;
 
-### build/index.d.ts#boundedList
+### .#boundedList
 export declare function boundedList<T>(options: BoundedOptions<T>): Middleware<List<T>, List<T> & BoundedCollection$1>;
 
-### build/index.d.ts#boundedMap
+### .#boundedMap
 export declare function boundedMap<K, V>(options: Omit<BoundedOptions<V>, "onOverflow"> & {
   onOverflow?: (context: Omit<OverflowContext<V>, "newElement"> & {
     key: K;
@@ -2165,488 +1581,466 @@ export declare function boundedMap<K, V>(options: Omit<BoundedOptions<V>, "onOve
   }) => void;
 }): Middleware<MapLike<K, V>, MapLike<K, V> & BoundedCollection$1>;
 
-### build/index.d.ts#boundedQueue
+### .#boundedQueue
 export declare function boundedQueue<T>(options: BoundedOptions<T>): Middleware<Queue<T>, Queue<T> & BoundedCollection$1>;
 
-### build/index.d.ts#buildList
+### .#buildList
 export declare function buildList<T>(builder: (list: ArrayList<T>) => void): ArrayList<T>;
 
-### build/index.d.ts#buildMap
+### .#buildMap
 export declare function buildMap<K, V>(builder: (map: HashMap<K, V>) => void): HashMap<K, V>;
 
-### build/index.d.ts#bundle
+### .#bundle
 export declare const bundle: typeof compose;
 
-### build/index.d.ts#chunk
+### .#chunk
 export declare function chunk<T>(iterable: Iterable<T>, size: number): Generator<T[]>;
 
-### build/index.d.ts#collect
+### .#collect
 export declare function collect<T, A, R>(iterable: Iterable<T>, collector: Collector<T, A, R>): R;
 
-### build/index.d.ts#combineHashes
+### .#combineHashes
 export declare const combineHashes: (...hashes: number[]) => number;
 
-### build/index.d.ts#compareKeys
+### .#compareKeys
 export declare function compareKeys(a: string, b: string): number;
 
-### build/index.d.ts#comparing
+### .#comparing
 export declare const comparing: <T, K extends keyof T = keyof T>(keyOrFn: K | ((value: T) => any), compare?: Compare<any>) => Compare<T>;
 
-### build/index.d.ts#comparingKey
+### .#comparingKey
 export declare const comparingKey: <T, K>(keyExtractor: (value: T) => K, keyCompare?: Compare<K>) => Compare<T>;
 
-### build/index.d.ts#compose
+### .#compose
 export declare function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Stacked<L>;
 
-### build/index.d.ts#concat
+### .#concat
 export declare function concat<T>(...iterables: Iterable<T>[]): Generator<T>;
 
-### build/index.d.ts#count
+### .#count
 export declare function count<T>(iterable: Iterable<T>, predicate?: (value: T) => boolean): number;
 
-### build/index.d.ts#counting
+### .#counting
 export declare function counting<T>(): Collector<T, number, number>;
 
-### build/index.d.ts#createEmitter
+### .#createEmitter
 export declare const createEmitter: <E extends EventMap>() => Emitter<E>;
 
-### build/index.d.ts#dateCompare
+### .#dateCompare
 export declare const dateCompare: Compare<Date>;
 
-### build/index.d.ts#deepEq
+### .#deepEq
 export declare const deepEq: Eq<any>;
 
-### build/index.d.ts#defaultCompare
+### .#defaultCompare
 export declare const defaultCompare: Compare<any>;
 
-### build/index.d.ts#defaultEq
+### .#defaultEq
 export declare const defaultEq: Eq<any>;
 
-### build/index.d.ts#defaultHash
+### .#defaultHash
 export declare const defaultHash: Hash<any>;
 
-### build/index.d.ts#delegate
+### .#delegate
 export declare const delegate: <C extends object, T extends C>(target: T, wrapper: Partial<C>) => C;
 
-### build/index.d.ts#distinct
+### .#distinct
 export declare function distinct<T, K = T>(iterable: Iterable<T>, keyFn?: (value: T) => K): Generator<T>;
 
-### build/index.d.ts#distinctConsecutive
+### .#distinctConsecutive
 export declare function distinctConsecutive<T, K = T>(iterable: Iterable<T>, keyFn?: (value: T) => K): Generator<T>;
 
-### build/index.d.ts#dropIndex
+### .#dropIndex
 export declare function dropIndex(point: Point, centers: readonly Point[], rowTolerance?: number): number;
 
-### build/index.d.ts#emptyList
+### .#emptyList
 export declare function emptyList<T>(): List<T>;
 
-### build/index.d.ts#emptyMap
+### .#emptyMap
 export declare function emptyMap<K, V>(): MapLike<K, V>;
 
-### build/index.d.ts#emptyQueue
+### .#emptyQueue
 export declare function emptyQueue<T>(): Queue<T>;
 
-### build/index.d.ts#enhanceMethod
+### .#enhanceMethod
 export declare const enhanceMethod: <C extends object, K extends keyof C & string>(methodName: K, enhancer: (original: C[K] extends ((...args: infer Args) => infer R) ? (...args: Args) => R : never, args: C[K] extends ((...args: infer Args) => any) ? Args : never) => C[K] extends ((...args: any[]) => infer R) ? R : never) => Middleware<C>;
 
-### build/index.d.ts#enumerate
+### .#enumerate
 export declare function enumerate<T>(iterable: Iterable<T>): Generator<[number, T]>;
 
-### build/index.d.ts#eqBy
+### .#eqBy
 export declare const eqBy: <T, K extends keyof T = keyof T>(keyOrFn: K | ((value: T) => any)) => Eq<T>;
 
-### build/index.d.ts#evented
+### .#evented
 export declare function evented<T>(): Middleware<Collection<T>, Collection<T> & {
   on<E extends keyof CollectionEvents<T>>(event: E, listener: (payload: CollectionEvents<T>[E]) => void): Unsubscribe;
 }>;
 
-### build/index.d.ts#eventedDeque
+### .#eventedDeque
 export declare function eventedDeque<T>(): Middleware<Deque<T>, Deque<T> & {
   on<E extends keyof DequeEvents<T>>(event: E, listener: (payload: DequeEvents<T>[E]) => void): Unsubscribe;
 }>;
 
-### build/index.d.ts#eventedList
+### .#eventedList
 export declare function eventedList<T>(): Middleware<List<T>, List<T> & {
   on<E extends keyof ListEvents<T>>(event: E, listener: (payload: ListEvents<T>[E]) => void): Unsubscribe;
 }>;
 
-### build/index.d.ts#eventedMap
+### .#eventedMap
 export declare function eventedMap<K, V>(): Middleware<MapLike<K, V>, MapLike<K, V> & {
   on<E extends keyof MapEvents<K, V>>(event: E, listener: (payload: MapEvents<K, V>[E]) => void): Unsubscribe;
 }>;
 
-### build/index.d.ts#eventedQueue
+### .#eventedQueue
 export declare function eventedQueue<T>(): Middleware<Queue<T>, Queue<T> & {
   on<E extends keyof QueueEvents<T>>(event: E, listener: (payload: QueueEvents<T>[E]) => void): Unsubscribe;
 }>;
 
-### build/index.d.ts#every
+### .#every
 export declare function every<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): boolean;
 
-### build/index.d.ts#filter
+### .#filter
 export declare function filter<T>(iterable: Iterable<T>, predicate: (value: T, index: number) => boolean): Generator<T>;
 
-### build/index.d.ts#filtering
+### .#filtering
 export declare function filtering<T, A, R>(predicate: (element: T) => boolean, downstream: Collector<T, A, R>): Collector<T, A, R>;
 
-### build/index.d.ts#find
+### .#find
 export declare function find<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): T | undefined;
 
-### build/index.d.ts#first
+### .#first
 export declare function first<T>(): Collector<T, T | undefined, T | undefined>;
 
-### build/index.d.ts#flatMap
+### .#flatMap
 export declare function flatMap<T, U>(iterable: Iterable<T>, fn: (value: T, index: number) => Iterable<U>): Generator<U>;
 
-### build/index.d.ts#flatMapping
+### .#flatMapping
 export declare function flatMapping<T, U, A, R>(mapper: (element: T) => Iterable<U>, downstream: Collector<U, A, R>): Collector<T, A, R>;
 
-### build/index.d.ts#flatten
+### .#flatten
 export declare function flatten<T>(iterable: Iterable<Iterable<T>>): Generator<T>;
 
-### build/index.d.ts#groupBy
+### .#groupBy
 export declare function groupBy<T, K>(iterable: Iterable<T>, keyExtractor: (value: T) => K): HashMap<K, ArrayList<T>>;
 
-### build/index.d.ts#groupingBy
+### .#groupingBy
 export declare function groupingBy<T, K>(classifier: (element: T) => K): Collector<T, HashMap<K, ArrayList<T>>, HashMap<K, ArrayList<T>>>;
 
-### build/index.d.ts#groupingByWith
+### .#groupingByWith
 export declare function groupingByWith<T, K, A, D>(classifier: (element: T) => K, downstream: Collector<T, A, D>): Collector<T, HashMap<K, A>, HashMap<K, D>>;
 
-### build/index.d.ts#hasCapability
+### .#hasCapability
 export declare const hasCapability: <C extends Collection<any>, K extends keyof any>(collection: C, capability: K) => collection is C & Record<K, unknown>;
 
-### build/index.d.ts#hashBy
+### .#hashBy
 export declare const hashBy: <T>(accessor: (value: T) => any) => Hash<T>;
 
-### build/index.d.ts#hashMap
+### .#hashMap
 export declare function hashMap<K, V>(optionsOrEntries?: HashMapOptions<K, V> | Iterable<readonly [K, V]>): HashMap<K, V>;
 
-### build/index.d.ts#hashNumber
+### .#hashNumber
 export declare const hashNumber: (num: number) => number;
 
-### build/index.d.ts#hashSet
+### .#hashSet
 export declare function hashSet<T>(optionsOrElements?: HashSetOptions<T> | Iterable<T>): HashSet<T>;
 
-### build/index.d.ts#hashString
+### .#hashString
 export declare const hashString: (str: string) => number;
 
-### build/index.d.ts#immutableListOf
+### .#immutableListOf
 export declare function immutableListOf<T>(...elements: T[]): List<T>;
 
-### build/index.d.ts#immutableMapOf
+### .#immutableMapOf
 export declare function immutableMapOf<K, V>(...entries: [K, V][]): MapLike<K, V>;
 
-### build/index.d.ts#interceptMethods
+### .#interceptMethods
 export declare const interceptMethods: <C extends object>(target: C, interceptor: (target: C, method: keyof C, args: unknown[]) => unknown) => C;
 
-### build/index.d.ts#intersectRanges
+### .#intersectRanges
 export declare function intersectRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): IntegerRange[];
 
-### build/index.d.ts#isIntegerRange
+### .#isIntegerRange
 export declare function isIntegerRange(value: unknown): value is IntegerRange;
 
-### build/index.d.ts#isValidKey
+### .#isValidKey
 export declare function isValidKey(key: unknown, options?: KeyCheckOptions): key is string;
 
-### build/index.d.ts#joining
+### .#joining
 export declare function joining<T>(delimiter?: string, prefix?: string, suffix?: string): Collector<T, string[], string>;
 
-### build/index.d.ts#keyBetween
+### .#keyBetween
 export declare function keyBetween(prev: string | null | undefined, next: string | null | undefined): string;
 
-### build/index.d.ts#keysBetween
+### .#keysBetween
 export declare function keysBetween(prev: string | null | undefined, next: string | null | undefined, count: number): string[];
 
-### build/index.d.ts#keysForDrop
+### .#keysForDrop
 export declare function keysForDrop(items: readonly KeyedItem[], index: number, movingId: string): Array<{
   id: string;
   key: string;
 }>;
 
-### build/index.d.ts#last
+### .#last
 export declare function last<T>(): Collector<T, T | undefined, T | undefined>;
 
-### build/index.d.ts#linkedHashMap
+### .#linkedHashMap
 export declare function linkedHashMap<K, V>(optionsOrEntries?: LinkedHashMapOptions<K, V> | Iterable<[K, V]>): LinkedHashMap<K, V>;
 
-### build/index.d.ts#linkedList
+### .#linkedList
 export declare function linkedList<T>(optionsOrElements?: LinkedListOptions<T> | Iterable<T>): LinkedList<T>;
 
-### build/index.d.ts#listOf
+### .#listOf
 export declare function listOf<T>(...elements: T[]): ArrayList<T>;
 
-### build/index.d.ts#lruCache
+### .#lruCache
 export declare function lruCache<K, V>(capacity: number | LRUCacheOptions<K, V>, onEvict?: (key: K, value: V) => void): LRUCache<K, V>;
 
-### build/index.d.ts#lruMap
+### .#lruMap
 export declare function lruMap<K, V>(options: LRUOptions): Middleware<MapLike<K, V>, MapLike<K, V> & {
   readonly isFull: boolean;
 }>;
 
-### build/index.d.ts#lruMemo
+### .#lruMemo
 export declare function lruMemo<K, V>(make: (key: K) => V, bound: number | LRUCacheOptions<K, V>): LruMemo<K, V>;
 
-### build/index.d.ts#map
+### .#map
 export declare function map<T, U>(iterable: Iterable<T>, fn: (value: T, index: number) => U): Generator<U>;
 
-### build/index.d.ts#mapOf
+### .#mapOf
 export declare function mapOf<K, V>(...entries: [K, V][]): HashMap<K, V>;
 
-### build/index.d.ts#mapping
+### .#mapping
 export declare function mapping<T, U, A, R>(mapper: (element: T) => U, downstream: Collector<U, A, R>): Collector<T, A, R>;
 
-### build/index.d.ts#max
+### .#max
 export declare function max<T>(iterable: Iterable<T>, compare?: (a: T, b: T) => number): T | undefined;
 
-### build/index.d.ts#maxBy
+### .#maxBy
 export declare function maxBy<T>(comparator: (a: T, b: T) => number): Collector<T, T | undefined, T | undefined>;
 
-### build/index.d.ts#min
+### .#min
 export declare function min<T>(iterable: Iterable<T>, compare?: (a: T, b: T) => number): T | undefined;
 
-### build/index.d.ts#minBy
+### .#minBy
 export declare function minBy<T>(comparator: (a: T, b: T) => number): Collector<T, T | undefined, T | undefined>;
 
-### build/index.d.ts#missingRanges
+### .#missingRanges
 export declare function missingRanges(span: IntegerRange, set: readonly IntegerRange[]): IntegerRange[];
 
-### build/index.d.ts#nCopies
+### .#nCopies
 export declare function nCopies<T>(n: number, element: T): List<T>;
 
-### build/index.d.ts#none
+### .#none
 export declare function none<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): boolean;
 
-### build/index.d.ts#normalizeRanges
+### .#normalizeRanges
 export declare function normalizeRanges(ranges: readonly IntegerRange[]): IntegerRange[];
 
-### build/index.d.ts#nullsFirst
+### .#nullsFirst
 export declare const nullsFirst: <T>(compare: Compare<T>) => Compare<T | null | undefined>;
 
-### build/index.d.ts#nullsLast
+### .#nullsLast
 export declare const nullsLast: <T>(compare: Compare<T>) => Compare<T | null | undefined>;
 
-### build/index.d.ts#numberCompare
+### .#numberCompare
 export declare const numberCompare: Compare<number>;
 
-### build/index.d.ts#partition
+### .#partition
 export declare function partition<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): [T[], T[]];
 
-### build/index.d.ts#partitioningBy
+### .#partitioningBy
 export declare function partitioningBy<T>(predicate: (element: T) => boolean): Collector<T, HashMap<boolean, ArrayList<T>>, HashMap<boolean, ArrayList<T>>>;
 
-### build/index.d.ts#partsOf
+### .#partsOf
 export declare function partsOf<T>(values: Iterable<T>, limit: PartsLimit<T>): T[][];
 
-### build/index.d.ts#pipe
+### .#pipe
 export declare function pipe<T>(value: T, ...fns: Array<(value: any) => any>): any;
 
-### build/index.d.ts#planChunks
+### .#planChunks
 export declare function planChunks(span: IntegerRange, chunkSize: number, received?: readonly IntegerRange[]): IntegerRange[];
 
-### build/index.d.ts#priorityQueue
+### .#priorityQueue
 export declare function priorityQueue<T>(optionsOrElementsOrComparator?: PriorityQueueOptions<T> | Iterable<T> | Compare<T>): PriorityQueue$1<T>;
 
-### build/index.d.ts#queueOf
+### .#queueOf
 export declare function queueOf<T>(...elements: T[]): ArrayDeque<T>;
 
-### build/index.d.ts#range
+### .#range
 export declare function range(start: number, end: number, step?: number): ArrayList<number>;
 
-### build/index.d.ts#rangeLength
+### .#rangeLength
 export declare function rangeLength(set: readonly IntegerRange[]): number;
 
-### build/index.d.ts#rangeTo
+### .#rangeTo
 export declare function rangeTo(n: number): ArrayList<number>;
 
-### build/index.d.ts#readWriteLock
+### .#readWriteLock
 export declare function readWriteLock<C extends object>(): Middleware<C>;
 
-### build/index.d.ts#readonly
+### .#readonly
 export declare function readonly<C extends object>(options?: ReadonlyOptions): Middleware<C>;
 
-### build/index.d.ts#readonlyCollection
+### .#readonlyCollection
 export declare function readonlyCollection<T>(options?: ReadonlyOptions): Middleware<ReadonlyCollection<T>>;
 
-### build/index.d.ts#readonlyList
+### .#readonlyList
 export declare function readonlyList<T>(options?: ReadonlyOptions): Middleware<ReadonlyList<T>>;
 
-### build/index.d.ts#readonlyMap
+### .#readonlyMap
 export declare function readonlyMap<K, V>(options?: ReadonlyOptions): Middleware<ReadonlyMapLike<K, V>>;
 
-### build/index.d.ts#readonlyQueue
+### .#readonlyQueue
 export declare function readonlyQueue<T>(options?: ReadonlyOptions): Middleware<ReadonlyQueue<T>>;
 
-### build/index.d.ts#reduce
+### .#reduce
 export declare function reduce<T, U>(iterable: Iterable<T>, fn: (acc: U, value: T, index: number) => U, initial: U): U;
 
-### build/index.d.ts#reducing
+### .#reducing
 export declare function reducing<T>(identity: T, reducer: (acc: T, element: T) => T): Collector<T, T, T>;
 
-### build/index.d.ts#reducingWith
+### .#reducingWith
 export declare function reducingWith<T, U>(identity: U, mapper: (element: T) => U, reducer: (acc: U, mapped: U) => U): Collector<T, U, U>;
 
-### build/index.d.ts#removalSource
+### .#removalSource
 export declare function removalSource<R>(next: object, below?: (removal: R) => void): RemovalSource<R>;
 
-### build/index.d.ts#removals
+### .#removals
 export declare const removals: unique symbol;
 
-### build/index.d.ts#removalsOf
+### .#removalsOf
 export declare function removalsOf<R>(collection: object): RemovalChannel<R> | undefined;
 
-### build/index.d.ts#removeRange
+### .#removeRange
 export declare function removeRange(set: readonly IntegerRange[], range: IntegerRange): IntegerRange[];
 
-### build/index.d.ts#reportListenerError
+### .#reportListenerError
 export declare const reportListenerError: ListenerErrorHandler;
 
-### build/index.d.ts#reverse
+### .#reverse
 export declare function reverse<T>(iterable: Iterable<T>): Generator<T>;
 
-### build/index.d.ts#reversed
+### .#reversed
 export declare const reversed: <T>(compare: Compare<T>) => Compare<T>;
 
-### build/index.d.ts#rwLock
+### .#rwLock
 export declare function rwLock(): RwLock;
 
-### build/index.d.ts#safeDeque
+### .#safeDeque
 export declare function safeDeque<T>(): Middleware<Deque<T>, Deque<T> & {
   safe: SafeDequeOperations<T>;
 }>;
 
-### build/index.d.ts#safeList
+### .#safeList
 export declare function safeList<T>(): Middleware<List<T>, List<T> & {
   safe: SafeListOperations<T>;
 }>;
 
-### build/index.d.ts#safeMap
+### .#safeMap
 export declare function safeMap<K, V>(): Middleware<MapLike<K, V>, MapLike<K, V> & {
   safe: SafeMapOperations<K, V>;
 }>;
 
-### build/index.d.ts#safeQueue
+### .#safeQueue
 export declare function safeQueue<T>(): Middleware<Queue<T>, Queue<T> & {
   safe: SafeQueueOperations<T>;
 }>;
 
-### build/index.d.ts#scan
+### .#scan
 export declare function scan<T, U>(iterable: Iterable<T>, fn: (acc: U, value: T) => U, initial: U): Generator<U>;
 
-### build/index.d.ts#semaphore
+### .#semaphore
 export declare function semaphore(permits: number): Semaphore;
 
-### build/index.d.ts#shallowEq
+### .#shallowEq
 export declare const shallowEq: Eq<any>;
 
-### build/index.d.ts#singletonList
+### .#singletonList
 export declare function singletonList<T>(element: T): List<T>;
 
-### build/index.d.ts#singletonMap
+### .#singletonMap
 export declare function singletonMap<K, V>(key: K, value: V): MapLike<K, V>;
 
-### build/index.d.ts#skip
+### .#skip
 export declare function skip<T>(iterable: Iterable<T>, n: number): Generator<T>;
 
-### build/index.d.ts#skipWhile
+### .#skipWhile
 export declare function skipWhile<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): Generator<T>;
 
-### build/index.d.ts#some
+### .#some
 export declare function some<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): boolean;
 
-### build/index.d.ts#sort
+### .#sort
 export declare function sort<T>(iterable: Iterable<T>, compare?: (a: T, b: T) => number): Generator<T>;
 
-### build/index.d.ts#stringCompare
+### .#stringCompare
 export declare const stringCompare: Compare<string>;
 
-### build/index.d.ts#stringCompareIgnoreCase
+### .#stringCompareIgnoreCase
 export declare const stringCompareIgnoreCase: Compare<string>;
 
-### build/index.d.ts#subtractRanges
+### .#subtractRanges
 export declare function subtractRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): IntegerRange[];
 
-### build/index.d.ts#sum
+### .#sum
 export declare function sum(iterable: Iterable<number>): number;
 
-### build/index.d.ts#summarizingNumber
+### .#summarizingNumber
 export declare function summarizingNumber<T>(mapper: (element: T) => number): Collector<T, RunningSummary, SummaryStatistics>;
 
-### build/index.d.ts#summaryTree
+### .#summaryTree
 export declare function summaryTree<Leaf, Summary>(spec: SummarySpec<Leaf, Summary>, leaves?: Iterable<Leaf>): SummaryTree<Leaf, Summary>;
 
-### build/index.d.ts#summingNumber
+### .#summingNumber
 export declare function summingNumber<T>(mapper: (element: T) => number): Collector<T, number, number>;
 
-### build/index.d.ts#synchronized
+### .#synchronized
 export declare function synchronized<C extends object>(): Middleware<C>;
 
-### build/index.d.ts#synchronizedCollection
+### .#synchronizedCollection
 export declare const synchronizedCollection: typeof synchronized;
 
-### build/index.d.ts#synchronizedList
+### .#synchronizedList
 export declare const synchronizedList: typeof synchronized;
 
-### build/index.d.ts#synchronizedMap
+### .#synchronizedMap
 export declare const synchronizedMap: typeof synchronized;
 
-### build/index.d.ts#synchronizedSet
+### .#synchronizedSet
 export declare const synchronizedSet: typeof synchronized;
 
-### build/index.d.ts#take
+### .#take
 export declare function take<T>(iterable: Iterable<T>, n: number): Generator<T>;
 
-### build/index.d.ts#takeWhile
+### .#takeWhile
 export declare function takeWhile<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): Generator<T>;
 
-### build/index.d.ts#tap
+### .#tap
 export declare function tap<T>(iterable: Iterable<T>, fn: (value: T, index: number) => void): Generator<T>;
 
-### build/index.d.ts#teeing
+### .#teeing
 export declare function teeing<T, A1, A2, R1, R2, R>(collector1: Collector<T, A1, R1>, collector2: Collector<T, A2, R2>, combiner: (r1: R1, r2: R2) => R): Collector<T, [A1, A2], R>;
 
-### build/index.d.ts#thenComparing
+### .#thenComparing
 export declare const thenComparing: <T>(...comparators: Compare<T>[]) => Compare<T>;
 
-### build/index.d.ts#toArray
-declare function toArray<T>(): Collector<T, T[], T[]>;
-
-### build/index.d.ts#toArray$1
-declare function toArray$1<T>(iterable: Iterable<T>): T[];
-
-### build/index.d.ts#toList
+### .#toList
 export declare function toList<T>(): Collector<T, ArrayList<T>, ArrayList<T>>;
 
-### build/index.d.ts#toMap
-declare function toMap<T, K, V>(keyExtractor: (element: T) => K, valueExtractor: (element: T) => V): Collector<T, HashMap<K, V>, HashMap<K, V>>;
-
-### build/index.d.ts#toMap$1
-declare function toMap$1<T, K, V>(iterable: Iterable<T>, keyFn: (value: T) => K, valueFn: (value: T) => V): Map<K, V>;
-
-### build/index.d.ts#toMap$2
-declare function toMap$2<T, K>(iterable: Iterable<T>, keyExtractor: (value: T) => K): HashMap<K, T>;
-declare function toMap$2<T, K, V>(iterable: Iterable<T>, keyExtractor: (value: T) => K, valueExtractor: (value: T) => V): HashMap<K, V>;
-
-### build/index.d.ts#toSet
-declare function toSet<T>(): Collector<T, HashSet<T>, HashSet<T>>;
-
-### build/index.d.ts#toSet$1
-declare function toSet$1<T>(iterable: Iterable<T>): Set<T>;
-
-### build/index.d.ts#treeMap
+### .#treeMap
 export declare function treeMap<K, V>(optionsOrEntries?: TreeMapOptions<K, V> | Iterable<[K, V]>): TreeMap<K, V>;
 
-### build/index.d.ts#treeSet
+### .#treeSet
 export declare function treeSet<T>(optionsOrElements?: TreeSetOptions<T> | Iterable<T>): TreeSet<T>;
 
-### build/index.d.ts#ttlCache
+### .#ttlCache
 export declare function ttlCache<K, V>(ttl: number, options?: {
   checkInterval?: number;
   onExpire?: (key: K, value: V) => void;
   clock?: Clock;
 }): TTLCache<K, V>;
 
-### build/index.d.ts#ttlCollection
+### .#ttlCollection
 export declare function ttlCollection<T>(options: Omit<TTLOptions, "onExpire"> & {
   onExpire?: (info: {
     element: T;
@@ -2657,60 +2051,666 @@ export declare function ttlCollection<T>(options: Omit<TTLOptions, "onExpire"> &
   readonly dispose: () => void;
 }>;
 
-### build/index.d.ts#ttlMap
+### .#ttlMap
 export declare function ttlMap<K, V>(options: TTLOptions): Middleware<MapLike<K, V>, MapLike<K, V> & {
   readonly dispose: () => void;
 }>;
 
-### build/index.d.ts#unionRanges
+### .#unionRanges
 export declare function unionRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): IntegerRange[];
 
-### build/index.d.ts#uniqueKeys
+### .#uniqueKeys
 export declare function uniqueKeys(keys: Iterable<string>, options?: UniqueKeysOptions): string[];
 
-### build/index.d.ts#window
+### .#window
 export declare function window<T>(iterable: Iterable<T>, size: number): Generator<T[]>;
 
-### build/index.d.ts#zip
+### .#zip
 export declare function zip<T extends any[]>(...iterables: { [K in keyof T]: Iterable<T[K]>; }): Generator<T>;
 
-### build/layers.d.ts#Chain
+### ./dag#DAGExecutionOptions
+interface DAGExecutionOptions<TNode extends DAGNode = DAGNode> {
+  concurrency?: number;
+  failFast?: boolean;
+  skipDependents?: boolean;
+  onNodeStart?: (node: TNode) => void;
+  onNodeComplete?: (result: NodeResult<TNode>) => void;
+}
+
+### ./dag#DAGNode
+interface DAGNode<TData = unknown> {
+  id: string;
+  dependencies: string[];
+  level?: number;
+  data?: TData | undefined;
+}
+
+### ./dag#DAGResult
+interface DAGResult<TNode extends DAGNode = DAGNode> {
+  success: boolean;
+  results: Map<string, NodeResult<TNode>>;
+  failedNodes: string[];
+  skippedNodes: string[];
+  totalDuration: number;
+}
+
+### ./dag#DependencyDAG
+interface DependencyDAG<TNode extends DAGNode = DAGNode> {
+  nodes: Map<string, TNode>;
+  levels: TNode[][];
+  roots: string[];
+  leaves: string[];
+}
+
+### ./dag#NodeProcessor
+type NodeProcessor<TNode extends DAGNode = DAGNode> = (node: TNode) => Promise<NodeResult<TNode>>;
+
+### ./dag#NodeResult
+interface NodeResult<TNode extends DAGNode = DAGNode> {
+  node: TNode;
+  success: boolean;
+  error?: Error | undefined;
+  duration: number;
+  logs: string[];
+  output?: unknown | undefined;
+  skipped?: boolean | undefined;
+}
+
+### ./dag#buildLeveledDAG
+export declare function buildLeveledDAG<TNode extends DAGNode>(nodes: Map<string, TNode>): DependencyDAG<TNode>;
+
+### ./dag#buildNodeMap
+export declare function buildNodeMap<TNode extends DAGNode>(nodes: TNode[]): Map<string, TNode>;
+
+### ./dag#createNode
+export declare function createNode<TData = unknown>(id: string, dependencies?: string[], data?: TData | undefined): DAGNode<TData>;
+
+### ./dag#createProcessor
+export declare function createProcessor<TNode extends DAGNode>(fn: (node: TNode) => Promise<void>): (node: TNode) => Promise<NodeResult<TNode>>;
+
+### ./dag#executeDAG
+export declare function executeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>, processor: (node: TNode) => Promise<NodeResult<TNode>>, options?: DAGExecutionOptions<TNode>): Promise<DAGResult<TNode>>;
+
+### ./dag#executeDAGSequential
+export declare function executeDAGSequential<TNode extends DAGNode>(dag: DependencyDAG<TNode>, processor: (node: TNode) => Promise<NodeResult<TNode>>, options?: Omit<DAGExecutionOptions<TNode>, "concurrency">): Promise<DAGResult<TNode>>;
+
+### ./dag#filterDAGFromRoot
+export declare function filterDAGFromRoot<TNode extends DAGNode>(nodes: Map<string, TNode>, rootId: string): Map<string, TNode>;
+
+### ./dag#getAncestors
+export declare function getAncestors<TNode extends DAGNode>(nodes: Map<string, TNode>, id: string): Set<string>;
+
+### ./dag#getDescendants
+export declare function getDescendants<TNode extends DAGNode>(nodes: Map<string, TNode>, id: string): Set<string>;
+
+### ./dag#getTopologicalOrder
+export declare function getTopologicalOrder<TNode extends DAGNode>(dag: DependencyDAG<TNode>): TNode[];
+
+### ./dag#visualizeDAG
+export declare function visualizeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>): string;
+
+### ./graph#AlternativePath
+interface AlternativePath<Node> extends WeightedPath<Node> {
+  readonly overlap: number;
+}
+
+### ./graph#AlternativePaths
+interface AlternativePaths<Node> {
+  readonly paths: readonly AlternativePath<Node>[];
+  readonly rounds: number;
+}
+
+### ./graph#AlternativePathsOptions
+interface AlternativePathsOptions<Node> extends ShortestPathOptions<Node> {
+  readonly count?: number | undefined;
+  readonly mode?: "penalty" | "disjoint" | undefined;
+  readonly penalty?: number | undefined;
+  readonly maxOverlap?: number | undefined;
+  readonly maxRounds?: number | undefined;
+}
+
+### ./graph#Antichain
+interface Antichain<Id> {
+  readonly nodes: readonly Id[];
+  readonly weight: number;
+}
+
+### ./graph#ComponentHeightsOptions
+interface ComponentHeightsOptions {
+  readonly isJoint?: (node: number) => boolean;
+}
+
+### ./graph#CriticalPath
+type CriticalPath<K> = {
+  readonly kind: "ok";
+  readonly length: number;
+  readonly order: readonly K[];
+  readonly times: ReadonlyMap<K, TaskTimes>;
+  readonly path: readonly K[];
+} | ScheduleProblem<K>;
+
+### ./graph#DirectedCycle
+interface DirectedCycle<Id> {
+  readonly nodes: readonly Id[];
+  readonly path: readonly Id[];
+}
+
+### ./graph#HittingSet
+type HittingSet<T> = (HittingSetChoice<T> & {
+  readonly kind: "exact";
+  readonly steps: number;
+}) | {
+  readonly kind: "budget";
+  readonly best: HittingSetChoice<T>;
+  readonly steps: number;
+} | {
+  readonly kind: "none";
+  readonly empty: number;
+};
+
+### ./graph#HittingSetChoice
+interface HittingSetChoice<T> {
+  readonly elements: readonly T[];
+  readonly weight: number;
+}
+
+### ./graph#HittingSetOptions
+interface HittingSetOptions<T> {
+  readonly weight?: ((element: T) => number) | undefined;
+  readonly maxSteps?: number | undefined;
+}
+
+### ./graph#ListSchedule
+type ListSchedule<K, R> = {
+  readonly kind: "ok";
+  readonly makespan: number;
+  readonly tasks: readonly ScheduledTask<K, R>[];
+  readonly byId: ReadonlyMap<K, ScheduledTask<K, R>>;
+} | ScheduleProblem<K>;
+
+### ./graph#ListScheduleOptions
+interface ListScheduleOptions<K, R> {
+  readonly resource?: ((task: K) => R) | undefined;
+  readonly capacity?: ((resource: R) => number) | undefined;
+  readonly priority?: ((task: K) => number) | undefined;
+  readonly release?: ((task: K) => number) | undefined;
+}
+
+### ./graph#NUMBER_RING
+export declare const NUMBER_RING: OrderedRing<number>;
+
+### ./graph#OrderedRing
+interface OrderedRing<N> {
+  readonly zero: N;
+  readonly one: N;
+  readonly add: (a: N, b: N) => N;
+  readonly sub: (a: N, b: N) => N;
+  readonly mul: (a: N, b: N) => N;
+  readonly compare: (a: N, b: N) => number;
+}
+
+### ./graph#PathEdge
+interface PathEdge<Node> {
+  readonly from: Node;
+  readonly to: Node;
+  readonly weight: number;
+}
+
+### ./graph#PathSetReliability
+type PathSetReliability<N> = {
+  readonly kind: "exact";
+  readonly value: N;
+  readonly importance: readonly N[];
+  readonly steps: number;
+} | {
+  readonly kind: "budget";
+  readonly steps: number;
+} | {
+  readonly kind: "interval";
+  readonly low: N;
+  readonly high: N;
+  readonly open: number;
+  readonly steps: number;
+};
+
+### ./graph#PathSetReliabilityOptions
+interface PathSetReliabilityOptions {
+  readonly maxSteps?: number | undefined;
+  readonly interval?: boolean | undefined;
+}
+
+### ./graph#PeriodSchedule
+type PeriodSchedule<K, R> = {
+  readonly kind: "ok";
+  readonly periods: number;
+  readonly tasks: readonly PeriodTask<K, R>[];
+  readonly byId: ReadonlyMap<K, PeriodTask<K, R>>;
+  readonly unfinished: readonly K[];
+} | ScheduleProblem<K>;
+
+### ./graph#PeriodScheduleOptions
+interface PeriodScheduleOptions<K, R> {
+  readonly resource?: ((task: K) => R) | undefined;
+  readonly capacity?: ((resource: R, period: number) => number) | undefined;
+  readonly priority?: ((task: K) => number) | undefined;
+  readonly release?: ((task: K) => number) | undefined;
+  readonly gap?: number | undefined;
+  readonly horizon?: number | undefined;
+}
+
+### ./graph#PeriodTask
+interface PeriodTask<K, R> {
+  readonly id: K;
+  readonly resource: R;
+  readonly start: number;
+  readonly end: number;
+  readonly wait: number;
+}
+
+### ./graph#ReliabilityEdge
+interface ReliabilityEdge<Node, N> {
+  readonly from: Node;
+  readonly to: Node;
+  readonly chance: N;
+}
+
+### ./graph#ReliabilityOptions
+interface ReliabilityOptions {
+  readonly hopCap?: number | undefined;
+  readonly maxSteps?: number | undefined;
+}
+
+### ./graph#ReliabilityPath
+interface ReliabilityPath<N> {
+  readonly edges: readonly number[];
+  readonly chance: N;
+}
+
+### ./graph#STOP_ORDER_EXACT_LIMIT
+export declare const STOP_ORDER_EXACT_LIMIT = 16;
+
+### ./graph#ScheduleProblem
+type ScheduleProblem<K> =
+{
+  readonly kind: "duplicate";
+  readonly task: K;
+} |   {
+  readonly kind: "missing";
+  readonly task: K;
+  readonly dependency: K;
+} |   {
+  readonly kind: "cycle";
+  readonly cycle: readonly K[];
+};
+
+### ./graph#ScheduleTask
+interface ScheduleTask<K> {
+  readonly id: K;
+  readonly duration: number;
+  readonly after?: Iterable<K> | undefined;
+}
+
+### ./graph#ScheduledTask
+interface ScheduledTask<K, R> {
+  readonly id: K;
+  readonly resource: R;
+  readonly unit: number;
+  readonly start: number;
+  readonly end: number;
+  readonly wait: number;
+}
+
+### ./graph#ShortestPath
+type ShortestPath<Node> = (WeightedPath<Node> & {
+  readonly kind: "path";
+  readonly steps: number;
+}) | {
+  readonly kind: "none";
+  readonly steps: number;
+};
+
+### ./graph#ShortestPathOptions
+interface ShortestPathOptions<Node> {
+  readonly heuristic?: ((node: Node) => number) | undefined;
+}
+
+### ./graph#StopOrder
+interface StopOrder {
+  readonly kind: "exact" | "local" | "none";
+  readonly visits: readonly StopVisit[];
+  readonly dropped: readonly number[];
+  readonly finish: number;
+  readonly drive: number;
+  readonly wait: number;
+  readonly lowerBound: number;
+  readonly gap: number;
+  readonly steps: number;
+}
+
+### ./graph#StopOrderInput
+interface StopOrderInput {
+  readonly cost: readonly (readonly (number | null)[])[];
+  readonly start?: number | undefined;
+  readonly end?: number | "start" | undefined;
+  readonly stops?: readonly number[] | undefined;
+  readonly dwell?: readonly (number | undefined)[] | undefined;
+  readonly windows?: readonly (StopWindow | null | undefined)[] | undefined;
+  readonly startTime?: number | undefined;
+}
+
+### ./graph#StopOrderOptions
+interface StopOrderOptions {
+  readonly objective?: "finish" | "drive" | undefined;
+  readonly exactUpTo?: number | undefined;
+  readonly maxRounds?: number | undefined;
+}
+
+### ./graph#StopVisit
+interface StopVisit {
+  readonly node: number;
+  readonly arrive: number;
+  readonly begin: number;
+  readonly leave: number;
+  readonly slack: number;
+}
+
+### ./graph#StopWindow
+interface StopWindow {
+  readonly open: number;
+  readonly close: number;
+}
+
+### ./graph#StrongComponents
+interface StrongComponents {
+  readonly of: Int32Array;
+  readonly list: readonly (readonly number[])[];
+}
+
+### ./graph#TaskTimes
+interface TaskTimes {
+  readonly earliestStart: number;
+  readonly earliestEnd: number;
+  readonly latestStart: number;
+  readonly latestEnd: number;
+  readonly slack: number;
+  readonly tail: number;
+}
+
+### ./graph#TwoTerminalReliability
+type TwoTerminalReliability<N> = {
+  readonly kind: "exact";
+  readonly value: N;
+  readonly best: N;
+  readonly noisyOr: N;
+  readonly importance: readonly N[];
+  readonly paths: readonly ReliabilityPath<N>[];
+  readonly steps: number;
+} | {
+  readonly kind: "bounds";
+  readonly best: N;
+  readonly noisyOr: N;
+  readonly paths: readonly ReliabilityPath<N>[];
+  readonly steps: number;
+} | {
+  readonly kind: "partial";
+  readonly best: N;
+  readonly paths: readonly ReliabilityPath<N>[];
+  readonly steps: number;
+};
+
+### ./graph#WeightedEdge
+interface WeightedEdge {
+  readonly a: number;
+  readonly b: number;
+  readonly weight?: number | undefined;
+}
+
+### ./graph#WeightedPath
+interface WeightedPath<Node> {
+  readonly nodes: readonly Node[];
+  readonly edges: readonly number[];
+  readonly cost: number;
+}
+
+### ./graph#alternativePaths
+export declare function alternativePaths<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: AlternativePathsOptions<Node>): AlternativePaths<Node>;
+
+### ./graph#componentHeights
+export declare function componentHeights(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>, options?: ComponentHeightsOptions): Int32Array;
+
+### ./graph#criticalPath
+export declare function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
+
+### ./graph#cycleThrough
+export declare function cycleThrough<Id>(start: Id, successors: (node: Id) => Iterable<Id>): Id[] | undefined;
+
+### ./graph#cyclicComponents
+export declare function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
+
+### ./graph#directedCycles
+export declare function directedCycles<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): DirectedCycle<Id>[];
+
+### ./graph#hubBreadthFirstOrder
+export declare function hubBreadthFirstOrder(n: number, edges?: readonly WeightedEdge[], compare?: (i: number, j: number) => number): number[];
+
+### ./graph#listSchedule
+export declare function listSchedule<K, R = undefined>(tasks: Iterable<ScheduleTask<K>>, options?: ListScheduleOptions<K, R>): ListSchedule<K, R>;
+
+### ./graph#maxWeightAntichain
+export declare function maxWeightAntichain<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>, weight?: (node: Id) => number): Antichain<Id>;
+
+### ./graph#minimumHittingSet
+export declare function minimumHittingSet<T>(sets: Iterable<Iterable<T>>, options?: HittingSetOptions<T>): HittingSet<T>;
+
+### ./graph#pathSetReliability
+export declare function pathSetReliability<N>(paths: readonly (readonly number[])[], chances: readonly N[], ring: OrderedRing<N>, options?: PathSetReliabilityOptions): PathSetReliability<N>;
+
+### ./graph#periodSchedule
+export declare function periodSchedule<K, R = undefined>(tasks: Iterable<ScheduleTask<K>>, options?: PeriodScheduleOptions<K, R>): PeriodSchedule<K, R>;
+
+### ./graph#postorder
+export declare function postorder<Id>(from: Id, successors: (node: Id) => Iterable<Id> | undefined): Id[];
+
+### ./graph#reachableCompact
+export declare function reachableCompact(n: number, start: ArrayLike<number>, targets: ArrayLike<number>, from: Iterable<number>): Uint8Array;
+
+### ./graph#shortestPath
+export declare function shortestPath<Node>(edges: readonly PathEdge<Node>[], from: Node, to: Node, options?: ShortestPathOptions<Node>): ShortestPath<Node>;
+
+### ./graph#stopOrder
+export declare function stopOrder(input: StopOrderInput, options?: StopOrderOptions): StopOrder;
+
+### ./graph#strongComponentsCompact
+export declare function strongComponentsCompact(n: number, start: ArrayLike<number>, targets: ArrayLike<number>): StrongComponents;
+
+### ./graph#stronglyConnectedComponents
+export declare function stronglyConnectedComponents<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): Id[][];
+
+### ./graph#twoTerminalReliability
+export declare function twoTerminalReliability<Node, N>(edges: readonly ReliabilityEdge<Node, N>[], source: Node, target: Node, ring: OrderedRing<N>, options?: ReliabilityOptions): TwoTerminalReliability<N>;
+
+### ./layers#Chain
 export type Chain<L extends readonly unknown[], Done extends readonly unknown[] = readonly []> = L extends readonly [infer A, infer B, ...infer R] ? [OuterOf<B>] extends [InnerOf<A>] ? Chain<readonly [B, ...R], readonly [...Done, A]> : readonly [...Done, A, Layer<any, InnerOf<A>>, ...R] : readonly [...Done, ...L];
 
-### build/layers.d.ts#Composed
+### ./layers#Composed
 export type Composed<L extends readonly unknown[]> = L extends readonly [] ? <B>(base: B) => B : L extends readonly [infer First, ...unknown[]] ? L extends readonly [...unknown[], infer Last] ? (base: InnerOf<Last>) => OuterOf<First> : never : L extends readonly (infer E)[] ? (base: InnerOf<E>) => OuterOf<E> : never;
 
-### build/layers.d.ts#InnerOf
+### ./layers#InnerOf
 export type InnerOf<L> = L extends ((next: infer I) => any) ? I : never;
 
-### build/layers.d.ts#Layer
+### ./layers#Layer
 export type Layer<Inner = any, Outer = Inner> = (next: Inner) => Outer;
 
-### build/layers.d.ts#OuterOf
+### ./layers#OuterOf
 export type OuterOf<L> = L extends ((next: any) => infer O) ? O : never;
 
-### build/layers.d.ts#Outers
+### ./layers#Outers
 export type Outers<L extends readonly unknown[], Sum = unknown> = L extends readonly [infer First, ...infer Rest] ? Outers<Rest, Sum & OuterOf<First>> : Sum;
 
-### build/layers.d.ts#Stacked
+### ./layers#Stacked
 export type Stacked<L extends readonly unknown[]> = L extends readonly [...unknown[], infer Last] ? (base: InnerOf<Last>) => Outers<L> & InnerOf<Last> : Composed<L>;
 
-### build/layers.d.ts#compose
+### ./layers#compose
 export declare function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Composed<L>;
 
-### build/testing/index.d.ts#ContractViolation
+### ./summary-tree#append
+export declare function append<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#at
+export declare function at<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): Leaf | undefined;
+
+### ./summary-tree#concat
+export declare function concat<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, other: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#height
+export declare function height<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
+
+### ./summary-tree#insert
+export declare function insert<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, inserted: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#isEmpty
+export declare function isEmpty<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): boolean;
+
+### ./summary-tree#leaves
+export declare function leaves<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Generator<Leaf, void, undefined>;
+
+### ./summary-tree#locate
+export declare function locate<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, key: (summary: Summary) => number, target: number): SummaryLocation<Leaf> | undefined;
+
+### ./summary-tree#of
+export declare function of<Leaf, Summary>(spec: SummarySpec<Leaf, Summary>, leaves?: Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#prepend
+export declare function prepend<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#remove
+export declare function remove<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#search
+export declare function search<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): SummarySearch<Leaf, Summary> | undefined;
+
+### ./summary-tree#set
+export declare function set<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number, leaf: Leaf): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#size
+export declare function size<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): number;
+
+### ./summary-tree#slice
+export declare function slice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#splice
+export declare function splice<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start: number, deleteCount?: number, inserted?: SummaryTreeRecord<Leaf, Summary> | Iterable<Leaf>): SummaryTreeRecord<Leaf, Summary>;
+
+### ./summary-tree#split
+export declare function split<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, predicate: (prefix: Summary) => boolean): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
+
+### ./summary-tree#splitAt
+export declare function splitAt<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, index: number): [SummaryTreeRecord<Leaf, Summary>, SummaryTreeRecord<Leaf, Summary>];
+
+### ./summary-tree#summary
+export declare function summary<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Summary;
+
+### ./summary-tree#summaryOf
+export declare function summaryOf<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, start?: number, end?: number): Summary;
+
+### ./summary-tree#toArray
+export declare function toArray<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>): Leaf[];
+
+### ./testing#ContractViolation
 export declare class ContractViolation extends Error {
   override readonly name = "ContractViolation";
 }
 
-### build/testing/index.d.ts#holds
+### ./testing#holds
 export declare function holds(condition: boolean, what: string): void;
 
-### build/testing/index.d.ts#rejects
+### ./testing#rejects
 export declare function rejects(start: () => Promise<unknown>, what: string): Promise<unknown>;
 
-### build/testing/index.d.ts#same
+### ./testing#same
 export declare function same(actual: unknown, expected: unknown, what: string): void;
 
-### build/testing/index.d.ts#show
+### ./testing#show
 export declare function show(value: unknown): string;
+
+### .:IAsyncQueue#AsyncQueue$1
+interface AsyncQueue$1<T> extends AsyncIterable<T> {
+  readonly size: number;
+  readonly isEmpty: boolean;
+  put(element: T): Promise<void>;
+  take(): Promise<T>;
+  tryPut(element: T): boolean;
+  tryTake(): T | undefined;
+  peek(): Promise<T>;
+  close(): void;
+  readonly isClosed: boolean;
+}
+
+### .:IPriorityQueue#PriorityQueue
+interface PriorityQueue<T> extends Queue<T> {
+  readonly compare: Compare<T>;
+  readonly comparator: Compare<T> | undefined;
+}
+
+### .:PriorityQueue#PriorityQueue$1
+declare class PriorityQueue$1<T> implements PriorityQueue<T> {
+  constructor(options?: PriorityQueueOptions<T>);
+  get size(): number;
+  get isEmpty(): boolean;
+  get eq(): Eq<T>;
+  get compare(): Compare<T>;
+  get comparator(): Compare<T>;
+  offer(element: T): boolean;
+  poll(): T;
+  pollOrUndefined(): T | undefined;
+  peek(): T;
+  peekOrUndefined(): T | undefined;
+  enqueue(element: T): boolean;
+  dequeue(): T;
+  add(element: T): boolean;
+  addAll(other: Iterable<T>): boolean;
+  contains(element: T): boolean;
+  containsAll(other: Iterable<T>): boolean;
+  remove(element: T): boolean;
+  removeAll(other: Iterable<T>): boolean;
+  retainAll(other: Iterable<T>): boolean;
+  clear(): void;
+  [Symbol.iterator](): Iterator<T>;
+  forEach(action: (element: T, index: number) => void): void;
+  toArray(): T[];
+  toSortedArray(): T[];
+  clone(): PriorityQueue$1<T>;
+  validate(): boolean;
+  toString(): string;
+}
+
+### .:Set#Set$1
+interface Set$1<T> extends ReadonlySet<T>, Collection<T> {
+  add(element: T): boolean;
+  remove(element: T): boolean;
+  addAll(other: Iterable<T>): boolean;
+  removeAll(other: Iterable<T>): boolean;
+  retainAll(other: Iterable<T>): boolean;
+}
+
+### .:collectToArray#toArray
+declare function toArray<T>(): Collector<T, T[], T[]>;
+
+### .:collectToMap#toMap
+declare function toMap<T, K, V>(keyExtractor: (element: T) => K, valueExtractor: (element: T) => V): Collector<T, HashMap<K, V>, HashMap<K, V>>;
+
+### .:collectToSet#toSet
+declare function toSet<T>(): Collector<T, HashSet<T>, HashSet<T>>;
+
+### .:iterToMap#toMap$1
+declare function toMap$1<T, K, V>(iterable: Iterable<T>, keyFn: (value: T) => K, valueFn: (value: T) => V): Map<K, V>;
+
+### .:toArray#toArray$1
+declare function toArray$1<T>(iterable: Iterable<T>): T[];
+
+### .:toMap#toMap$2
+declare function toMap$2<T, K>(iterable: Iterable<T>, keyExtractor: (value: T) => K): HashMap<K, T>;
+declare function toMap$2<T, K, V>(iterable: Iterable<T>, keyExtractor: (value: T) => K, valueExtractor: (value: T) => V): HashMap<K, V>;
+
+### .:toSet#toSet$1
+declare function toSet$1<T>(iterable: Iterable<T>): Set<T>;

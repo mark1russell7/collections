@@ -14,7 +14,7 @@
 import Denque from "denque";
 import createTree from "functional-red-black-tree";
 import { LRUCache } from "lru-cache";
-import Yallist from "yallist";
+import { Yallist } from "yallist";
 import { random } from "@mark1russell7/rigor-generators";
 import { lruMap } from "../src/behaviors/lru.js";
 import { arrayDeque } from "../src/impl/array-deque.js";

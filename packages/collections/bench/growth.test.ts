@@ -1,27 +1,19 @@
 // The laws of the cost of each operation. The first part counts calls with no clock, so it gives the same numbers on each
-// machine. The second part examines the verdict that reads the times of the workflow Bench. Each part plants a
-// fault in each case, and the law must find it.
+// machine. An operation that calls no function of the user has its count in steps.test.ts. The second part examines the
+// verdict that reads the times of the workflow Bench. Each part plants a fault in each case, and the law must find it.
 
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import * as impl from "../src/index.js";
 import { callsOf, GROWTH_CASES, growthCase, growthPass, SIZES, type GrowthCase, type Law } from "./growth-cases.js";
 import { growthReads } from "./growth-law.js";
-
-/** The largest growth of the count of the calls, from one size to a size that is 10 times larger. */
-const MAX_CALL_GROWTH: Readonly<Record<Law, number>> = { constant: 1.25, logarithmic: 1.6, linear: 12 };
-
-/** This function tells if the count of the calls follows a law at each size. */
-const follows = (law: Law, calls: readonly number[]): boolean => calls.every((count, i) => count > 0 && (i === 0 || count / calls[i - 1]! <= MAX_CALL_GROWTH[law]));
+import { follows, plantScan, type ScanFault } from "./scans.js";
 
 /** The time of one operation at a size, in the unit of its law. */
 const COST: Readonly<Record<Law, (size: number) => number>> = { constant: () => 1, logarithmic: (size) => Math.log2(size), linear: (size) => size };
 
 const counted = GROWTH_CASES.filter((entry) => entry.counted);
 const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get", "lru-map/set"];
-
-/** An operation that also reads one of each ten elements: the class, the method, and the read. */
-type ScanFault = readonly [owner: { readonly prototype: object }, method: string, read: (structure: any, element: number) => unknown];
 
 /** One fault for each counted operation that no hash can break. The faulty method does its work, and it scans too. */
 const SCANS: Readonly<Record<string, ScanFault>> = {
@@ -35,19 +27,6 @@ const SCANS: Readonly<Record<string, ScanFault>> = {
   "summary-tree/summaryOf": [impl.SummaryTree, "summaryOf", (tree, x) => tree.spec.monoid.combine(x, x)],
   "summary-tree/set": [impl.SummaryTree, "set", (tree, x) => tree.spec.monoid.combine(x, x)],
 };
-
-/** This function puts a scan into a method, and it gives the function that puts the method back. */
-function plantScan([{ prototype }, method, read]: ScanFault): () => void {
-  const real = Object.getOwnPropertyDescriptor(prototype, method)!;
-  Object.defineProperty(prototype, method, {
-    ...real,
-    value(this: { readonly size: number }, ...args: unknown[]): unknown {
-      for (let x = 0; x < this.size; x += 10) read(this, x);
-      return (real.value as (...args: unknown[]) => unknown).apply(this, args);
-    },
-  });
-  return () => void Object.defineProperty(prototype, method, real);
-}
 
 describe("the calls of each operation", () => {
   it.each(counted)("$id is $law", (entry) => {

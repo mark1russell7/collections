@@ -314,6 +314,9 @@ importers:
         specifier: ^0.0.52
         version: 0.0.52
     devDependencies:
+      '@mark1russell7/api-report':
+        specifier: ^0.7.3
+        version: 0.7.3(zod@4.6.7)
       '@mark1russell7/cue':
         specifier: ^8.0.0
         version: 8.0.0

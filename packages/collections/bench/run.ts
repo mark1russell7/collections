@@ -21,22 +21,33 @@ const arm = (id: string): { id: string; command: string[] } => ({
   command: [process.execPath, ...suite.flags, "--import", "tsx", `bench/${suite.name}-arm.ts`, "--arm", id],
 });
 
-const [base, ...others] = suite.sizes === undefined ? ["old", "new"] : suite.sizes.arms.map(String);
+/** The records of the pairs with the base arm, and of the A/A pair of the base arm. */
+interface Records {
+  readonly candidate: readonly FreshRecord[];
+  readonly aa: readonly FreshRecord[];
+}
 
-const run = await freshRun({
-  base: arm(base!),
-  candidates: others.map(arm),
-  cases: suite.sizes?.cases ?? suite.cases,
-  rounds,
-  roundOffset: (job - 1) * rounds,
-  job: String(job),
-  // One child for each arm in a round: the structures suite has many cases, and the A/A pair shares the base child.
-  order: suite.regression ? "pairs" : "arms",
-});
+/** This function starts the arms of some cases. With sizes, the id of a record ends with the size of its arm. */
+async function recordsOf(arms: readonly string[], cases: readonly string[], sized: boolean): Promise<Records> {
+  const [base, ...others] = arms;
+  const run = await freshRun({
+    base: arm(base!),
+    candidates: others.map(arm),
+    cases,
+    rounds,
+    roundOffset: (job - 1) * rounds,
+    job: String(job),
+    // One child for each arm in a round: the structures suite has many cases, and the A/A pair shares the base child.
+    order: suite.regression ? "pairs" : "arms",
+  });
+  const pairs = (pairOf: (id: string) => string): FreshRecord[] =>
+    others.flatMap((id) => run.pairs[pairOf(id)]!.map((record) => (sized ? { ...record, case: `${record.case}/${id}` } : record)));
+  return { candidate: pairs((id) => id), aa: pairs(() => `${base}~aa`) };
+}
 
-/** This function gives the records of a pair for each other arm. With sizes, the id of a record ends with the size of its arm. */
-const recordsOf = (pairOf: (id: string) => string): FreshRecord[] =>
-  others.flatMap((id) => run.pairs[pairOf(id)]!.map((record) => (suite.sizes === undefined ? record : { ...record, case: `${record.case}/${id}` })));
+const runs: Records[] = [];
+if (suite.sizes === undefined) runs.push(await recordsOf(["old", "new"], suite.cases, false));
+for (const { arms, cases } of suite.sizes ?? []) runs.push(await recordsOf(arms.map(String), cases, true));
 
 mkdirSync(dirname(values.out), { recursive: true });
-writeFileSync(values.out, `${JSON.stringify({ suite: suite.name, job: String(job), env: benchEnv(), candidate: recordsOf((id) => id), aa: recordsOf(() => `${base}~aa`) })}\n`);
+writeFileSync(values.out, `${JSON.stringify({ suite: suite.name, job: String(job), env: benchEnv(), candidate: runs.flatMap(({ candidate }) => candidate), aa: runs.flatMap(({ aa }) => aa) })}\n`);

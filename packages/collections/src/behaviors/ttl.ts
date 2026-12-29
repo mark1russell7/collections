@@ -21,6 +21,7 @@ import type { Collection } from "../interfaces/collection.js";
 import { hasMembers } from "./members.js";
 import type { Cancel, Clock } from "@mark1russell7/algebra/clock";
 import { systemClock } from "../core/system-clock.js";
+import { SteadyMap } from "../core/steady-map.js";
 
 /**
  * This function starts the background expiration checker on a clock, and gives the function that stops it.
@@ -104,15 +105,15 @@ export function ttlMap<K, V>(
     next: MapLike<K, V>
   ): MapLike<K, V> & { readonly dispose: () => void } => {
     // The times of the live keys, in the order of expiry: a set deletes its key before it adds it again
-    const metadata = new Map<K, TTLEntry<V>>();
+    const metadata = new SteadyMap<K, TTLEntry<V>>();
     // A removal below (for example an eviction of lruMap) ends the time of its key, so it never expires
     const source = removalSource<MapRemoval<K, V>>(next, ({ key }) => void metadata.delete(key));
 
     // This function removes the expired entries from the front of the order, and stops at the first live entry
     const sweep = (): void => {
       const now = clock.now();
-      for (const [key, entry] of metadata) {
-        if (now < entry.expiresAt) return;
+      for (let first = metadata.first; first !== undefined && now >= first.value.expiresAt; first = metadata.first) {
+        const { key, value: entry } = first;
         metadata.delete(key);
         next.delete(key);
         onExpire?.({ key, value: entry.value, createdAt: entry.createdAt, expiredAt: now });
@@ -335,7 +336,7 @@ export class TTLCache<K, V> {
   private readonly checkInterval: number;
   private readonly onExpire: ((key: K, value: V) => void) | undefined;
   private readonly clock: Clock;
-  private map = new Map<K, TTLEntry<V>>();
+  private map = new SteadyMap<K, TTLEntry<V>>();
   private stop: Cancel | null = null;
 
   /**
@@ -467,12 +468,12 @@ export class TTLCache<K, V> {
 
   *keys(): IterableIterator<K> {
     this.cleanup();
-    yield* this.map.keys();
+    for (const [key] of this.map) yield key;
   }
 
   *values(): IterableIterator<V> {
     this.cleanup();
-    for (const entry of this.map.values()) {
+    for (const [, entry] of this.map) {
       yield entry.value;
     }
   }

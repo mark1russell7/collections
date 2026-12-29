@@ -9,6 +9,8 @@
  * - These laws do not change with the interval of the background check.
  */
 
+import { queryObjects } from "node:v8";
+import { fakeClock } from "@mark1russell7/algebra/clock";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as fc from "fast-check";
 import { hashMap } from "../impl/hash-map.js";
@@ -215,4 +217,221 @@ describe("ttlCollection (C10)", () => {
     set.dispose();
     expect(vi.getTimerCount()).toBe(0);
   });
+});
+
+/** The entries of the plain map: each one with the times of its set and of its end. */
+type Plain = Map<number, { value: number; createdAt: number; end: number }>;
+type Gone = [key: number, value: number, createdAt?: number];
+
+/** One of the two maps with a time limit, with the reads that the model compares. A cache and a layer do not have the same methods. */
+interface Timed {
+  readonly set: (key: number, value: number, own: number | undefined) => void;
+  readonly get: (key: number) => number | undefined;
+  readonly remove: (key: number) => unknown;
+  readonly entries: () => [number, number][];
+  readonly size: () => number;
+  readonly clear: () => void;
+  readonly dispose: () => void;
+}
+interface World {
+  readonly clock: ReturnType<typeof fakeClock>;
+  readonly timed: Timed;
+  readonly model: Plain;
+  readonly gone: Gone[];
+  readonly expected: Gone[];
+}
+
+const LIMIT = 100;
+const never = 2 ** 30;
+
+/** The maps, each with the rules of its model: does a set move the key to the end, and does each access remove all old entries? */
+const TIMED = {
+  ttlMap: {
+    layer: true,
+    make: (clock: World["clock"], gone: Gone[]): Timed => {
+      const map = ttlMap<number, number>({ ttl: LIMIT, checkInterval: never, clock, onExpire: ({ key: k, value, createdAt }) => void gone.push([k, value, createdAt]) })(
+        linkedHashMap<number, number>(),
+      );
+      return {
+        set: (k, value) => void map.set(k, value),
+        get: (k) => map.getOrUndefined(k),
+        remove: (k) => map.delete(k) !== undefined,
+        entries: () => [...map].map((e): [number, number] => [e.key, e.value]),
+        size: () => map.size,
+        clear: () => map.clear(),
+        dispose: () => map.dispose(),
+      };
+    },
+  },
+  TTLCache: {
+    layer: false,
+    make: (clock: World["clock"], gone: Gone[]): Timed => {
+      const cache = ttlCache<number, number>(LIMIT, { checkInterval: never, clock, onExpire: (k, value) => void gone.push([k, value]) });
+      return {
+        set: (k, value, own) => cache.set(k, value, own),
+        get: (k) => cache.get(k),
+        remove: (k) => cache.delete(k),
+        entries: () => [...cache.entries()],
+        size: () => cache.size,
+        clear: () => cache.clear(),
+        dispose: () => cache.dispose(),
+      };
+    },
+  },
+} as const;
+
+describe.each(Object.keys(TIMED) as (keyof typeof TIMED)[])("%s against a plain map with a clock", (name) => {
+  const { layer, make } = TIMED[name];
+  const end = ({ model, expected }: World, k: number): void => {
+    const { value, createdAt } = model.get(k)!;
+    model.delete(k);
+    expected.push(layer ? [k, value, createdAt] : [k, value]);
+  };
+  /** The plain map reads each entry. It gives the ended entries in the order of the map. */
+  const endAll = (world: World): void => {
+    for (const [k, entry] of [...world.model]) if (world.clock.now() >= entry.end) end(world, k);
+  };
+  const set = (world: World, k: number, value: number, own?: number): void => {
+    const { clock, model, timed } = world;
+    if (layer) {
+      endAll(world);
+      model.delete(k);
+    }
+    const now = clock.now();
+    model.set(k, { value, createdAt: now, end: now + ((layer ? undefined : own) ?? LIMIT) });
+    timed.set(k, value, own);
+  };
+
+  const anyKey = fc.integer({ min: 0, max: 299 });
+  type Action = (world: World, turn: number) => void;
+  const moves: fc.Arbitrary<Action> = fc.oneof(
+    { weight: 6, arbitrary: fc.integer({ min: 0, max: 3 }).map((ms): Action => ({ clock }) => clock.tick(ms)) },
+    // The time goes to the end of an entry, and a set of the same key comes at that moment
+    {
+      weight: 1,
+      arbitrary: fc.tuple(anyKey, fc.boolean()).map(([k, exact]): Action => (world, turn) => {
+        const entry = [...world.model].find(([x, e]) => x >= k && e.end > world.clock.now());
+        if (entry === undefined) return;
+        world.clock.tick(entry[1].end - world.clock.now() - (exact ? 0 : 1));
+        set(world, entry[0], turn);
+      }),
+    },
+  );
+  const actions: fc.Arbitrary<Action> = fc.oneof(
+    { weight: 6, arbitrary: fc.tuple(anyKey, fc.option(fc.integer({ min: 1, max: 2 * LIMIT }), { nil: undefined })).map(([k, own]): Action => (world, turn) => set(world, k, turn, own)) },
+    // These entries end in the same tick
+    { weight: 2, arbitrary: anyKey.map((k): Action => (world, turn) => { for (let i = 0; i < 12; i++) set(world, (k + 7 * i) % 300, turn); }) },
+    {
+      weight: 6,
+      arbitrary: anyKey.map((k): Action => (world) => {
+        if (layer) endAll(world);
+        expect(world.timed.remove(k)).toBe(world.model.delete(k));
+      }),
+    },
+    {
+      weight: 3,
+      arbitrary: anyKey.map((k): Action => (world, turn) => {
+        if (layer) endAll(world);
+        const had = world.model.delete(k);
+        expect(world.timed.remove(k)).toBe(had);
+        set(world, k, turn);
+      }),
+    },
+    {
+      weight: 4,
+      arbitrary: anyKey.map((k): Action => (world) => {
+        const entry = world.model.get(k);
+        if (layer) endAll(world);
+        else if (entry !== undefined && world.clock.now() >= entry.end) end(world, k);
+        expect(world.timed.get(k)).toBe(world.model.get(k)?.value);
+      }),
+    },
+  );
+  const rare: fc.Arbitrary<Action> = fc.constant((world) => {
+    // Each access to the layer removes the ended entries first
+    if (layer) endAll(world);
+    world.timed.clear();
+    world.model.clear();
+  });
+
+  it.each([
+    ["moves", 1202, fc.oneof({ weight: 300, arbitrary: actions }, { weight: 100, arbitrary: moves }, { weight: 1, arbitrary: rare })],
+    ["does not move", 1203, fc.oneof({ weight: 300, arbitrary: actions }, { weight: 1, arbitrary: rare })],
+  ])("agrees in 1,000 steps when the clock %s", async (_, seed, step1) => {
+    let largest = 0;
+    let ended = 0;
+    await fc.assert(
+      fc.property(fc.array(step1, { minLength: 1_000, maxLength: 1_000 }), (sequence) => {
+        const clock = fakeClock();
+        const gone: Gone[] = [];
+        const world: World = { clock, timed: make(clock, gone), model: new Map(), gone, expected: [] };
+        sequence.forEach((action, turn) => {
+          action(world, turn);
+          expect(gone).toHaveLength(world.expected.length);
+          if (turn % 10 !== 0 && turn !== sequence.length - 1) return;
+          endAll(world);
+          expect(world.timed.size()).toBe(world.model.size);
+          const entries = world.timed.entries();
+          const inOrder = [...world.model].map(([k, { value }]): [number, number] => [k, value]);
+          // The base map of the layer keeps the place of a key at a new set, so the order of the model is not its order
+          const sorted = (list: [number, number][]): [number, number][] => (layer ? list.sort(([a], [b]) => a - b) : list);
+          expect(sorted(entries)).toEqual(sorted(inOrder));
+          largest = Math.max(largest, entries.length);
+        });
+        expect(gone).toEqual(world.expected);
+        ended += gone.length;
+        world.timed.dispose();
+        expect(clock.pending).toBe(0);
+      }),
+      { seed, numRuns: 20 },
+    );
+    // The index of a small map has one part, so the test needs many entries at one time
+    expect(largest).toBeGreaterThan(64);
+    expect(ended > 1_000).toBe(seed === 1202);
+  }, 60_000);
+});
+
+describe("the memory after 1,000,000 sets and deletes", () => {
+  class HeldKey {
+    readonly held = true;
+  }
+  class HeldValue {
+    readonly held = true;
+  }
+  const LIVE = 100;
+
+  it.each([
+    ["ttlMap", () => ttlMap<HeldKey, HeldValue>({ ttl: LIMIT, checkInterval: never, clock: fakeClock() })(hashMap<HeldKey, HeldValue>({ hash: hashOfHeld }))],
+    ["TTLCache", () => ttlCache<HeldKey, HeldValue>(LIMIT, { checkInterval: never, clock: fakeClock() })],
+  ] as const)("%s holds only its live entries", (_, make) => {
+    const count = (): number[] => [queryObjects(HeldKey, { format: "count" }), queryObjects(HeldValue, { format: "count" })];
+    const before = count();
+    const map: { set(key: HeldKey, value: HeldValue): unknown; delete(key: HeldKey): unknown; readonly size: number; dispose(): void } = make();
+    // The oldest key leaves first, and each tenth new key has its delete and its set again
+    const keys: HeldKey[] = [];
+    for (let i = 0; i < 1_000_000; i++) {
+      const added = new HeldKey();
+      map.set(added, new HeldValue());
+      if (i % 10 === 0) {
+        map.delete(added);
+        map.set(added, new HeldValue());
+      }
+      const oldest = keys[i % LIVE];
+      if (oldest !== undefined) map.delete(oldest);
+      keys[i % LIVE] = added;
+    }
+    keys.length = 0;
+    expect(map.size).toBe(LIVE);
+    expect(count()).toEqual(before.map((objects) => objects + LIVE));
+    map.dispose();
+  }, 60_000);
+
+  /** The hash map of the package reads the fields of a key for its hash, and all these keys have the same fields. */
+  const hashes = new WeakMap<HeldKey, number>();
+  let nextHash = 0;
+  function hashOfHeld(key: HeldKey): number {
+    let hash = hashes.get(key);
+    if (hash === undefined) hashes.set(key, (hash = nextHash++));
+    return hash;
+  }
 });

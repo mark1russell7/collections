@@ -86,8 +86,9 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
   });
 
   it("gives a time that grows with the size as a block of the growth suite, and not of the other suites", () => {
-    // The two sizes of a case are next to each other: 10 and 100 times the time is a linear cost
-    const { status, output, records } = reportRun("growth", (index) => (index % 2 === 0 ? 10 : 100));
+    // The id of a record ends with its size, and the first size is 1,000. So this ratio is a linear cost
+    const linear = suiteOf("growth").cases.map((id) => Number(id.split("/").at(-1)) / 1_000);
+    const { status, output, records } = reportRun("growth", (index) => linear[index]!);
     expect(status, output).toBe(0);
     expect(records[0]).toMatchObject({ gate: "collections-growth", outcome: "block", enforced: false });
     const beyond = records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case);

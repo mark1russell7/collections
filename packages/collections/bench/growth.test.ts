@@ -13,7 +13,7 @@ import { follows, plantScan, type ScanFault } from "./scans.js";
 const COST: Readonly<Record<Law, (size: number) => number>> = { constant: () => 1, logarithmic: (size) => Math.log2(size), linear: (size) => size };
 
 const counted = GROWTH_CASES.filter((entry) => entry.counted);
-const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get", "lru-map/set"];
+const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get", "lru-map/set", "ttl-map/delete-set", "ttl-map/delete-set-one-key", "ttl-map/delete-set-oldest"];
 
 /** One fault for each counted operation that no hash can break. The faulty method does its work, and it scans too. */
 const SCANS: Readonly<Record<string, ScanFault>> = {
@@ -90,7 +90,7 @@ const jobsOf = (costOf: (entry: GrowthCase, size: number) => number): Parameters
     return {
       job: String(job + 1),
       candidate: GROWTH_CASES.flatMap((entry) =>
-        SIZES.slice(1).flatMap((size) => Array.from({ length: 6 }, () => ({ case: `${entry.id}/${size}`, a: time(entry, SIZES[0]), b: time(entry, size) }))),
+        entry.sizes.slice(1).flatMap((size) => Array.from({ length: 6 }, () => ({ case: `${entry.id}/${size}`, a: time(entry, SIZES[0]), b: time(entry, size) }))),
       ),
     };
   });

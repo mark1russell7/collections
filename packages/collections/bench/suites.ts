@@ -1,6 +1,6 @@
 /** The suites of the bench. `run.ts` starts the arms of a suite, and `report.ts` writes the meaning of its arms. */
 
-import { GROWTH_CASES, GROWTH_RECORD_CASES, SIZES } from "./growth-cases.js";
+import { GROWTH_CASES, GROWTH_RECORD_CASES, SIZES, STEP_SIZES } from "./growth-cases.js";
 import { HASH_CASES } from "./hash-cases.js";
 import { LAYER_CASES } from "./layers-cases.js";
 import { STRUCTURE_CASES } from "./structures-cases.js";
@@ -16,11 +16,11 @@ export interface Suite {
   /** The value is `true` when `old` is an earlier form of this package. Only then a slower time is a fault, and the report warns of it. */
   readonly regression: boolean;
   /**
-   * The arms of a suite with one arm for each size of a structure, and the cases that each child knows. The first size is
-   * the base arm. A record has the id of the case and the size of its other arm. A suite with no sizes has the arms `old`
-   * and `new`.
+   * The runs of a suite with one arm for each size of a structure, and the cases that each child of a run knows. The first
+   * size is the base arm. A record has the id of the case and the size of its other arm. A suite with no sizes has one run
+   * with the arms `old` and `new`.
    */
-  readonly sizes?: { readonly arms: readonly number[]; readonly cases: readonly string[] };
+  readonly sizes?: readonly { readonly arms: readonly number[]; readonly cases: readonly string[] }[];
 }
 
 export const SUITES: Readonly<Record<string, Suite>> = {
@@ -30,10 +30,14 @@ export const SUITES: Readonly<Record<string, Suite>> = {
   growth: {
     cases: GROWTH_RECORD_CASES,
     old: `a structure of ${SIZES[0].toLocaleString("en-US")} elements`,
-    new: "the same structure with 10 or 100 times the elements",
+    new: "the same structure with 10, 100 or 1,000 times the elements",
     flags: [],
     regression: false,
-    sizes: { arms: SIZES, cases: GROWTH_CASES.map(({ id }) => id) },
+    sizes: [
+      { arms: SIZES, cases: GROWTH_CASES.map(({ id }) => id) },
+      // A structure of the largest size takes seconds to fill, so only the cases that have this size start it
+      { arms: [SIZES[0], STEP_SIZES[3]], cases: GROWTH_CASES.filter(({ sizes }) => sizes === STEP_SIZES).map(({ id }) => id) },
+    ],
   },
 };
 

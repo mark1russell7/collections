@@ -93,8 +93,8 @@ function drawOperations(): void {
       const button = element("button");
       button.type = "button";
       button.dataset["op"] = op.name;
-      button.setAttribute("aria-label", `${op.name}, cost ${op.cost}`);
-      button.append(element("code", op.name), element("span", op.cost, "cost"));
+      button.setAttribute("aria-label", `${op.name} ${op.cost}, the cost`);
+      button.append(element("code", op.name), " ", element("span", op.cost, "cost"));
       button.addEventListener("click", () => {
         explorer.apply(op.name, input());
         draw();

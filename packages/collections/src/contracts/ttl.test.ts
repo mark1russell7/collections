@@ -9,7 +9,6 @@
  * - These laws do not change with the interval of the background check.
  */
 
-import { queryObjects } from "node:v8";
 import { fakeClock } from "@mark1russell7/algebra/clock";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as fc from "fast-check";
@@ -17,7 +16,6 @@ import { hashMap } from "../impl/hash-map.js";
 import { hashSet } from "../impl/hash-set.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeMap } from "../impl/tree-map.js";
-import { lruCache, lruMap } from "../behaviors/lru.js";
 import { TTLCache, ttlCache, ttlCollection, ttlMap } from "../behaviors/ttl.js";
 import type { MapLike } from "../interfaces/map.js";
 import { runModel, step, type Step } from "./model.js";
@@ -390,56 +388,4 @@ describe.each(Object.keys(TIMED) as (keyof typeof TIMED)[])("%s against a plain 
     expect(largest).toBeGreaterThan(64);
     expect(ended > 1_000).toBe(seed === 1202);
   }, 60_000);
-});
-
-describe("the memory after 1,000,000 sets and deletes", () => {
-  class HeldKey {
-    readonly held = true;
-  }
-  class HeldValue {
-    readonly held = true;
-  }
-  const LIVE = 100;
-  /** The largest count of deleted keys that a map keeps: one for each 16 live entries. Their values leave at once. */
-  const MARKS = Math.floor(LIVE / 16);
-
-  it.each([
-    ["ttlMap", () => ttlMap<HeldKey, HeldValue>({ ttl: LIMIT, checkInterval: never, clock: fakeClock() })(hashMap<HeldKey, HeldValue>({ hash: hashOfHeld }))],
-    ["TTLCache", () => ttlCache<HeldKey, HeldValue>(LIMIT, { checkInterval: never, clock: fakeClock() })],
-    ["lruMap", () => lruMap<HeldKey, HeldValue>({ capacity: 2 * LIVE, clock: fakeClock() })(hashMap<HeldKey, HeldValue>({ hash: hashOfHeld }))],
-    ["LRUCache", () => lruCache<HeldKey, HeldValue>(2 * LIVE)],
-  ] as const)("%s holds only its live entries, and at most one deleted key for each 16 of them", (_, make) => {
-    const count = (): number[] => [queryObjects(HeldKey, { format: "count" }), queryObjects(HeldValue, { format: "count" })];
-    const before = count();
-    const map: { set(key: HeldKey, value: HeldValue): unknown; delete(key: HeldKey): unknown; readonly size: number; dispose?(): void } = make();
-    // The oldest key leaves first, and each tenth new key has its delete and its set again
-    const keys: HeldKey[] = [];
-    for (let i = 0; i < 1_000_000; i++) {
-      const added = new HeldKey();
-      map.set(added, new HeldValue());
-      if (i % 10 === 0) {
-        map.delete(added);
-        map.set(added, new HeldValue());
-      }
-      const oldest = keys[i % LIVE];
-      if (oldest !== undefined) map.delete(oldest);
-      keys[i % LIVE] = added;
-    }
-    keys.length = 0;
-    expect(map.size).toBe(LIVE);
-    const [heldKeys, heldValues] = count().map((objects, i) => objects - before[i]!);
-    expect(heldValues).toBe(LIVE);
-    expect(heldKeys).toBeGreaterThanOrEqual(LIVE);
-    expect(heldKeys).toBeLessThanOrEqual(LIVE + MARKS);
-    map.dispose?.();
-  }, 60_000);
-
-  /** The hash map of the package reads the fields of a key for its hash, and all these keys have the same fields. */
-  const hashes = new WeakMap<HeldKey, number>();
-  let nextHash = 0;
-  function hashOfHeld(key: HeldKey): number {
-    let hash = hashes.get(key);
-    if (hash === undefined) hashes.set(key, (hash = nextHash++));
-    return hash;
-  }
 });

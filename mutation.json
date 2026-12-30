@@ -23,7 +23,8 @@
         "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
         "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
         "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant",
-        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant"
+        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant",
+        "src/contracts/live-entries.test.ts": "it does 1,000,000 sets and deletes on each of four maps. Its time counts for each mutant"
       }
     },
     "collections-sequences": {
@@ -48,7 +49,8 @@
         "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
         "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
         "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant",
-        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant"
+        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant",
+        "src/contracts/live-entries.test.ts": "it does 1,000,000 sets and deletes on each of four maps. Its time counts for each mutant"
       }
     },
     "collections-behaviors": {
@@ -73,7 +75,8 @@
         "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
         "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
         "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant",
-        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant"
+        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant",
+        "src/contracts/live-entries.test.ts": "it does 1,000,000 sets and deletes on each of four maps. Its time counts for each mutant"
       }
     },
     "collections-core": {
@@ -98,7 +101,8 @@
         "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
         "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
         "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant",
-        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant"
+        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant",
+        "src/contracts/live-entries.test.ts": "it does 1,000,000 sets and deletes on each of four maps. Its time counts for each mutant"
       }
     },
     "collections-fx": {
@@ -123,7 +127,8 @@
         "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
         "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
         "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant",
-        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant"
+        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant",
+        "src/contracts/live-entries.test.ts": "it does 1,000,000 sets and deletes on each of four maps. Its time counts for each mutant"
       }
     },
     "collections-extras": {
@@ -148,7 +153,8 @@
         "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
         "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
         "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant",
-        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant"
+        "bench/order.test.ts": "it reads the memory in processes of its own and fills 1,000,000 elements. Its time counts for each mutant",
+        "src/contracts/live-entries.test.ts": "it does 1,000,000 sets and deletes on each of four maps. Its time counts for each mutant"
       }
     }
   }

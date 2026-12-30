@@ -58,11 +58,14 @@ A commit adds this table before the first run in CI, and the limit of the verdic
 | `get-text` | 7 / 6 | 1.3 / 1.3 | 1.3 / 1.3 | 1 / 1 | 2.2 / 1.1 | 1.1 / 1 |
 | `set` | 0.7 / 0.7 | 0.7 / 0.7 | 0.7 / 0.7 | 0.6 / 0.6 | 2.6 / 2.6 | 0.6 / 0.6 |
 | `delete-set` | 1.9 / 0.6 | 1.9 / 2.1 | 0.8 / 0.1 | 1.3 / 0.2 | 3 / 3 | 0.6 / 0.1 |
+| `delete-set-text` | 4.5 / 0.9 | 1.8 / 1.7 | 1 / 0.1 | 1.5 / 0.2 | 2.5 / 2.7 | 0.8 / 0.2 |
 | `delete-set-one-key` | 0.1 / 0.01 | 2 / 2 | 0.02 / 0.01 | 0.03 / 0.01 | 3 / 2 | 0.02 / 0.01 |
 | `delete-set-late` | 2.3 / 2 | 2 / 1.4 | 2 / 1.3 | 1.1 / 1 | 4 / 1.6 | 2.1 / 1.3 |
 | `delete-new` | 1.6 / 1.7 | 1.4 / 1.2 | 1.4 / 1.2 | 1.7 / 1.5 | 3.6 / 2.5 | 1.5 / 1.5 |
 | `oldest-new` | 0.4 / 0.02 | 0.3 / 0.02 | 0.3 / 0.02 | 0.4 / 0.02 | 0.9 / 1.3 | 0.3 / 0.02 |
 
+- The limit of 1.05 comes before the run, and no run changes it. A limit for each operation comes later, from five runs in CI.
+- Start the workflow Bench with the suite `growth`, 5 jobs and 6 rounds. Two rounds took 6 minutes on a shared computer, and a job stops after 30 minutes.
 - No form is as fast as `native` in each operation. A separate order needs one more look for the key at a delete and at a set.
 - So the verdict on `marks` names `delete-new` and `delete-set-late` as slower, and it can name `get`.
 - `marks` is the only form that holds the limits of the steps and of the bytes with no predicted loss above 20 percent in `get`, `set` and `delete-set`.

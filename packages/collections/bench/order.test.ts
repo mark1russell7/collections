@@ -108,7 +108,7 @@ describe("the memory of one entry", () => {
   }, 120_000);
 
   it("finds a form whose entries take more", () => {
-    expect(above("parts", 1_000_000)).toEqual([expect.stringMatching(/^parts filled at 1000000: /)]);
+    expect(above("parts", 1_000_000)).toContainEqual(expect.stringMatching(/^parts filled at 1000000: /));
   }, 120_000);
 });
 

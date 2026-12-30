@@ -18,8 +18,10 @@ const STEP_SCANS: Readonly<Record<string, ScanFault>> = {
   "linked-list/push-shift": [impl.LinkedList, "shift", (list) => list._head.next],
   "array-deque/addLast-pollFirst": [impl.ArrayDeque, "pollFirst", (deque, x) => deque._elements[x]],
   "array-deque/addFirst-pollLast": [impl.ArrayDeque, "pollLast", (deque, x) => deque._elements[x]],
-  "lru-cache/get": [impl.LRUCache, "get", (cache, x) => cache.map.has(x)],
-  "lru-cache/set": [impl.LRUCache, "set", (cache, x) => cache.map.has(x)],
+  "lru-cache/get": [impl.LRUCache, "get", (cache) => cache.map.count],
+  "lru-cache/set": [impl.LRUCache, "set", (cache) => cache.map.count],
+  "lru-cache/delete-set": [impl.LRUCache, "delete", (cache) => cache.map.count],
+  "lru-cache/delete-set-one-key": [impl.LRUCache, "delete", (cache) => cache.map.count],
   "ttl-cache/get": [impl.TTLCache, "get", (cache) => cache.map.count],
   "ttl-cache/delete-set": [impl.TTLCache, "delete", (cache) => cache.map.count],
   "ttl-cache/delete-set-one-key": [impl.TTLCache, "delete", (cache) => cache.map.count],
@@ -77,7 +79,7 @@ describe("the steps of each operation in the storage", () => {
 });
 
 describe("the deleted entries that a delete and a set walk over", () => {
-  const replaced = GROWTH_CASES.filter(({ id }) => /^ttl-.*\/delete-set/.test(id));
+  const replaced = GROWTH_CASES.filter(({ id }) => /^(ttl|lru)-.*\/(delete-set|remove-add)/.test(id));
 
   /** The steps of one operation: itself, and the deleted entries. Before the count, as many operations as entries leave deleted ones. */
   const costAfter = (size: number, pass: () => void): number => {
@@ -85,21 +87,16 @@ describe("the deleted entries that a delete and a set walk over", () => {
     return 1 + walkedBy(pass) / 1_000;
   };
 
-  it("has each case of the maps with a time limit", () => {
-    expect(replaced.map(({ id }) => id)).toEqual([
-      "ttl-cache/delete-set",
-      "ttl-cache/delete-set-one-key",
-      "ttl-map/delete-set",
-      "ttl-map/delete-set-one-key",
-      "ttl-map/delete-set-oldest",
-    ]);
+  it("has each case of the layers with a time limit and of the LRU ones", () => {
+    const maps = ["lru-map", "lru-cache", "ttl-cache", "ttl-map"].flatMap((map) => ["delete-set", "delete-set-one-key"].map((operation) => `${map}/${operation}`));
+    expect(replaced.map(({ id }) => id)).toEqual([...maps, "ttl-map/delete-set-oldest", "ttl-collection/remove-add", "ttl-collection/remove-add-one-key"]);
   });
 
   it.each(replaced)("$id walks over a count that does not grow", (entry) => {
     const costs: number[] = [];
     for (const size of STEP_SIZES) {
       costs.push(withTableMaps(() => costAfter(size, growthPass(entry, size))));
-      // A part of the index has 16 entries on average, so its table keeps a small count of deleted entries
+      // A table of `n` live entries has place for `3n` deleted ones, and a key gets one after `n / 16` other keys left. So a bucket has at most 48 of one key
       expect(Math.max(...costs), `the steps at each size: ${costs.join(", ")}`).toBeLessThan(64);
     }
   }, 60_000);

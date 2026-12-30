@@ -1,8 +1,8 @@
 /**
  * The cases of the growth bench: the operations of each structure, each with the law of its cost. The id is
  * `<structure>/<operation>`. One pass does a fixed count of operations on a structure of a size, and it leaves the size as
- * it is. So the times of a case at 1,000, 10,000 and 100,000 elements show how the cost of one operation grows. The maps
- * with a time limit have one more size, 1,000,000 elements.
+ * it is. So the times of a case at 1,000, 10,000 and 100,000 elements show how the cost of one operation grows. The layers
+ * with a time limit, and a delete and a set of the LRU ones, have one more size, 1,000,000 elements.
  *
  * The laws have two readers. The workflow Bench reads them in time. A unit test reads them with no clock: it counts the
  * calls of the functions that a structure gets, for example the comparator of a tree. For an operation that calls no such
@@ -11,8 +11,8 @@
 
 import { fakeClock } from "@mark1russell7/algebra/clock";
 import { asyncQueue } from "../src/async/async-queue.js";
-import { lruCache, lruMap } from "../src/behaviors/lru.js";
-import { ttlCache, ttlMap } from "../src/behaviors/ttl.js";
+import { lruCache, lruMap, type LRUCache } from "../src/behaviors/lru.js";
+import { ttlCache, ttlCollection, ttlMap } from "../src/behaviors/ttl.js";
 import { arrayDeque } from "../src/impl/array-deque.js";
 import { arrayList } from "../src/impl/array-list.js";
 import { hashMap } from "../src/impl/hash-map.js";
@@ -23,6 +23,7 @@ import { priorityQueue } from "../src/impl/priority-queue.js";
 import { summaryTree } from "../src/impl/summary-tree.js";
 import { treeMap } from "../src/impl/tree-map.js";
 import { treeSet } from "../src/impl/tree-set.js";
+import type { MapLike } from "../src/interfaces/map.js";
 import { defaultHash, numberCompare } from "../src/utils/defaults.js";
 import { watchSteps } from "./steps.js";
 import { filledMap, reads, shuffled } from "./structures-cases.js";
@@ -33,7 +34,7 @@ export type Law = "constant" | "logarithmic" | "linear";
 /** The sizes of a structure. The first one is the base of each ratio. */
 export const SIZES = [1_000, 10_000, 100_000] as const;
 
-/** The sizes of the maps with a time limit, and of the count of the steps for a constant operation. The count has no noise, so one more size costs little. */
+/** The sizes of the layers on `SteadyMap`, and of the count of the steps for a constant operation. The count has no noise, so one more size costs little. */
 export const STEP_SIZES = [...SIZES, 1_000_000] as const;
 
 /** The count of the operations of one pass. A pass of a linear operation has fewer of them. */
@@ -121,12 +122,22 @@ const replaceOldestKey = (map: Parameters<typeof replaceKey>[0], x: number, { nu
   replaceKey(map, numbers[turn % size]!) === ABSENT ? ABSENT : x;
 const replaceElement = (set: { remove(x: number): boolean; add(x: number): boolean }, x: number): number => (set.remove(x) && set.add(x) ? x : ABSENT);
 
+/** The operations of a layer that must not walk over the deleted entries of the table of a native `Map`. */
+const replaceOperations = (counted: boolean): Operations<Parameters<typeof replaceKey>[0]> => ({
+  "delete-set": ["constant", counted, replaceKey],
+  "delete-set-one-key": ["constant", counted, replaceOneKey],
+});
+
 /** A new key in a full cache, so that each set evicts an entry. */
 const freshKey = (): (() => number) => {
   let key: number = STEP_SIZES[3];
   return () => ++key;
 };
 const fresh = freshKey();
+
+const filledLruMap = ({ size, numbers }: Data, callbacks: Callbacks): MapLike<number, number> =>
+  filledMap(lruMap<number, number>({ capacity: size })(hashMap<number, number>(hashOf(callbacks))), numbers);
+const filledLruCache = ({ size, numbers }: Data): LRUCache<number, number> => filled(lruCache<number, number>(size), numbers, (cache, x) => cache.set(x, x));
 
 export const GROWTH_CASES: readonly GrowthCase[] = [
   ...growth("array-list", ({ numbers }, { eq }) => filled(arrayList<number>(eq === undefined ? {} : { eq }), numbers, (list, x) => list.push(x)), {
@@ -167,23 +178,28 @@ export const GROWTH_CASES: readonly GrowthCase[] = [
     contains: ["logarithmic", true, (set, x) => (set.contains(x) ? x : ABSENT)],
     "remove-add": ["logarithmic", true, replaceElement],
   }),
-  ...growth("lru-map", ({ size, numbers }, callbacks) => filledMap(lruMap<number, number>({ capacity: size })(hashMap<number, number>(hashOf(callbacks))), numbers), {
+  ...growth("lru-map", filledLruMap, {
     get: ["constant", true, (cache, x) => cache.get(x) ?? ABSENT],
     set: ["constant", true, (cache, x) => (cache.set(fresh(), x), x)],
   }),
-  ...growth("lru-cache", ({ size, numbers }) => filled(lruCache<number, number>(size), numbers, (cache, x) => cache.set(x, x)), {
+  ...growth("lru-map", filledLruMap, replaceOperations(true), STEP_SIZES),
+  ...growth("lru-cache", filledLruCache, {
     get: ["constant", false, (cache, x) => cache.get(x) ?? ABSENT],
     set: ["constant", false, (cache, x) => (cache.set(fresh(), x), x)],
   }),
+  ...growth("lru-cache", filledLruCache, replaceOperations(false), STEP_SIZES),
   ...growth("ttl-cache", ({ numbers }) => filled(ttlCache<number, number>(1_000, { clock: fakeClock() }), numbers, (cache, x) => cache.set(x, x)), {
     get: ["constant", false, (cache, x) => cache.get(x) ?? ABSENT],
-    "delete-set": ["constant", false, replaceKey],
-    "delete-set-one-key": ["constant", false, replaceOneKey],
+    ...replaceOperations(false),
   }, STEP_SIZES),
   ...growth("ttl-map", ({ numbers }, callbacks) => filledMap(ttlMap<number, number>({ ttl: 1_000, clock: fakeClock() })(hashMap<number, number>(hashOf(callbacks))), numbers), {
-    "delete-set": ["constant", true, replaceKey],
-    "delete-set-one-key": ["constant", true, replaceOneKey],
+    ...replaceOperations(true),
+    // The loop over the expired entries starts at the oldest one
     "delete-set-oldest": ["constant", true, replaceOldestKey],
+  }, STEP_SIZES),
+  ...growth("ttl-collection", ({ numbers }, callbacks) => filled(ttlCollection<number>({ ttl: 1_000, clock: fakeClock() })(hashSet<number>(hashOf(callbacks))), numbers, (set, x) => set.add(x)), {
+    "remove-add": ["constant", true, replaceElement],
+    "remove-add-one-key": ["constant", true, (set) => replaceElement(set, 0)],
   }, STEP_SIZES),
   ...growth("async-queue", ({ size, numbers }) => filled(asyncQueue<number>({ capacity: size + 1 }), numbers, (queue, x) => queue.tryPut(x)), {
     "tryPut-tryTake": ["constant", false, (queue, x) => (queue.tryPut(x), queue.tryTake()!)],

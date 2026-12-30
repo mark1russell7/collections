@@ -9,6 +9,7 @@
   "site-name": "Collections",
   "roadmap": "docs/ROADMAP.md",
   "site-check": true,
-  "site-check-pages": "/,/structures/,/benches/,/releases/,/status/",
-  "site-check-probe": "packages/site/src/check-probe.ts,/benches/=packages/site/src/benches-probe.ts"
+  "site-check-pages": "/,/structures/,/benches/,/reference/,/releases/,/status/",
+  "site-check-widths": "360,390,1280",
+  "site-check-probe": "packages/site/src/check-probe.ts,/benches/=packages/site/src/benches-probe.ts,/reference/=packages/site/src/reference-probe.ts"
 }

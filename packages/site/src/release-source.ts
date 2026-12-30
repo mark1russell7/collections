@@ -8,12 +8,16 @@ function git(root: string, args: readonly string[], input?: string): Buffer {
   return execFileSync("git", ["-C", root, ...args], { input, maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] });
 }
 
-/** This function gives the newest release tag before a commit. It throws an error when the clone has no tag. */
-export function releaseTag(root: string, commit = "HEAD"): string {
+/**
+ * This function gives the newest release tag before the commit of the clone. A shallow clone with no tag gives undefined: a CI job
+ * that only examines the build has such a clone. A full clone with no tag throws an error.
+ */
+export function releaseTag(root: string): string | undefined {
   try {
-    return git(root, ["describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", commit]).toString().trim();
+    return git(root, ["describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD"]).toString().trim();
   } catch (error) {
-    throw new Error("The clone has no release tag, so the reference has no source lines. Start `git fetch --tags --unshallow` or `git fetch --tags`.", { cause: error });
+    if (git(root, ["rev-parse", "--is-shallow-repository"]).toString().trim() === "true") return undefined;
+    throw new Error("The clone has no release tag, so the reference has no source lines. Start `git fetch --tags`.", { cause: error });
   }
 }
 
@@ -43,9 +47,10 @@ interface Manifest {
   readonly repository?: { readonly url?: string };
 }
 
-/** This function gives the newest release of the package in a folder of the repository. */
-export function newestRelease(root: string, folder: string): Release {
+/** This function gives the newest release of the package in a folder of the repository, or undefined in a shallow clone with no tag. */
+export function newestRelease(root: string, folder: string): Release | undefined {
   const tag = releaseTag(root);
+  if (tag === undefined) return undefined;
   const files = filesAt(root, tag, folder);
   const manifest = JSON.parse(files.get(`${folder}/package.json`) ?? "{}") as Manifest;
   const entries = new Map<string, string>();

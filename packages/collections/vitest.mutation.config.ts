@@ -11,7 +11,6 @@ import base from "./vitest.config.ts";
  * The field `notRead` of each part of the lane gives the reason of each one.
  */
 const notRead: readonly string[] = [
-  "src/api-reference.test.ts",
   "src/api-review.test.ts",
   "src/contracts/bench-structures.test.ts",
   "src/contracts/docs.test.ts",

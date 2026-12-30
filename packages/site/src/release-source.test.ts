@@ -37,12 +37,22 @@ describe("the newest release", () => {
     git("tag", "v1.0.0");
     write("pkg/src/index.ts", "\n\nexport const a = 2;\n");
     commit();
-    const release = newestRelease(root, "pkg");
+    const release = newestRelease(root, "pkg")!;
     expect(release.version).toBe("1.0.0");
     expect([...release.entries]).toEqual([[".", "pkg/src/index.ts"]]);
     expect(release.read("pkg/src/index.ts")).toBe("// é\nexport const a = 1;\n");
     expect(release.read("pkg/src/none.ts")).toBeUndefined();
     expect(release.href({ file: "pkg/src/index.ts", line: 2 })).toBe("https://github.com/owner/lib/blob/v1.0.0/pkg/src/index.ts#L2");
+  });
+
+  it("is undefined in a shallow clone with no tag, as in a CI job that only examines the build", () => {
+    const shallow = `${root}-shallow`;
+    execFileSync("git", ["clone", "-q", "--depth", "1", "--no-tags", `file://${root}`, shallow], { stdio: "pipe" });
+    try {
+      expect(newestRelease(shallow, "pkg")).toBeUndefined();
+    } finally {
+      rmSync(shallow, { recursive: true, force: true });
+    }
   });
 
   it("reads each file whole, also after an empty file", () => {

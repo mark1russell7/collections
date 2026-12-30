@@ -13,7 +13,6 @@
         "testRunnerNodeArgs": ["--max-old-space-size=1536"]
       },
       "notRead": {
-        "src/api-reference.test.ts": "it reads docs/reference.md at the repository root, which is not in the copy of Stryker",
         "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
         "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
@@ -37,7 +36,6 @@
         }
       },
       "notRead": {
-        "src/api-reference.test.ts": "it reads docs/reference.md at the repository root, which is not in the copy of Stryker",
         "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
         "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
@@ -61,7 +59,6 @@
         }
       },
       "notRead": {
-        "src/api-reference.test.ts": "it reads docs/reference.md at the repository root, which is not in the copy of Stryker",
         "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
         "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
@@ -85,7 +82,6 @@
         }
       },
       "notRead": {
-        "src/api-reference.test.ts": "it reads docs/reference.md at the repository root, which is not in the copy of Stryker",
         "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
         "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
@@ -109,7 +105,6 @@
         }
       },
       "notRead": {
-        "src/api-reference.test.ts": "it reads docs/reference.md at the repository root, which is not in the copy of Stryker",
         "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
         "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
@@ -133,7 +128,6 @@
         }
       },
       "notRead": {
-        "src/api-reference.test.ts": "it reads docs/reference.md at the repository root, which is not in the copy of Stryker",
         "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
         "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",

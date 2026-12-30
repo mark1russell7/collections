@@ -2239,9 +2239,8 @@ function lruCache<K, V>(capacity: number | LRUCacheOptions<K, V>, onEvict?: (key
 /**
  * This function makes an LRU Map middleware.
  *
- * This function maintains a doubly-linked list to track access order.
- * Most recently accessed items are at the head.
- * When capacity is exceeded, items at the tail are evicted.
+ * This function keeps the entries in the order of their last access.
+ * When capacity is exceeded, the entry with the oldest access is evicted.
  *
  * @throws RangeError when `options.capacity` is not a positive whole number.
  */

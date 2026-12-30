@@ -77,15 +77,6 @@ export interface TTLOptions {
 }
 
 /**
- * Metadata for TTL tracking.
- */
-interface TTLEntry<V> {
-  value: V;
-  expiresAt: number;
-  createdAt: number;
-}
-
-/**
  * This function makes a TTL Map middleware.
  *
  * An entry is live while the time is less than the time of its last `set` plus `ttl`.
@@ -104,20 +95,20 @@ export function ttlMap<K, V>(
   return (
     next: MapLike<K, V>
   ): MapLike<K, V> & { readonly dispose: () => void } => {
-    // The times of the live keys, in the order of expiry: a set deletes its key before it adds it again
-    const metadata = new SteadyMap<K, TTLEntry<V>>();
+    // The live keys with the times of their last set, in the order of expiry: a set moves its key to the end
+    const metadata = new SteadyMap<K, V>();
     // A removal below (for example an eviction of lruMap) ends the time of its key, so it never expires
     const source = removalSource<MapRemoval<K, V>>(next, ({ key }) => void metadata.delete(key));
 
     // This function removes the expired entries from the front of the order, and stops at the first live entry
     const sweep = (): void => {
       const now = clock.now();
-      for (let first = metadata.first; first !== undefined && now >= first.value.expiresAt; first = metadata.first) {
-        const { key, value: entry } = first;
-        metadata.delete(key);
+      for (let first = metadata.oldest; first !== undefined && now >= first.at + ttl; first = metadata.oldest) {
+        const { key, value, at: createdAt } = first;
+        metadata.remove(first);
         next.delete(key);
-        onExpire?.({ key, value: entry.value, createdAt: entry.createdAt, expiredAt: now });
-        source.emit({ key, value: entry.value, reason: "expire" });
+        onExpire?.({ key, value, createdAt, expiredAt: now });
+        source.emit({ key, value, reason: "expire" });
       }
     };
 
@@ -157,9 +148,7 @@ export function ttlMap<K, V>(
             return function (key: K, val: V): V | undefined {
               sweep();
               const result = (value as Function).call(target, key, val);
-              const now = clock.now();
-              metadata.delete(key);
-              metadata.set(key, { value: val, expiresAt: now + ttl, createdAt: now });
+              metadata.toEnd(metadata.set(key, val, clock.now()));
               return result;
             };
 
@@ -233,29 +222,31 @@ export function ttlCollection<T>(
   return (
     next: Collection<T>
   ): Collection<T> & { readonly dispose: () => void } => {
-    const metadata = new Map<T, { expiresAt: number; createdAt: number }>();
+    // The elements with the times of their last add
+    const metadata = new SteadyMap<T, undefined>();
     const source = removalSource<ElementRemoval<T>>(next, ({ value }) => void metadata.delete(value));
 
     const checkExpired = (): void => {
       const now = clock.now();
       const expired: T[] = [];
 
-      for (const [element, entry] of metadata) {
-        if (now >= entry.expiresAt) {
+      for (const { key: element, at: createdAt } of metadata.fromOldest()) {
+        if (now >= createdAt + ttl) {
           expired.push(element);
         }
       }
 
       for (const element of expired) {
-        const entry = metadata.get(element);
+        const entry = metadata.find(element);
         if (entry) {
+          const createdAt = entry.at;
           next.remove(element);
           metadata.delete(element);
 
           if (onExpire) {
             onExpire({
               element,
-              createdAt: entry.createdAt,
+              createdAt,
               expiredAt: now,
             });
           }
@@ -289,11 +280,7 @@ export function ttlCollection<T>(
               return function (element: T): boolean {
                 const result = (value as Function).call(target, element);
                 if (result) {
-                  const now = clock.now();
-                  metadata.set(element, {
-                    expiresAt: now + ttl,
-                    createdAt: now,
-                  });
+                  metadata.set(element, undefined, clock.now());
                 }
                 return result;
               };
@@ -336,7 +323,8 @@ export class TTLCache<K, V> {
   private readonly checkInterval: number;
   private readonly onExpire: ((key: K, value: V) => void) | undefined;
   private readonly clock: Clock;
-  private map = new SteadyMap<K, TTLEntry<V>>();
+  /** The entries with their times of expiry. */
+  private map = new SteadyMap<K, V>();
   private stop: Cancel | null = null;
 
   /**
@@ -364,29 +352,26 @@ export class TTLCache<K, V> {
   }
 
   get(key: K): V | undefined {
-    const entry = this.map.get(key);
+    const entry = this.map.find(key);
     if (!entry) return undefined;
 
-    if (this.clock.now() >= entry.expiresAt) {
+    const { value } = entry;
+    if (this.clock.now() >= entry.at) {
       this.map.delete(key);
       if (this.onExpire) {
-        this.onExpire(key, entry.value);
+        this.onExpire(key, value);
       }
       return undefined;
     }
 
-    return entry.value;
+    return value;
   }
 
   set(key: K, value: V, customTTL?: number): void {
     const now = this.clock.now();
     const ttlToUse = customTTL !== undefined ? customTTL : this.ttl;
 
-    this.map.set(key, {
-      value,
-      expiresAt: now + ttlToUse,
-      createdAt: now,
-    });
+    this.map.set(key, value, now + ttlToUse);
   }
 
   has(key: K): boolean {
@@ -408,18 +393,19 @@ export class TTLCache<K, V> {
     const now = this.clock.now();
     const expired: K[] = [];
 
-    for (const [key, entry] of this.map) {
-      if (now >= entry.expiresAt) {
+    for (const { key, at } of this.map.fromOldest()) {
+      if (now >= at) {
         expired.push(key);
       }
     }
 
     for (const key of expired) {
-      const entry = this.map.get(key);
+      const entry = this.map.find(key);
       if (entry) {
-        this.map.delete(key);
+        const { value } = entry;
+        this.map.remove(entry);
         if (this.onExpire) {
-          this.onExpire(key, entry.value);
+          this.onExpire(key, value);
         }
       }
     }
@@ -430,10 +416,10 @@ export class TTLCache<K, V> {
    * This method gives undefined if key doesn't exist or is expired.
    */
   getTTL(key: K): number | undefined {
-    const entry = this.map.get(key);
+    const entry = this.map.find(key);
     if (!entry) return undefined;
 
-    const remaining = entry.expiresAt - this.clock.now();
+    const remaining = entry.at - this.clock.now();
     return remaining > 0 ? remaining : undefined;
   }
 
@@ -441,16 +427,16 @@ export class TTLCache<K, V> {
    * This method updates the TTL of a key that is in the map.
    */
   touch(key: K, customTTL?: number): boolean {
-    const entry = this.map.get(key);
+    const entry = this.map.find(key);
     if (!entry) return false;
 
-    if (this.clock.now() >= entry.expiresAt) {
+    if (this.clock.now() >= entry.at) {
       this.map.delete(key);
       return false;
     }
 
     const ttlToUse = customTTL !== undefined ? customTTL : this.ttl;
-    entry.expiresAt = this.clock.now() + ttlToUse;
+    entry.at = this.clock.now() + ttlToUse;
     return true;
   }
 
@@ -468,20 +454,20 @@ export class TTLCache<K, V> {
 
   *keys(): IterableIterator<K> {
     this.cleanup();
-    for (const [key] of this.map) yield key;
+    for (const { key } of this.map.fromOldest()) yield key;
   }
 
   *values(): IterableIterator<V> {
     this.cleanup();
-    for (const [, entry] of this.map) {
-      yield entry.value;
+    for (const { value } of this.map.fromOldest()) {
+      yield value;
     }
   }
 
   *entries(): IterableIterator<[K, V]> {
     this.cleanup();
-    for (const [key, entry] of this.map) {
-      yield [key, entry.value];
+    for (const { key, value } of this.map.fromOldest()) {
+      yield [key, value];
     }
   }
 }

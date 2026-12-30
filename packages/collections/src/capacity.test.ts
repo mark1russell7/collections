@@ -121,6 +121,23 @@ describe("LRUCache.deleteWhere", () => {
     expect([...cache.entries()]).toEqual([["b", 20], ["a", 1]]);
   });
 
+  // A cache of 40 entries keeps some deleted keys in its table, and a small one keeps none
+  it.each([3, 40])("does not delete a key that matches deletes and sets again, with %i entries", (size) => {
+    const cache = lruCache<number, string>(size);
+    for (let key = 0; key < size; key++) cache.set(key, "old");
+    const count = cache.deleteWhere((_, key) => {
+      if (key !== size - 1) return key === 1;
+      // The visit starts here. The two keys come back with new entries, which are not in the snapshot.
+      for (const again of [0, key]) {
+        cache.delete(again);
+        cache.set(again, "new");
+      }
+      return true;
+    });
+    expect([count, cache.size, cache.has(1)]).toEqual([1, size - 1, false]);
+    expect([...cache.entries()].slice(0, 2)).toEqual([[size - 1, "new"], [0, "new"]]);
+  });
+
   it("counts an entry once when matches deletes that entry itself", () => {
     const cache = lruCache<string, number>(5);
     cache.set("a", 1);

@@ -1,193 +1,216 @@
 /**
- * A map with the keys, the order and the live iteration of a native `Map`, for a map whose keys leave and come back.
+ * A map with an order, the core of each layer that removes its oldest entry: the layers with a time limit and the LRU ones.
  *
- * V8 keeps a deleted entry of a native `Map` in its table until it builds the table again. The table of `n` entries has
- * place for up to `3n` deleted entries. Two operations walk over them:
- * - A `set` of a new key reads each entry in the bucket of the key. All deleted entries of one key are in one bucket. So
- *   the cost of `delete` and `set` of the same key grows to `3n` steps.
- * - An iteration starts at the first place of the table. When the oldest entries leave first, the first step of each
- *   iteration walks over all of them.
+ * Each of these layers deletes a key and sets it again, or deletes its oldest key first. V8 keeps a deleted entry of a native
+ * `Map` in its table until it builds the table again. A table of `n` entries has place for up to `3n` deleted ones, and two
+ * operations walk over them:
+ * - A `set` of a new key reads each entry in the bucket of the key. All deleted entries of one key are in one bucket.
+ * - An iteration starts at the first place of the table, so it reads the deleted entries before the oldest live one.
  *
- * This map has two parts, and none of them keeps a deleted entry for long:
- * - The entries are in a linked list, in the order of their insertion. A deleted entry leaves the list at once.
- * - The index is a list of small native maps, with `PART_SIZE` entries each on average. So a bucket has at most a few
- *   deleted entries. The hash only selects the small map. When many keys have the same hash, their operations cost the
- *   same as in one native `Map`.
- *
- * The index grows and shrinks by one small map at a time (linear hashing), so no operation moves all entries.
- *
- * `LinkedHashMap` cannot do this work. Its iteration throws when an entry changes, and its table does not shrink. It compares
- * the keys with the same hash one by one, so many equal hashes make each operation slow.
+ * This map stops the two walks, and a read is one read of a native `Map`:
+ * - The order is a linked list, and the oldest and the newest entry are its two ends.
+ * - A deleted entry drops its value at once and moves to a second list, the marks. Its key stays in the native `Map`. When
+ *   the key comes back, its mark is the entry again, so the table gets no deleted entry.
+ * - At most one mark stays for each 16 live entries, and the oldest mark leaves the native `Map` first. So a key gets a
+ *   deleted entry in the table only after `n / 16` other keys left, and one bucket has at most 48 of them.
  */
 
-import { hashNumber, hashString } from "../utils/defaults.js";
-import { identityNumbers } from "../utils/identity.js";
+/** The count of the live entries for each mark, as a power of 2. */
+const LIVE_FOR_EACH_MARK_BITS = 4;
 
-/** The average count of the entries in a small map, at which the index gets one more. */
-const PART_SIZE = 16;
+/** The value of a mark. No live entry has it, because it does not leave this file. */
+const MARK = Symbol("mark");
 
-/** The count of the last characters of a string that its hash reads. A longer string gives up to the same count from its other part, at equal steps. */
-const HASHED_CHARACTERS = 64;
-
-/** The numbers of the objects, functions and symbols that are keys. */
-const identityOf = identityNumbers();
-
-/** An entry in the linked list. The list is a ring, and its root stands before the first entry and after the last one. */
-interface Link<K, V> {
+/** An entry in one of the two lists. A layer gives only a live entry back to the map. */
+export interface Link<K, V> {
   readonly key: K;
   value: V;
+  /** This number is for the layer, for example a time or a size. */
+  at: number;
+  /** The next older entry. An entry that left during an iteration keeps the one of its last moment, so that the iteration can go on. */
   before: Link<K, V>;
-  /** The next entry. A deleted entry has none. */
+  /** The next newer entry. An entry that left during an iteration has none. */
   after: Link<K, V> | undefined;
 }
 
-/** This function gives a hash of a key in constant time. Two keys that are equal in a native `Map` have the same hash. */
-function hashOf(key: unknown): number {
-  switch (typeof key) {
-    case "number":
-      // The hash of an integer has its low 32 bits only
-      return Number.isInteger(key) ? key ^ (key / 2 ** 32) : hashNumber(key);
-    case "string": {
-      const end = key.length - HASHED_CHARACTERS;
-      const step = Math.ceil(end / HASHED_CHARACTERS);
-      let hash = key.length;
-      for (let i = key.length - 1; i >= 0; i -= i >= end ? 1 : step) hash = (Math.imul(hash, 31) + key.charCodeAt(i)) | 0;
-      return hash;
-    }
-    case "bigint":
-      return Number(BigInt.asIntN(32, key ^ (key >> 32n)));
-    case "symbol": {
-      // A registered symbol cannot be a key of a WeakMap, and its text is different from all other registered symbols
-      const name = Symbol.keyFor(key);
-      return name === undefined ? identityOf(key) : hashString(name);
-    }
-    case "object":
-    case "function":
-      return key === null ? 0 : identityOf(key);
-    default:
-      return key === true ? 1 : 0;
-  }
+/** This function tells if an entry of `peek` is the mark of a deleted key. */
+export function isMark(link: Link<unknown, unknown>): boolean {
+  return link.value === MARK;
 }
 
-/** This function mixes the bits of a hash, because the index reads only the low bits. */
-function mixed(hash: number): number {
-  const half = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
-  return half ^ (half >>> 13);
-}
-
-/** This function makes the root of an empty list. */
+/** This function makes the root of an empty list. It stands before the oldest entry and after the newest one. */
 function emptyRing<K, V>(): Link<K, V> {
-  const root = { key: undefined, value: undefined } as unknown as Link<K, V>;
+  const root = { key: undefined, value: undefined, at: 0, before: undefined, after: undefined } as unknown as Link<K, V>;
   root.before = root;
   root.after = root;
   return root;
 }
 
-/** The map that this file describes. It has the methods of a native `Map` that the time-limit layers use. */
-export class SteadyMap<K, V> implements Iterable<[K, V]> {
+/** This function puts an entry that is in no list at the end of the list of a root. */
+function append<K, V>(root: Link<K, V>, link: Link<K, V>): void {
+  const last = root.before;
+  link.before = last;
+  link.after = root;
+  last.after = link;
+  root.before = link;
+}
+
+/** This function takes an entry out of its list. The entry itself does not change. */
+function unlink<K, V>({ before, after }: Link<K, V>): void {
+  before.after = after;
+  after!.before = before;
+}
+
+/** The map that this file describes. The two iterations are live, as in a native `Map`. */
+export class SteadyMap<K, V> {
+  private index = new Map<K, Link<K, V>>();
   private root: Link<K, V> = emptyRing();
-  private parts: Map<K, Link<K, V>>[] = [new Map()];
-  /** The bits of a hash that select a part: the smallest `2^x - 1` that is not less than the last index of `parts`. */
-  private mask = 0;
   private count = 0;
+  /** The root of the marks, from the oldest one to the newest one. */
+  private marks: Link<K, V> = emptyRing();
+  private marked = 0;
+  /** The count of the iterations that did not end. A caller can leave one before its end, and then the count stays above 0. */
+  private loops = 0;
 
   get size(): number {
     return this.count;
   }
 
-  /** The entry that came first of all entries, or `undefined` in an empty map. */
-  get first(): { readonly key: K; readonly value: V } | undefined {
+  /** The entry at the start of the order, or `undefined` in an empty map. */
+  get oldest(): Link<K, V> | undefined {
     const { after } = this.root;
     return after === this.root ? undefined : after;
   }
 
-  get(key: K): V | undefined {
-    return this.partOf(key).get(key)?.value;
+  /** The entry at the end of the order, or `undefined` in an empty map. */
+  get newest(): Link<K, V> | undefined {
+    const { before } = this.root;
+    return before === this.root ? undefined : before;
   }
 
-  /** This method sets the value of a key. A key that is present keeps its place in the order. */
-  set(key: K, value: V): this {
-    const part = this.partOf(key);
-    const known = part.get(key);
-    if (known !== undefined) {
-      known.value = value;
-      return this;
+  /** This method gives the entry of a key. A layer can change its `value` and its `at`. */
+  find(key: K): Link<K, V> | undefined {
+    const link = this.index.get(key);
+    return link === undefined || isMark(link) ? undefined : link;
+  }
+
+  /** This method gives the entry or the mark of a key, and `isMark` tells which one it is. */
+  peek(key: K): Link<K, V> | undefined {
+    return this.index.get(key);
+  }
+
+  /** This method sets the value and the number of a key, and gives its entry. A key that is present keeps its place, and a new key goes to the end. */
+  set(key: K, value: V, at: number): Link<K, V> {
+    const known = this.index.get(key);
+    if (known === undefined) return this.insert(key, value, at);
+    if (isMark(known)) {
+      // No iteration stands on a mark, so the mark can be the entry again
+      unlink(known);
+      this.marked--;
+      append(this.root, known);
+      this.count++;
     }
+    known.value = value;
+    known.at = at;
+    return known;
+  }
+
+  /** This method adds a key for which `peek` gives `undefined`. It does not look for the key a second time. */
+  insert(key: K, value: V, at: number): Link<K, V> {
     const last = this.root.before;
     // A native Map also keeps the key -0 as 0
-    const link: Link<K, V> = { key: key === 0 ? (0 as K) : key, value, before: last, after: this.root };
+    const link: Link<K, V> = { key: key === 0 ? (0 as K) : key, value, at, before: last, after: this.root };
     last.after = link;
     this.root.before = link;
-    part.set(key, link);
+    this.index.set(key, link);
     this.count++;
-    if (this.count > this.parts.length * PART_SIZE) this.split();
-    return this;
+    return link;
+  }
+
+  /** This method moves an entry to the end of the order. */
+  toEnd(link: Link<K, V>): void {
+    if (link.after === this.root) return;
+    unlink(link);
+    append(this.root, link);
   }
 
   delete(key: K): boolean {
-    const part = this.partOf(key);
-    const link = part.get(key);
+    const link = this.find(key);
     if (link === undefined) return false;
-    part.delete(key);
-    link.before.after = link.after;
-    link.after!.before = link.before;
-    // An iteration that stands here goes back through `before` to an entry of the list
-    link.after = undefined;
-    this.count--;
-    // The limit is a quarter of the other one, so a size that goes up and down does not move entries each time
-    if (this.count < (this.parts.length - 1) * (PART_SIZE / 4)) this.merge();
+    this.remove(link);
     return true;
   }
 
-  clear(): void {
-    this.root = emptyRing();
-    this.parts = [new Map()];
-    this.mask = 0;
-    this.count = 0;
-  }
-
-  /** This iteration is live, as in a native `Map`: it skips an entry that leaves, and it gives an entry that comes. */
-  *[Symbol.iterator](): IterableIterator<[K, V]> {
-    let { root } = this;
-    let at = root;
-    for (;;) {
-      // A clear makes a new list
-      if (root !== this.root) at = root = this.root;
-      while (at.after === undefined) at = at.before;
-      at = at.after;
-      if (at === root) return;
-      yield [at.key, at.value];
+  /** This method deletes a live entry that `find`, `oldest`, `newest` or an iteration gave. */
+  remove(link: Link<K, V>): void {
+    unlink(link);
+    this.count--;
+    let mark = link;
+    if (this.loops > 0) {
+      // An iteration can stand on this entry. It goes on from `before`, so another object is the mark
+      mark = { key: link.key, value: link.value, at: 0, before: link, after: undefined };
+      link.after = undefined;
+      this.index.set(link.key, mark);
+    }
+    mark.value = MARK as V;
+    append(this.marks, mark);
+    this.marked++;
+    while (this.marked > this.count >> LIVE_FOR_EACH_MARK_BITS) {
+      const oldest = this.marks.after!;
+      unlink(oldest);
+      this.marked--;
+      this.index.delete(oldest.key);
     }
   }
 
-  private partOf(key: K): Map<K, Link<K, V>> {
-    // A small map has one part, and it needs no hash
-    return this.mask === 0 ? this.parts[0]! : this.parts[this.indexOf(key)]!;
+  /** This method starts a function that keeps entries. During this time, a key that leaves and comes back gets another entry object. */
+  whileKept<T>(run: () => T): T {
+    this.loops++;
+    try {
+      return run();
+    } finally {
+      this.loops--;
+    }
   }
 
-  /** This method gives the index of the part of a key. A part that does not exist yet has its entries in the part that it splits. */
-  private indexOf(key: K): number {
-    const index = mixed(hashOf(key)) & this.mask;
-    return index < this.parts.length ? index : index & (this.mask >> 1);
+  clear(): void {
+    this.index = new Map();
+    this.root = emptyRing();
+    this.marks = emptyRing();
+    this.count = this.marked = 0;
   }
 
-  /** This method adds one part, and moves the entries of the new part out of the part that had them. */
-  private split(): void {
-    const added = this.parts.length;
-    if (added > this.mask) this.mask = this.mask * 2 + 1;
-    const from = added & (this.mask >> 1);
-    const links = this.parts[from]!;
-    this.parts[from] = new Map();
-    this.parts.push(new Map());
-    for (const [key, link] of links) this.parts[this.indexOf(key)]!.set(key, link);
+  /** This iteration gives the entries from the oldest to the newest. It skips an entry that leaves, and gives one that comes. */
+  *fromOldest(): IterableIterator<Link<K, V>> {
+    this.loops++;
+    try {
+      let { root } = this;
+      let at = root;
+      for (;;) {
+        // A clear makes a new list
+        if (root !== this.root) at = root = this.root;
+        while (at.after === undefined) at = at.before;
+        at = at.after;
+        if (at === root) return;
+        yield at;
+      }
+    } finally {
+      this.loops--;
+    }
   }
 
-  /** This method removes the last part, and moves its entries to the part that `split` took them from. */
-  private merge(): void {
-    const links = this.parts.pop()!;
-    const removed = this.parts.length;
-    const to = this.parts[removed & (this.mask >> 1)]!;
-    for (const [key, link] of links) to.set(key, link);
-    if (removed <= (this.mask >> 1) + 1) this.mask >>= 1;
+  /** This iteration gives the entries from the newest to the oldest. It skips an entry that leaves. A clear ends it. */
+  *fromNewest(): IterableIterator<Link<K, V>> {
+    this.loops++;
+    try {
+      const { root } = this;
+      let at = root.before;
+      while (at !== root && root === this.root) {
+        if (at.after !== undefined) yield at;
+        at = at.before;
+      }
+    } finally {
+      this.loops--;
+    }
   }
 }

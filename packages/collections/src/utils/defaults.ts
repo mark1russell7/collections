@@ -6,7 +6,6 @@
  */
 
 import type { Eq, Hash, Compare } from "../core/traits.js";
-import { identityNumbers } from "./identity.js";
 
 // ============================================================================
 // Default Equality
@@ -391,8 +390,19 @@ const typeRank = (value: unknown): number => {
   }
 };
 
-/** This function gives each object, function and symbol a number in the order of its first comparison. */
-const identityOf = identityNumbers();
+/** This map gives each object, function and symbol a number in the order of its first comparison. */
+const identities = new WeakMap<WeakKey, number>();
+let nextIdentity = 0;
+
+/** This function gives the number of a value in `identities`, and adds the value at its first use. */
+const identityOf = (value: WeakKey): number => {
+  let identity = identities.get(value);
+  if (identity === undefined) {
+    identity = nextIdentity++;
+    identities.set(value, identity);
+  }
+  return identity;
+};
 
 /** This function gives the text of a value with `String`. For a value that `String` refuses, for example an object with no prototype, it gives the tag of `Object.prototype.toString`. */
 const textOf = (value: unknown): string => {

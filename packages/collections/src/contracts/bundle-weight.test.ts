@@ -77,6 +77,12 @@ console.log(compose((next) => next));`,
     measured: 98,
     limit: 108,
   },
+  "foldMap and listMonoid of ./structure": {
+    code: `import { foldMap, listMonoid } from "@mark1russell7/collections/structure";
+console.log(foldMap(listMonoid(), ["a"], (item) => [item]));`,
+    measured: 165,
+    limit: 182,
+  },
   "holds of ./testing": {
     code: `import { holds } from "@mark1russell7/collections/testing";
 holds(true, "true");`,
@@ -91,6 +97,7 @@ const unused: Record<string, string> = {
   "./dag": "executeDAG",
   "./graph": "hubBreadthFirstOrder",
   "./layers": "compose",
+  "./structure": "TYPES",
   "./summary-tree": "splice",
   "./testing": "ContractViolation",
 };

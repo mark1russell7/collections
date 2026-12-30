@@ -210,6 +210,24 @@ The next release adds these names to the root entry.
 |---|---|---|
 | `lruMemo`, `LruMemo` | keep | A read of many records starts the same slow function of a text again. An `LRUCache` alone does not make a missing value. |
 
+## The joins, maps and folds
+
+The next release adds the entry `./structure`. The type `SummaryMonoid` is a second name of its `Monoid`.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `foldMap`, `Semigroup`, `Monoid`, `Lattice` | keep | A fold of a list needs the same record as a summary tree. The three types are the plain form that other libraries of types have too. |
+| `listMonoid`, `ListMonoid`, `listMonad`, `ListMonad`, `countMonoid` | keep | A caller that joins or maps a list of any kind has one function for it, with laws that tests hold. |
+| `objectOf`, `pairsOf`, `valueAt`, `objectMonoid`, `last`, `mapValues`, `mapKeys`, `Table`, `Pair` | keep | A caller that merges two objects writes a loop of its own each time, and a loop with an assignment loses the key `__proto__`. |
+| `OBJECTS`, `OBJECT_JSON`, `OBJECT_MERGE`, `OBJECT_VALUES`, `PAIRS`, `PAIR_JOIN`, `PAIRS_TO_OBJECT`, `OBJECT_TO_PAIRS` | keep | The structures of the object as data, with the loss of each map. |
+| `Bag`, `bagOf`, `bagMonoid`, `mapBag` | keep | A bag is an object with counts, so its join is the merge with a sum. |
+| `setLattice`, `unionMonoid`, `setOf`, `setOfBag`, `mapSet`, `rangeLattice` | keep | `addAll` and `retainAll` change a set. The lattice makes a new set, so a fold can use it. |
+| `BAGS`, `BAG_JSON`, `BAG_JOIN`, `BAG_ITEMS`, `LIST_TO_BAG`, `BAG_TO_HASH_SET`, `BAG_TO_TREE_SET`, `LIST_TO_HASH_SET`, `LIST_TO_TREE_SET` | keep | The structures of the bag as data, and the maps that keep the join. |
+| `HASH_SETS`, `HASH_SET_JSON`, `HASH_SET_UNION`, `HASH_SET_INTERSECTION`, `HASH_SET_LATTICE`, `HASH_SET_ITEMS` | keep | The lattice of `HashSet` as data. |
+| `TREE_SETS`, `TREE_SET_JSON`, `TREE_SET_UNION`, `TREE_SET_INTERSECTION`, `TREE_SET_LATTICE`, `TREE_SET_ITEMS` | keep | The lattice of `TreeSet` as data. |
+| `RANGE_SETS`, `RANGE_SET_JSON`, `RANGE_SET_UNION`, `RANGE_SET_INTERSECTION`, `RANGE_SET_LATTICE` | keep | The lattice of `RangeSet` as data. |
+| `TEXTS`, `COUNTS`, `COUNT_ADD`, `LISTS`, `LIST_JSON`, `LIST_JOIN`, `LIST_MONAD`, `LIST_LENGTH`, `TYPES`, `Draw`, `Decoded` | keep | The structures as data. A tool reads `TYPES` and tests each law that a structure claims. |
+
 ## The decisions for Mark
 
 Each decision changes the API. Before 1.0, a change of the API raises the MINOR version.

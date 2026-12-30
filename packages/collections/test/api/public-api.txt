@@ -86,7 +86,7 @@ SafeListOperations: .#SafeListOperations
 SafeMapOperations: .#SafeMapOperations
 SafeQueueOperations: .#SafeQueueOperations
 Semaphore: .#Semaphore
-Set: .:Set#Set$1
+Set: .#Set
 Settled: .#Settled
 SortedMap: .#SortedMap
 SortedSet: .#SortedSet
@@ -371,6 +371,82 @@ OuterOf: ./layers#OuterOf
 Outers: ./layers#Outers
 Stacked: ./layers#Stacked
 compose: ./layers#compose
+
+## ./structure (build/structure/index.d.ts): names
+
+BAGS: ./structure#BAGS
+BAG_ITEMS: ./structure#BAG_ITEMS
+BAG_JOIN: ./structure#BAG_JOIN
+BAG_JSON: ./structure#BAG_JSON
+BAG_TO_HASH_SET: ./structure#BAG_TO_HASH_SET
+BAG_TO_TREE_SET: ./structure#BAG_TO_TREE_SET
+type Bag: ./structure#Bag
+COUNTS: ./structure#COUNTS
+COUNT_ADD: ./structure#COUNT_ADD
+type Decoded: ./structure#Decoded
+type Draw: ./structure#Draw
+HASH_SETS: ./structure#HASH_SETS
+HASH_SET_INTERSECTION: ./structure#HASH_SET_INTERSECTION
+HASH_SET_ITEMS: ./structure#HASH_SET_ITEMS
+HASH_SET_JSON: ./structure#HASH_SET_JSON
+HASH_SET_LATTICE: ./structure#HASH_SET_LATTICE
+HASH_SET_UNION: ./structure#HASH_SET_UNION
+LISTS: ./structure#LISTS
+LIST_JOIN: ./structure#LIST_JOIN
+LIST_JSON: ./structure#LIST_JSON
+LIST_LENGTH: ./structure#LIST_LENGTH
+LIST_MONAD: ./structure#LIST_MONAD
+LIST_TO_BAG: ./structure#LIST_TO_BAG
+LIST_TO_HASH_SET: ./structure#LIST_TO_HASH_SET
+LIST_TO_TREE_SET: ./structure#LIST_TO_TREE_SET
+type Lattice: ./structure#Lattice
+type ListMonad: ./structure#ListMonad
+type ListMonoid: ./structure#ListMonoid
+type Monoid: ./structure#Monoid
+OBJECTS: ./structure#OBJECTS
+OBJECT_JSON: ./structure#OBJECT_JSON
+OBJECT_MERGE: ./structure#OBJECT_MERGE
+OBJECT_TO_PAIRS: ./structure#OBJECT_TO_PAIRS
+OBJECT_VALUES: ./structure#OBJECT_VALUES
+PAIRS: ./structure#PAIRS
+PAIRS_TO_OBJECT: ./structure#PAIRS_TO_OBJECT
+PAIR_JOIN: ./structure#PAIR_JOIN
+type Pair: ./structure#Pair
+RANGE_SETS: ./structure#RANGE_SETS
+RANGE_SET_INTERSECTION: ./structure#RANGE_SET_INTERSECTION
+RANGE_SET_JSON: ./structure#RANGE_SET_JSON
+RANGE_SET_LATTICE: ./structure#RANGE_SET_LATTICE
+RANGE_SET_UNION: ./structure#RANGE_SET_UNION
+type Semigroup: ./structure#Semigroup
+TEXTS: ./structure#TEXTS
+TREE_SETS: ./structure#TREE_SETS
+TREE_SET_INTERSECTION: ./structure#TREE_SET_INTERSECTION
+TREE_SET_ITEMS: ./structure#TREE_SET_ITEMS
+TREE_SET_JSON: ./structure#TREE_SET_JSON
+TREE_SET_LATTICE: ./structure#TREE_SET_LATTICE
+TREE_SET_UNION: ./structure#TREE_SET_UNION
+TYPES: ./structure#TYPES
+type Table: ./structure#Table
+bagMonoid: ./structure#bagMonoid
+bagOf: ./structure#bagOf
+countMonoid: ./structure#countMonoid
+foldMap: ./structure#foldMap
+last: ./structure#last
+listMonad: ./structure#listMonad
+listMonoid: ./structure#listMonoid
+mapBag: ./structure#mapBag
+mapKeys: ./structure#mapKeys
+mapSet: ./structure#mapSet
+mapValues: ./structure#mapValues
+objectMonoid: ./structure#objectMonoid
+objectOf: ./structure#objectOf
+pairsOf: ./structure#pairsOf
+rangeLattice: ./structure#rangeLattice
+setLattice: ./structure#setLattice
+setOf: ./structure#setOf
+setOfBag: ./structure#setOfBag
+unionMonoid: ./structure#unionMonoid
+valueAt: ./structure#valueAt
 
 ## ./summary-tree (build/summary-tree/index.d.ts): names
 
@@ -736,7 +812,7 @@ export interface HashMapOptions<K, V> {
 }
 
 ### .#HashSet
-export declare class HashSet<T> implements Set$1<T> {
+export declare class HashSet<T> implements Set<T> {
   constructor(options?: HashSetOptions<T>);
   get size(): number;
   get isEmpty(): boolean;
@@ -1259,6 +1335,15 @@ export interface Semaphore {
   run<R>(task: () => R | PromiseLike<R>): Promise<R>;
 }
 
+### .#Set
+export interface Set<T> extends ReadonlySet<T>, Collection<T> {
+  add(element: T): boolean;
+  remove(element: T): boolean;
+  addAll(other: Iterable<T>): boolean;
+  removeAll(other: Iterable<T>): boolean;
+  retainAll(other: Iterable<T>): boolean;
+}
+
 ### .#Settled
 export type Settled<T> = {
   readonly index: number;
@@ -1275,7 +1360,7 @@ export interface SortedMap<K, V> extends MapLike<K, V> {
 }
 
 ### .#SortedSet
-export interface SortedSet<T> extends Set$1<T> {
+export interface SortedSet<T> extends Set<T> {
   readonly comparator: Compare<T>;
   first(): T;
   last(): T;
@@ -1312,10 +1397,7 @@ export interface SummaryLocation<Leaf> {
 }
 
 ### .#SummaryMonoid
-export interface SummaryMonoid<Summary> {
-  readonly empty: Summary;
-  readonly combine: (left: Summary, right: Summary) => Summary;
-}
+export type SummaryMonoid<Summary> = Monoid<Summary>;
 
 ### .#SummaryNode
 export interface SummaryNode<Leaf, Summary> {
@@ -2553,6 +2635,1120 @@ export type Stacked<L extends readonly unknown[]> = L extends readonly [...unkno
 ### ./layers#compose
 export declare function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Composed<L>;
 
+### ./structure#BAGS
+export declare const BAGS: {
+  readonly name: "Bag";
+  readonly description: "the plain objects from texts to counts of 1 or more";
+  readonly exact: true;
+  readonly equals: (a: Bag, b: Bag) => boolean;
+  readonly contains: (a: Bag) => boolean;
+  readonly sample: (random: Draw) => Bag;
+  readonly show: (a: Bag) => string;
+};
+
+### ./structure#BAG_ITEMS
+export declare const BAG_ITEMS: {
+  readonly level: "functor";
+  readonly name: "Bag items";
+  readonly carrier: typeof BAGS;
+  readonly map: {
+    readonly name: "mapBag";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Bag, f: (item: string) => string) => Bag;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+### ./structure#BAG_JOIN
+export declare const BAG_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Bag (+)";
+  readonly carrier: typeof BAGS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: Bag, b: Bag) => Bag;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "{}";
+    readonly arity: 0;
+    readonly value: Bag;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "idempotent";
+    readonly arguments: readonly [{
+      readonly a: 1;
+    }];
+    readonly note: "a join of a bag with itself has each count two times";
+  }];
+};
+
+### ./structure#BAG_JSON
+export declare const BAG_JSON: {
+  readonly level: "codec";
+  readonly name: "Bag as JSON";
+  readonly carrier: typeof BAGS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => Bag;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Bag>;
+  };
+  readonly foreign: readonly [null, 1, "a", readonly ["a"], readonly [], {
+    readonly a: 0;
+  }, {
+    readonly a: -1;
+  }, {
+    readonly a: 1.5;
+  }, {
+    readonly a: "1";
+  }, {
+    readonly a: 1;
+    readonly b: null;
+  }, {
+    readonly a: 9007199254740992;
+  }];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#BAG_TO_HASH_SET
+export declare const BAG_TO_HASH_SET: {
+  readonly level: "homomorphism";
+  readonly name: "Bag → HashSet";
+  readonly carrier: typeof BAGS;
+  readonly source: typeof BAG_JOIN;
+  readonly target: typeof HASH_SET_UNION;
+  readonly map: {
+    readonly name: "setOfBag";
+    readonly symbol: "setOfBag";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#BAG_TO_TREE_SET
+export declare const BAG_TO_TREE_SET: {
+  readonly level: "homomorphism";
+  readonly name: "Bag → TreeSet";
+  readonly carrier: typeof BAGS;
+  readonly source: typeof BAG_JOIN;
+  readonly target: typeof TREE_SET_UNION;
+  readonly map: {
+    readonly name: "setOfBag";
+    readonly symbol: "setOfBag";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#Bag
+type Bag = Table<number>;
+
+### ./structure#COUNTS
+export declare const COUNTS: {
+  readonly name: "Count";
+  readonly description: "the integers from 0 to the largest safe integer";
+  readonly exact: true;
+  readonly equals: (a: number, b: number) => boolean;
+  readonly contains: (a: number) => boolean;
+  readonly sample: (random: Draw) => number;
+  readonly show: (a: number) => string;
+};
+
+### ./structure#COUNT_ADD
+export declare const COUNT_ADD: {
+  readonly level: "monoid";
+  readonly name: "Count (+)";
+  readonly carrier: typeof COUNTS;
+  readonly op: {
+    readonly name: "add";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: number, b: number) => number;
+  };
+  readonly identity: {
+    readonly name: "zero";
+    readonly symbol: "0";
+    readonly arity: 0;
+    readonly value: 0;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#Decoded
+export type Decoded<T> = Result<T, string>;
+
+### ./structure#Draw
+export interface Draw {
+  chance(p: number): boolean;
+  pick<T>(values: readonly T[]): T;
+  int(min: number, max: number): number;
+}
+
+### ./structure#HASH_SETS
+export declare const HASH_SETS: {
+  readonly name: "HashSet";
+  readonly description: "the finite sets of texts in a HashSet";
+  readonly exact: true;
+  readonly equals: (a: HashSet<string>, b: HashSet<string>) => boolean;
+  readonly contains: (a: HashSet<string>) => boolean;
+  readonly sample: (random: Draw) => HashSet<string>;
+  readonly show: (a: HashSet<string>) => string;
+};
+
+### ./structure#HASH_SET_INTERSECTION
+export declare const HASH_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "HashSet (∩)";
+  readonly carrier: typeof HASH_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#HASH_SET_ITEMS
+export declare const HASH_SET_ITEMS: {
+  readonly level: "functor";
+  readonly name: "HashSet items";
+  readonly carrier: typeof HASH_SETS;
+  readonly map: {
+    readonly name: "mapSet";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, f: (item: string) => string) => HashSet<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+### ./structure#HASH_SET_JSON
+export declare const HASH_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "HashSet as JSON";
+  readonly carrier: typeof HASH_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: HashSet<string>) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<HashSet<string>>;
+  };
+  readonly foreign: typeof FOREIGN;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#HASH_SET_LATTICE
+export declare const HASH_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "HashSet (∩, ∪)";
+  readonly carrier: typeof HASH_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => boolean;
+  };
+  readonly meet: typeof HASH_SET_INTERSECTION;
+  readonly join: typeof HASH_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+### ./structure#HASH_SET_UNION
+export declare const HASH_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "HashSet (∪)";
+  readonly carrier: typeof HASH_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => HashSet<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: HashSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#LISTS
+export declare const LISTS: {
+  readonly name: "List";
+  readonly description: "the arrays of texts, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly string[], b: readonly string[]) => boolean;
+  readonly contains: (a: readonly string[]) => boolean;
+  readonly sample: (random: Draw) => readonly string[];
+  readonly show: (a: readonly string[]) => string;
+};
+
+### ./structure#LIST_JOIN
+export declare const LIST_JOIN: {
+  readonly level: "monoid";
+  readonly name: "List (++)";
+  readonly carrier: typeof LISTS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], b: readonly string[]) => readonly string[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly string[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly ["a"], readonly ["b"]];
+    readonly note: "the order of the items stays";
+  }, {
+    readonly law: "idempotent";
+    readonly arguments: readonly [readonly ["a"]];
+    readonly note: "a join keeps each copy of an item";
+  }];
+};
+
+### ./structure#LIST_JSON
+export declare const LIST_JSON: {
+  readonly level: "codec";
+  readonly name: "List as JSON";
+  readonly carrier: typeof LISTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<readonly string[]>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, {
+    readonly length: 0;
+  }, readonly [1], readonly ["a", null], readonly [readonly ["a"]]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#LIST_LENGTH
+export declare const LIST_LENGTH: {
+  readonly level: "homomorphism";
+  readonly name: "List → Count";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof COUNT_ADD;
+  readonly map: {
+    readonly name: "length";
+    readonly symbol: "length";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => number;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#LIST_MONAD
+export declare const LIST_MONAD: {
+  readonly level: "monad";
+  readonly name: "List";
+  readonly carrier: typeof LISTS;
+  readonly element: typeof TEXTS;
+  readonly map: {
+    readonly name: "map";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => string) => readonly string[];
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly of: {
+    readonly name: "of";
+    readonly symbol: "of";
+    readonly arity: 1;
+    readonly apply: (item: string) => readonly string[];
+  };
+  readonly flatMap: {
+    readonly name: "flatMap";
+    readonly symbol: "flatMap";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => readonly string[]) => readonly string[];
+  };
+  readonly arrows: readonly [{
+    readonly name: "letters";
+    readonly symbol: "letters";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "marked";
+    readonly symbol: "marked";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "none";
+    readonly symbol: "none";
+    readonly arity: 1;
+    readonly apply: () => readonly string[];
+  }];
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+    readonly unitLeft: true;
+    readonly unitRight: true;
+    readonly flatMapAssociative: true;
+    readonly mapAgrees: true;
+  };
+};
+
+### ./structure#LIST_TO_BAG
+export declare const LIST_TO_BAG: {
+  readonly level: "homomorphism";
+  readonly name: "List → Bag";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof BAG_JOIN;
+  readonly map: {
+    readonly name: "bagOf";
+    readonly symbol: "bagOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => Bag;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#LIST_TO_HASH_SET
+export declare const LIST_TO_HASH_SET: {
+  readonly level: "homomorphism";
+  readonly name: "List → HashSet";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof HASH_SET_UNION;
+  readonly map: {
+    readonly name: "setOf";
+    readonly symbol: "setOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#LIST_TO_TREE_SET
+export declare const LIST_TO_TREE_SET: {
+  readonly level: "homomorphism";
+  readonly name: "List → TreeSet";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof TREE_SET_UNION;
+  readonly map: {
+    readonly name: "setOf";
+    readonly symbol: "setOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#Lattice
+export interface Lattice<T> {
+  readonly meet: (left: T, right: T) => T;
+  readonly join: (left: T, right: T) => T;
+}
+
+### ./structure#ListMonad
+interface ListMonad {
+  readonly of: <A>(item: A) => readonly A[];
+  readonly map: <A, B>(items: Iterable<A>, f: (item: A) => B) => readonly B[];
+  readonly flatMap: <A, B>(items: Iterable<A>, f: (item: A) => Iterable<B>) => readonly B[];
+}
+
+### ./structure#ListMonoid
+interface ListMonoid<T> extends Monoid<readonly T[]> {
+  readonly combine: (left: Iterable<T>, right: Iterable<T>) => readonly T[];
+}
+
+### ./structure#Monoid
+export interface Monoid<T> extends Semigroup<T> {
+  readonly empty: T;
+}
+
+### ./structure#OBJECTS
+export declare const OBJECTS: {
+  readonly name: "Object";
+  readonly description: "the plain objects from texts to texts, with no order of the keys";
+  readonly exact: true;
+  readonly equals: (a: Table<string>, b: Table<string>) => boolean;
+  readonly contains: (a: Table<string>) => boolean;
+  readonly sample: (random: Draw) => Table<string>;
+  readonly show: (a: Table<string>) => string;
+};
+
+### ./structure#OBJECT_JSON
+export declare const OBJECT_JSON: {
+  readonly level: "codec";
+  readonly name: "Object as JSON";
+  readonly carrier: typeof OBJECTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => Table<string>;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Table<string>>;
+  };
+  readonly foreign: readonly [null, "a", 1, readonly [], readonly [readonly ["a", "b"]], {
+    readonly a: 1;
+  }, {
+    readonly a: "b";
+    readonly c: null;
+  }, {
+    readonly a: {
+      readonly b: "c";
+    };
+  }];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#OBJECT_MERGE
+export declare const OBJECT_MERGE: {
+  readonly level: "monoid";
+  readonly name: "Object (merge)";
+  readonly carrier: typeof OBJECTS;
+  readonly op: {
+    readonly name: "merge";
+    readonly symbol: "◁";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, b: Table<string>) => Table<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "{}";
+    readonly arity: 0;
+    readonly value: Table<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [{
+      readonly a: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the last value of a key stays";
+  }];
+};
+
+### ./structure#OBJECT_TO_PAIRS
+export declare const OBJECT_TO_PAIRS: {
+  readonly level: "structure-map";
+  readonly name: "Object → Pairs";
+  readonly carrier: typeof OBJECTS;
+  readonly source: typeof OBJECT_MERGE;
+  readonly target: typeof PAIR_JOIN;
+  readonly map: {
+    readonly name: "pairsOf";
+    readonly symbol: "pairsOf";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => readonly Pair<string>[];
+  };
+  readonly back: {
+    readonly name: "pairsOf back";
+    readonly symbol: "pairsOf⁻¹";
+    readonly arity: 1;
+    readonly apply: (pairs: readonly Pair<string>[]) => Table<string> | undefined;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsIdentities: true;
+    readonly injective: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "keepsOperations";
+    readonly arguments: readonly [{
+      readonly b: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the pairs of a merge are sorted, and a join of two lists is not";
+  }];
+};
+
+### ./structure#OBJECT_VALUES
+export declare const OBJECT_VALUES: {
+  readonly level: "functor";
+  readonly name: "Object values";
+  readonly carrier: typeof OBJECTS;
+  readonly map: {
+    readonly name: "mapValues";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, f: (value: string) => string) => Table<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+### ./structure#PAIRS
+export declare const PAIRS: {
+  readonly name: "Pairs";
+  readonly description: "the arrays of pairs of a key and a value, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => boolean;
+  readonly contains: (a: readonly Pair<string>[]) => boolean;
+  readonly sample: (random: Draw) => readonly Pair<string>[];
+  readonly show: (a: readonly Pair<string>[]) => string;
+};
+
+### ./structure#PAIRS_TO_OBJECT
+export declare const PAIRS_TO_OBJECT: {
+  readonly level: "homomorphism";
+  readonly name: "Pairs → Object";
+  readonly carrier: typeof PAIRS;
+  readonly source: typeof PAIR_JOIN;
+  readonly target: typeof OBJECT_MERGE;
+  readonly map: {
+    readonly name: "objectOf";
+    readonly symbol: "objectOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly Pair<string>[]) => Table<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#PAIR_JOIN
+export declare const PAIR_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Pairs (++)";
+  readonly carrier: typeof PAIRS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => readonly Pair<string>[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly Pair<string>[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#Pair
+type Pair<V> = readonly [key: string, value: V];
+
+### ./structure#RANGE_SETS
+export declare const RANGE_SETS: {
+  readonly name: "RangeSet";
+  readonly description: "the finite sets of safe integers, as sorted ranges with a gap between each two";
+  readonly exact: true;
+  readonly equals: (a: RangeSet, b: RangeSet) => boolean;
+  readonly contains: (a: RangeSet) => boolean;
+  readonly sample: (random: Draw) => RangeSet;
+  readonly show: (a: RangeSet) => string;
+};
+
+### ./structure#RANGE_SET_INTERSECTION
+export declare const RANGE_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "RangeSet (∩)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => RangeSet;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#RANGE_SET_JSON
+export declare const RANGE_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "RangeSet as JSON";
+  readonly carrier: typeof RANGE_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: RangeSet) => readonly {
+      readonly [field: string]: number;
+    }[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<RangeSet>;
+  };
+  readonly foreign: readonly [null, {}, readonly [null], readonly [{
+    readonly start: 1;
+  }], readonly [{
+    readonly start: 1;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 2;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 0.5;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 0;
+    readonly end: 1;
+    readonly step: 1;
+  }], readonly [{
+    readonly start: 0;
+    readonly end: 1;
+  }, {
+    readonly start: 1;
+    readonly end: 2;
+  }], readonly [{
+    readonly start: 4;
+    readonly end: 5;
+  }, {
+    readonly start: 0;
+    readonly end: 1;
+  }]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#RANGE_SET_LATTICE
+export declare const RANGE_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "RangeSet (∩, ∪)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => boolean;
+  };
+  readonly meet: typeof RANGE_SET_INTERSECTION;
+  readonly join: typeof RANGE_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+### ./structure#RANGE_SET_UNION
+export declare const RANGE_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "RangeSet (∪)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => RangeSet;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: RangeSet;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#Semigroup
+export interface Semigroup<T> {
+  readonly combine: (left: T, right: T) => T;
+}
+
+### ./structure#TEXTS
+export declare const TEXTS: {
+  readonly name: "Text";
+  readonly description: "the strings, unit by unit";
+  readonly exact: true;
+  readonly equals: (a: string, b: string) => boolean;
+  readonly contains: (a: string) => boolean;
+  readonly sample: (random: Draw) => string;
+  readonly show: (a: string) => string;
+};
+
+### ./structure#TREE_SETS
+export declare const TREE_SETS: {
+  readonly name: "TreeSet";
+  readonly description: "the finite sets of texts in a TreeSet";
+  readonly exact: true;
+  readonly equals: (a: TreeSet<string>, b: TreeSet<string>) => boolean;
+  readonly contains: (a: TreeSet<string>) => boolean;
+  readonly sample: (random: Draw) => TreeSet<string>;
+  readonly show: (a: TreeSet<string>) => string;
+};
+
+### ./structure#TREE_SET_INTERSECTION
+export declare const TREE_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "TreeSet (∩)";
+  readonly carrier: typeof TREE_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+### ./structure#TREE_SET_ITEMS
+export declare const TREE_SET_ITEMS: {
+  readonly level: "functor";
+  readonly name: "TreeSet items";
+  readonly carrier: typeof TREE_SETS;
+  readonly map: {
+    readonly name: "mapSet";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, f: (item: string) => string) => TreeSet<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+### ./structure#TREE_SET_JSON
+export declare const TREE_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "TreeSet as JSON";
+  readonly carrier: typeof TREE_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: TreeSet<string>) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<TreeSet<string>>;
+  };
+  readonly foreign: typeof FOREIGN;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#TREE_SET_LATTICE
+export declare const TREE_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "TreeSet (∩, ∪)";
+  readonly carrier: typeof TREE_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => boolean;
+  };
+  readonly meet: typeof TREE_SET_INTERSECTION;
+  readonly join: typeof TREE_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+### ./structure#TREE_SET_UNION
+export declare const TREE_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "TreeSet (∪)";
+  readonly carrier: typeof TREE_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => TreeSet<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: TreeSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+### ./structure#TYPES
+export declare const TYPES: readonly [{
+  readonly name: "List";
+  readonly domain: typeof LISTS;
+  readonly codecs: readonly [typeof LIST_JSON];
+  readonly structures: readonly [typeof LIST_JOIN, typeof LIST_MONAD];
+  readonly maps: readonly [typeof LIST_LENGTH, typeof LIST_TO_BAG, typeof LIST_TO_HASH_SET, typeof LIST_TO_TREE_SET];
+}, {
+  readonly name: "Object";
+  readonly domain: typeof OBJECTS;
+  readonly codecs: readonly [typeof OBJECT_JSON];
+  readonly structures: readonly [typeof OBJECT_MERGE, typeof OBJECT_VALUES, typeof PAIR_JOIN];
+  readonly maps: readonly [typeof PAIRS_TO_OBJECT, typeof OBJECT_TO_PAIRS];
+}, {
+  readonly name: "Bag";
+  readonly domain: typeof BAGS;
+  readonly codecs: readonly [typeof BAG_JSON];
+  readonly structures: readonly [typeof BAG_JOIN, typeof BAG_ITEMS];
+  readonly maps: readonly [typeof BAG_TO_HASH_SET, typeof BAG_TO_TREE_SET];
+}, {
+  readonly name: "HashSet";
+  readonly domain: typeof HASH_SETS;
+  readonly codecs: readonly [typeof HASH_SET_JSON];
+  readonly structures: readonly [typeof HASH_SET_LATTICE, typeof HASH_SET_ITEMS];
+  readonly maps: readonly [];
+}, {
+  readonly name: "TreeSet";
+  readonly domain: typeof TREE_SETS;
+  readonly codecs: readonly [typeof TREE_SET_JSON];
+  readonly structures: readonly [typeof TREE_SET_LATTICE, typeof TREE_SET_ITEMS];
+  readonly maps: readonly [];
+}, {
+  readonly name: "RangeSet";
+  readonly domain: typeof RANGE_SETS;
+  readonly codecs: readonly [typeof RANGE_SET_JSON];
+  readonly structures: readonly [typeof RANGE_SET_LATTICE];
+  readonly maps: readonly [];
+}];
+
+### ./structure#Table
+interface Table<V> {
+  readonly [key: string]: V;
+}
+
+### ./structure#bagMonoid
+export declare const bagMonoid: Monoid<Bag>;
+
+### ./structure#bagOf
+export declare function bagOf(items: Iterable<string>): Bag;
+
+### ./structure#countMonoid
+export declare const countMonoid: Monoid<number>;
+
+### ./structure#foldMap
+export declare function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
+
+### ./structure#last
+export declare const last: Semigroup<any>;
+
+### ./structure#listMonad
+export declare const listMonad: ListMonad;
+
+### ./structure#listMonoid
+export declare function listMonoid<T>(): ListMonoid<T>;
+
+### ./structure#mapBag
+export declare function mapBag(bag: Bag, f: (item: string) => string): Bag;
+
+### ./structure#mapKeys
+export declare function mapKeys<V>(object: Table<V>, f: (key: string) => string, values: Semigroup<V>): Table<V>;
+
+### ./structure#mapSet
+export declare function mapSet<A, B, S extends Set<B>>(make: () => S & Set<B>, items: ReadonlySet<A>, f: (item: A) => NoInfer<B>): S;
+
+### ./structure#mapValues
+export declare function mapValues<A, B>(object: Table<A>, f: (value: A) => B): Table<B>;
+
+### ./structure#objectMonoid
+export declare function objectMonoid<V>(values: Semigroup<V>): Monoid<Table<V>>;
+
+### ./structure#objectOf
+export declare function objectOf<V>(pairs: Iterable<Pair<V>>, values?: Semigroup<V>): Table<V>;
+
+### ./structure#pairsOf
+export declare function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
+
+### ./structure#rangeLattice
+export declare const rangeLattice: Lattice<RangeSet>;
+
+### ./structure#setLattice
+export declare function setLattice<S extends Set<any>>(make: () => S): Lattice<S>;
+
+### ./structure#setOf
+export declare function setOf<T, S extends Set<T>>(make: () => S & Set<T>, items: Iterable<NoInfer<T>>): S;
+
+### ./structure#setOfBag
+export declare function setOfBag<S extends Set<string>>(make: () => S, bag: Bag): S;
+
+### ./structure#unionMonoid
+export declare function unionMonoid<S extends Set<any>>(make: () => S): Monoid<S>;
+
+### ./structure#valueAt
+export declare function valueAt<V>(object: Table<V>, key: string): V | undefined;
+
 ### ./summary-tree#append
 export declare function append<Leaf, Summary>(tree: SummaryTreeRecord<Leaf, Summary>, ...leaves: Leaf[]): SummaryTreeRecord<Leaf, Summary>;
 
@@ -2682,15 +3878,6 @@ declare class PriorityQueue$1<T> implements PriorityQueue<T> {
   clone(): PriorityQueue$1<T>;
   validate(): boolean;
   toString(): string;
-}
-
-### .:Set#Set$1
-interface Set$1<T> extends ReadonlySet<T>, Collection<T> {
-  add(element: T): boolean;
-  remove(element: T): boolean;
-  addAll(other: Iterable<T>): boolean;
-  removeAll(other: Iterable<T>): boolean;
-  retainAll(other: Iterable<T>): boolean;
 }
 
 ### .:collectToArray#toArray

@@ -12,6 +12,7 @@ import * as layers from "../core/layers.js";
 import * as dag from "../dag/index.js";
 import * as graph from "../graph/index.js";
 import * as rootEntry from "../index.js";
+import * as structure from "../structure/index.js";
 import * as summaryTree from "../summary-tree/index.js";
 import * as testing from "../testing/index.js";
 
@@ -31,6 +32,8 @@ const cases = markdownExamples(files, {
     "@mark1russell7/collections/dag": `${source}/dag/index.ts`,
     "@mark1russell7/collections/graph": `${source}/graph/index.ts`,
     "@mark1russell7/collections/layers": `${source}/core/layers.ts`,
+    "@mark1russell7/collections/structure": `${source}/structure/index.ts`,
+    "@mark1russell7/collections/summary-tree": `${source}/summary-tree/index.ts`,
     "@mark1russell7/collections/testing": `${source}/testing/index.ts`,
   },
 });
@@ -49,6 +52,7 @@ const entries: Readonly<Record<string, object>> = {
   "./dag": dag,
   "./graph": graph,
   "./layers": layers,
+  "./structure": structure,
   "./summary-tree": summaryTree,
   "./testing": testing,
 };

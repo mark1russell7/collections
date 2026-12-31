@@ -3,7 +3,7 @@
     "collections-maps": {
       "dir": "packages/collections",
       "mutate": ["src/impl/tree-map.ts", "src/impl/hash-map.ts", "src/impl/linked-hash-map.ts", "src/impl/hash-set.ts", "src/impl/tree-set.ts", "!src/**/*.test.ts"],
-      "gate": 63.67,
+      "gate": 90,
       "vitestConfig": "vitest.mutation.config.ts",
       "stryker": {
         "vitest": {

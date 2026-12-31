@@ -262,6 +262,9 @@ importers:
       '@mark1russell7/rigor-testkit':
         specifier: ^0.3.13
         version: 0.3.14(@opentelemetry/api@1.10.0)(fast-check@5.0.1)(vitest@5.1.2)
+      '@mark1russell7/structures':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -1054,6 +1057,10 @@ packages:
     resolution: {integrity: sha512-KakhISvwK/Q5NG8t7W+4kcyvaGZlHLIbHUeE4FgSMaIhYiK7kr8xzdu3iZEekNf20HuNXnXYRJPUmGHf1JfyyQ==}
     engines: {node: '>=22'}
 
+  '@mark1russell7/integer@0.1.4':
+    resolution: {integrity: sha512-Z/trlH7R+OTOzufQJTlStXAu8zIHOouHIpEak1YVzERCdcLv5MjwQ6KIP+5AiUXYEMShstTGqsOBb7URNVHDIQ==}
+    engines: {node: '>=22'}
+
   '@mark1russell7/optional@1.12.0':
     resolution: {integrity: sha512-YbmkL+FKFcujqrhm7UDFrLJXcc5SWp9vXVLFM25XNzxjR1CalMb+HD93wvNmMoPOJtNhwayHP++J0IbZSb1wwA==}
     engines: {node: '>=22.12'}
@@ -1162,6 +1169,10 @@ packages:
 
   '@mark1russell7/rational@0.1.7':
     resolution: {integrity: sha512-gZi/dKLnrGs/kjP7uLLwq+RUq8rHMcQ+N6aBU581bwGPopWCYtoSrGVTdaunnfC4VkzbOiCXVOaSCBltoREfFQ==}
+    engines: {node: '>=22'}
+
+  '@mark1russell7/rational@0.1.8':
+    resolution: {integrity: sha512-8WAZnyyGL7dKw6lrnUvS6JfZVi2DwAcmMvxodHeVNTxHYFM7LYVOjXx0dUwpCoiG5OIfaml5ePN6WbQ5kHFXXw==}
     engines: {node: '>=22'}
 
   '@mark1russell7/rigor-bench@0.3.38':
@@ -1291,6 +1302,10 @@ packages:
     resolution: {integrity: sha512-vR+yiGTVnAmPlSuybGhCjJVdWVuLc7wip/2Ync8PKmgeTkQqQFKfhNo2cnMuPIKdGgQPO91yO/DSM/F8okcldQ==}
     engines: {node: '>=22'}
     hasBin: true
+
+  '@mark1russell7/structures@0.2.0':
+    resolution: {integrity: sha512-wZv7B8pntUZIacmvbbuOSOu7K7oTOK8Lf9IfNo/vyP12hxjZon69da1N5wBnVr9g3nVWLmX0eqp0FNkYpiYI2Q==}
+    engines: {node: '>=22'}
 
   '@mark1russell7/template-cli@0.2.3':
     resolution: {integrity: sha512-cSf+RSABIdAjkYF5kJE9CqxiimDC17qQKgmawJaC1RIRn00gUWKepUPLUCz3L80qzAMtyW/TW9zzHZNMxYRKmw==}
@@ -3579,6 +3594,8 @@ snapshots:
 
   '@mark1russell7/integer@0.1.3': {}
 
+  '@mark1russell7/integer@0.1.4': {}
+
   '@mark1russell7/optional@1.12.0': {}
 
   '@mark1russell7/otel-ts@0.16.9':
@@ -3607,6 +3624,10 @@ snapshots:
   '@mark1russell7/rational@0.1.7':
     dependencies:
       '@mark1russell7/integer': 0.1.3
+
+  '@mark1russell7/rational@0.1.8':
+    dependencies:
+      '@mark1russell7/integer': 0.1.4
 
   '@mark1russell7/rigor-bench@0.3.38(esbuild@0.28.2)':
     dependencies:
@@ -3671,6 +3692,12 @@ snapshots:
       '@babel/parser': 7.29.21
       '@mark1russell7/files': 0.0.13
       js-tokens: 10.0.3
+
+  '@mark1russell7/structures@0.2.0':
+    dependencies:
+      '@mark1russell7/integer': 0.1.4
+      '@mark1russell7/rational': 0.1.8
+      '@mark1russell7/rigor-generators': 0.2.13
 
   '@mark1russell7/template-cli@0.2.3':
     dependencies:

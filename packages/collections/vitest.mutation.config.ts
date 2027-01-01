@@ -7,7 +7,7 @@ import base from "./vitest.config.ts";
  *
  * - the tests that read the source as text or that read files outside this folder
  * - the tests that plant faults of their own
- * - the tests that start processes of their own
+ * - the tests that start a process for each read
  *
  * The field `notRead` of each part of the lane gives the reason of each one.
  */

@@ -34,6 +34,9 @@ class Node<T> {
   }
 }
 
+/** This function counts a loop that starts or ends. A frozen count does not change, and it gives no error. */
+const countLoop = (loops: { running: number }, change: 1 | -1): boolean => Reflect.set(loops, "running", loops.running + change);
+
 /**
  * Options for making a LinkedList.
  */
@@ -64,7 +67,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   private _tail: Node<T> | null = null;
   private _size: number = 0;
   /** The count of the loops of the caller that run at this time. A removed node keeps its links for them. */
-  private _loops: number = 0;
+  private readonly _loops = { running: 0 };
   private readonly _eq: Eq<T>;
 
   constructor(options: LinkedListOptions<T> = {}) {
@@ -510,7 +513,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   // ========================================================================
 
   *[Symbol.iterator](): Iterator<T> {
-    this._loops++;
+    countLoop(this._loops, 1);
     try {
       let node = this._head;
       while (node) {
@@ -518,7 +521,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
         node = node.next;
       }
     } finally {
-      this._loops--;
+      countLoop(this._loops, -1);
     }
   }
 
@@ -592,7 +595,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
    * A loop can stand on the removed node, so the node keeps its links while a loop runs.
    */
   private cutLinks(node: Node<T>): void {
-    if (this._loops > 0) return;
+    if (this._loops.running > 0) return;
     node.next = null;
     node.prev = null;
   }

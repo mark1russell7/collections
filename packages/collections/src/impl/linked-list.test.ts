@@ -2,6 +2,8 @@
 // node goes on to the next one, so the node keeps its links while a loop runs.
 
 import { describe, expect, it } from "vitest";
+import { readonly } from "../behaviors/readonly.js";
+import { compose } from "../core/middleware.js";
 import { linkedList, type LinkedList } from "./linked-list.js";
 
 interface Links {
@@ -48,6 +50,17 @@ describe("a removed node of a LinkedList", () => {
       });
       expect(read).toEqual([0, 1, 2, 3]);
       expect(list.size).toBe(0);
+    }
+  });
+
+  it("a loop reads a frozen list and a readonly view", () => {
+    const deep = linkedList([1, 2]);
+    for (const part of Object.values(deep)) Object.freeze(part);
+    for (const list of [Object.freeze(linkedList([1, 2])), Object.freeze(deep), compose(readonly<LinkedList<number>>())(linkedList([1, 2]))]) {
+      expect([...list]).toEqual([1, 2]);
+      const read: number[] = [];
+      list.forEach((x) => read.push(x));
+      expect(read).toEqual([1, 2]);
     }
   });
 

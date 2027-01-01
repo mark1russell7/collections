@@ -36,7 +36,7 @@ const { trees } = fc.letrec<{ trees: Tree<string> }>((tie) => ({
 /** The plain recursive forms. They are correct for a tree with few levels, and the tests compare the functions with them. */
 const valuesOf = (tree: Tree<string>): string[] => [tree.value, ...tree.children.flatMap(valuesOf)];
 const pathsOf = (tree: Tree<string>, path: TreePath = []): TreePath[] => [path, ...tree.children.flatMap((child, at) => pathsOf(child, [...path, at]))];
-const textOf = ({ value, children }: Tree<string>): string => `${value}(${children.map(textOf).join(",")})`;
+const drawingOf = ({ value, children }: Tree<string>): string => `${value}(${children.map(drawingOf).join(",")})`;
 
 /** A monoid that does not commute, so a summary in a wrong order fails. */
 const text: Monoid<string> = { empty: "", combine: (a, b) => a + b };
@@ -76,7 +76,7 @@ describe("foldTree", () => {
   it("gives each node the results of its children in order, and the fold with treeOf gives the same tree", async () => {
     await fc.assert(
       fc.property(trees, (tree) => {
-        expect(foldTree<string, string>(tree, (value, children) => `${value}(${children.join(",")})`)).toBe(textOf(tree));
+        expect(foldTree<string, string>(tree, (value, children) => `${value}(${children.join(",")})`)).toBe(drawingOf(tree));
         expect(foldTree<string, Tree<string>>(tree, treeOf)).toEqual(tree);
       }),
       OPTIONS,
@@ -274,7 +274,7 @@ describe("a tree with 100,000 levels causes no stack error", () => {
   const path: TreePath = Array.from({ length: LEVELS - 1 }, () => 0);
 
   it("in a recursive function it does cause one, so the tree is deep enough", () => {
-    expect(() => textOf(deep)).toThrow(RangeError);
+    expect(() => drawingOf(deep)).toThrow(RangeError);
     expect(() => valuesOf(deep)).toThrow(RangeError);
   });
 

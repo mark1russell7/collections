@@ -7,12 +7,14 @@ import base from "./vitest.config.ts";
  *
  * - the tests that read the source as text or that read files outside this folder
  * - the tests that plant faults of their own
+ * - the tests that start processes of their own
  *
  * The field `notRead` of each part of the lane gives the reason of each one.
  */
 const notRead: readonly string[] = [
   "src/api-review.test.ts",
   "src/contracts/bench-structures.test.ts",
+  "bench/queue-heap.test.ts",
   "src/contracts/docs.test.ts",
   "src/contracts/bundle-weight.test.ts",
   "src/core/layers-entry.test.ts",

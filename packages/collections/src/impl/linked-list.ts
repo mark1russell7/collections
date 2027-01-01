@@ -63,6 +63,8 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   private _head: Node<T> | null = null;
   private _tail: Node<T> | null = null;
   private _size: number = 0;
+  /** The count of the loops of the caller that run at this time. A removed node keeps its links for them. */
+  private _loops: number = 0;
   private readonly _eq: Eq<T>;
 
   constructor(options: LinkedListOptions<T> = {}) {
@@ -131,33 +133,35 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   pollFirst(): T | undefined {
     if (!this._head) return undefined;
 
-    const value = this._head.value;
-    this._head = this._head.next;
+    const removed = this._head;
+    this._head = removed.next;
 
     if (this._head) {
       this._head.prev = null;
     } else {
       this._tail = null;
     }
+    this.cutLinks(removed);
 
     this._size--;
-    return value;
+    return removed.value;
   }
 
   pollLast(): T | undefined {
     if (!this._tail) return undefined;
 
-    const value = this._tail.value;
-    this._tail = this._tail.prev;
+    const removed = this._tail;
+    this._tail = removed.prev;
 
     if (this._tail) {
       this._tail.next = null;
     } else {
       this._head = null;
     }
+    this.cutLinks(removed);
 
     this._size--;
-    return value;
+    return removed.value;
   }
 
   peekFirst(): T {
@@ -506,22 +510,21 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   // ========================================================================
 
   *[Symbol.iterator](): Iterator<T> {
-    let node = this._head;
-    while (node) {
-      yield node.value;
-      node = node.next;
+    this._loops++;
+    try {
+      let node = this._head;
+      while (node) {
+        yield node.value;
+        node = node.next;
+      }
+    } finally {
+      this._loops--;
     }
   }
 
   forEach(action: (element: T, index: number) => void): void {
     let index = 0;
-    let node = this._head;
-
-    while (node) {
-      action(node.value, index);
-      node = node.next;
-      index++;
-    }
+    for (const element of this) action(element, index++);
   }
 
   toArray(): T[] {
@@ -578,8 +581,20 @@ export class LinkedList<T> implements List<T>, Deque<T> {
       this._tail = node.prev;
     }
 
+    this.cutLinks(node);
     this._size--;
     return value;
+  }
+
+  /**
+   * This method cuts the links of a removed node. V8 collects the young objects more often than the old ones. With its
+   * links, a removed old node keeps each later node alive until V8 collects the old objects, and a queue fills the heap.
+   * A loop can stand on the removed node, so the node keeps its links while a loop runs.
+   */
+  private cutLinks(node: Node<T>): void {
+    if (this._loops > 0) return;
+    node.next = null;
+    node.prev = null;
   }
 
   // ========================================================================

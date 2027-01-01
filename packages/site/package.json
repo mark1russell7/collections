@@ -8,7 +8,8 @@
   "main": "./src/index.ts",
   "scripts": {
     "dev": "vite",
-    "build": "pnpm --filter @mark1russell7/collections run build && vite build",
+    "build": "vite build && pnpm run build:reference",
+    "build:reference": "pnpm --filter @mark1russell7/collections run build && pnpm --dir ../.. exec api-report model --out packages/site/dist/reference.json && node src/add-reference-sources.ts dist/reference.json packages/collections",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -16,11 +17,10 @@
   },
   "dependencies": {
     "@mark1russell7/collections": "workspace:*",
-    "@mark1russell7/text": "^0.0.52"
+    "@mark1russell7/text": "^0.2.0"
   },
   "devDependencies": {
-    "@mark1russell7/api-report": "^0.7.3",
-    "@mark1russell7/cue": "^8.0.0",
+    "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/site-pages": "^0.14.2",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.3",

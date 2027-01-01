@@ -17,6 +17,10 @@ const text = (selector: string): string => $(selector)?.textContent ?? "";
 const slots = (): string => $$("#cache-slots li").map((slot) => slot.textContent).join();
 const levels = (): string => $$("#graph-levels li").map((row) => $$(`#graph-levels li:nth-child(${String([...(row.parentElement?.children ?? [])].indexOf(row) + 1)}) [data-task]`).map((task) => task.dataset["task"]).join("+")).join(" > ");
 
+// The reference data is large, so only its own page loads it
+const loaded = performance.getEntriesByType("resource").map((entry) => new URL(entry.name).pathname);
+check("the home page does not load the reference", !loaded.some((path) => path.includes("reference")), loaded);
+
 // The cache
 check("the cache starts with the newest key first", slots() === "C,B,A", slots());
 click('#cache-keys [data-key="D"]');

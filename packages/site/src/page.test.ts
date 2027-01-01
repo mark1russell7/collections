@@ -19,6 +19,7 @@ describe("the home page", () => {
   it("links to the pages of site-pages and to the repository", () => {
     expect(page).toContain('href="./structures/"');
     expect(page).toContain('href="./benches/"');
+    expect(page).toContain('href="./reference/"');
     expect(page).toContain('href="./releases/"');
     expect(page).toContain('href="./status/"');
     expect(page).toContain('href="https://github.com/mark1russell7/collections"');
@@ -58,6 +59,20 @@ describe("the benches page", () => {
   it("is a page of the build and of the site check", () => {
     expect(readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8")).toContain("benches/index.html");
     expect(readFileSync(new URL("../../../.github/site.json", import.meta.url), "utf8")).toContain("/benches/");
+  });
+});
+
+describe("the reference page", () => {
+  it("is a page of the site check, with its probe", () => {
+    const config = JSON.parse(readFileSync(new URL("../../../.github/site.json", import.meta.url), "utf8")) as Record<string, string>;
+    expect(config["site-check-pages"]?.split(",")).toContain("/reference/");
+    expect(config["site-check-probe"]?.split(",")).toContain("/reference/=packages/site/src/reference-probe.ts");
+  });
+
+  it("gets its data after the build of Vite, which empties the output folder", () => {
+    const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> };
+    expect(scripts["build"]).toBe("vite build && pnpm run build:reference");
+    expect(scripts["build:reference"]).toMatch(/run build && .*api-report model --out \S+reference\.json && node src\/add-reference-sources\.ts /);
   });
 });
 

@@ -1,11 +1,15 @@
+import { type AnyStructure, type Carrier, checkClaims, type Functor, type Homomorphism, type Monoid } from "@mark1russell7/structures/catalog";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { testClaims } from "../contracts/structure-laws.js";
 import { countMonoid, last, mapKeys, mapValues, objectMonoid, objectOf, type Pair, pairsOf, PAIRS_TO_OBJECT, OBJECT_TO_PAIRS, type Semigroup, type Table, valueAt } from "./index.js";
+import { isTableOf, sameTable } from "./object.js";
 
 const OPTIONS = { seed: 0x0b1, numRuns: 300 };
 
 /** The keys that break a table on a plain object, two array indexes, and some usual keys. */
-const keys = fc.constantFrom("__proto__", "constructor", "toString", "10", "2", "", "a", "ab", "b", "é");
+const KEYS = ["__proto__", "constructor", "toString", "10", "2", "", "a", "ab", "b", "é"] as const;
+const keys = fc.constantFrom(...KEYS);
 const pairs = fc.array(fc.tuple(keys, fc.integer({ min: 0, max: 99 })), { maxLength: 8 });
 const tables = pairs.map((list) => objectOf(list));
 
@@ -110,16 +114,79 @@ describe("the keys `__proto__` and `constructor`", () => {
   });
 });
 
-type MapKeys = typeof mapKeys<number>;
+/** The seed and the count of samples of the law checks. */
+const CLAIMS = { seed: 0x0b1, samples: 300 };
 
-/** The laws of a map over the keys, for a join of the values: the identity, the composition and the merge. */
-const keyLaws = (change: MapKeys, values: Semigroup<number>, functions: fc.Arbitrary<(key: string) => string>) =>
-  fc.property(tables, tables, functions, functions, (a, b, f, g) => {
-    const merge = objectMonoid(values).combine;
-    expect(change(a, (key) => key, values)).toEqual(a);
-    expect(change(change(a, f, values), g, values)).toEqual(change(a, (key) => g(f(key)), values));
-    expect(change(merge(a, b), f, values)).toEqual(merge(change(a, f, values), change(b, f, values)));
+/** The objects of numbers, for the law checks. A sample can have each key that breaks a table on a plain object. */
+const TABLES: Carrier<Table<number>> = {
+  name: "Object of numbers",
+  description: "the plain objects from texts to numbers",
+  exact: true,
+  equals: sameTable,
+  contains: (table) => isTableOf(table, (value) => typeof value === "number"),
+  sample: (random) => objectOf(Array.from({ length: random.int(0, 8) }, () => [random.pick(KEYS), random.int(0, 99)] as const)),
+  show: (table) => JSON.stringify(pairsOf(table)),
+};
+
+/** The monoid of the objects under the merge, for a join of the values. */
+const mergeOf = (values: Semigroup<number>): Monoid<Table<number>> => {
+  const { combine, empty } = objectMonoid(values);
+  return {
+    level: "monoid",
+    name: "merge",
+    carrier: TABLES,
+    op: { name: "merge", symbol: "+", arity: 2, apply: combine },
+    identity: { name: "empty", symbol: "{}", arity: 0, value: empty },
+    claims: { closed: true, associative: true, leftIdentity: true, rightIdentity: true },
+  };
+};
+
+type MapKeys = typeof mapKeys<number>;
+type KeyFunctions = Readonly<Record<string, (key: string) => string>>;
+
+/** The structures of a map over the keys: the functor, and for each function the map that keeps the merge. */
+const keyMaps = (change: MapKeys, values: Semigroup<number>, functions: KeyFunctions): readonly AnyStructure[] => {
+  const functor: Functor<Table<number>, string> = {
+    level: "functor",
+    name: "keys",
+    carrier: TABLES,
+    map: { name: "mapKeys", symbol: "map", arity: 2, apply: (table, f) => change(table, f, values) },
+    functions: Object.entries(functions).map(([name, apply]) => ({ name, symbol: name, arity: 1, apply })),
+    claims: { mapIdentity: true, mapComposition: true },
+  };
+  const merge = mergeOf(values);
+  const keeps = Object.entries(functions).map(
+    ([name, f]): Homomorphism<Table<number>, Table<number>> => ({
+      level: "homomorphism",
+      name: `keys by ${name}`,
+      carrier: TABLES,
+      source: merge,
+      target: merge,
+      map: { name, symbol: name, arity: 1, apply: (table) => change(table, f, values) },
+      claims: { mapClosed: true, keepsOperations: true, keepsIdentities: true },
+    }),
+  );
+  return [functor, ...keeps];
+};
+
+/** This function gives each law that fails, as the name of the structure and the name of the law. */
+const broken = (structures: readonly AnyStructure[]): readonly string[] =>
+  structures.flatMap((structure) => checkClaims(structure, CLAIMS)).flatMap(({ path, law, failure }) => (failure === null ? [] : [`${path}: ${law}`]));
+
+/** The functions that keep different keys different. The function `turn` changes their order. */
+const separate: KeyFunctions = { mark, turn: (key) => [...key].reverse().join("") };
+
+/** The functions `head` and `one` make keys equal. */
+const collapsing: KeyFunctions = { ...separate, head, one: () => "a" };
+
+describe("the laws of the objects of a type with a monoid", () => {
+  testClaims({ ...mergeOf(countMonoid), claims: { ...mergeOf(countMonoid).claims, commutative: true } }, CLAIMS);
+  for (const structure of keyMaps(mapKeys, countMonoid, collapsing)) testClaims(structure, CLAIMS);
+
+  it("a join of the values that is not associative breaks the merge", () => {
+    expect(broken([mergeOf({ combine: (a, b) => a - b })])).toEqual(["merge: associative"]);
   });
+});
 
 describe("the maps", () => {
   it("a map over the values keeps the keys, and gives the function the value only", () => {
@@ -128,17 +195,14 @@ describe("the maps", () => {
     expect(Object.keys(mapValues({ b: 5, a: 6 }, String))).toEqual(["b", "a"]);
   });
 
-  it("a map over the keys has its laws for a join that commutes, also when keys become equal", async () => {
-    const functions = fc.constantFrom(head, mark, () => "a");
-    await fc.assert(keyLaws(mapKeys, countMonoid, functions), OPTIONS);
+  it("a map over the keys breaks its laws when it loses a value of two keys that become equal", () => {
     const loses: MapKeys = (object, f) => mapKeys(object, f, last);
-    await expect(fc.assert(keyLaws(loses, countMonoid, functions), OPTIONS)).rejects.toThrow("Property failed");
+    expect(broken(keyMaps(loses, countMonoid, collapsing))).toEqual(["keys: mapComposition", "keys by head: keepsOperations", "keys by one: keepsOperations"]);
   });
 
-  it("with `last` it has its laws when no keys become equal, and not when two keys do", async () => {
-    const one = fc.constantFrom(mark, (key: string) => `_${key}`);
-    await fc.assert(keyLaws(mapKeys, last, one), OPTIONS);
-    await expect(fc.assert(keyLaws(mapKeys, last, fc.constantFrom(head, mark)), OPTIONS)).rejects.toThrow("Property failed");
+  it("with `last` it has its laws when no keys become equal, and not when two keys do", () => {
+    expect(broken(keyMaps(mapKeys, last, separate))).toEqual([]);
+    expect(broken(keyMaps(mapKeys, last, collapsing))).toEqual(["keys: mapComposition", "keys by head: keepsOperations", "keys by one: keepsOperations"]);
   });
 
   it("joins the values of keys that become equal in the order of the old keys", () => {

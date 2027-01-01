@@ -5,12 +5,13 @@
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import * as impl from "../src/index.js";
-import { callsOf, GROWTH_CASES, growthCase, growthPass, SIZES, type GrowthCase, type Law } from "./growth-cases.js";
+import { callsOf, GROWTH_CASES, growthCase, growthPass, readsAll, SIZES, type GrowthCase, type Law } from "./growth-cases.js";
 import { growthReads } from "./growth-law.js";
+import { RowTable } from "./row-table.js";
 import { follows, plantScan, type ScanFault } from "./scans.js";
 
 /** The time of one operation at a size, in the unit of its law. */
-const COST: Readonly<Record<Law, (size: number) => number>> = { constant: () => 1, logarithmic: (size) => Math.log2(size), linear: (size) => size };
+const COST: Readonly<Record<Law, (size: number) => number>> = { constant: () => 1, logarithmic: (size) => Math.log2(size), linear: (size) => size, linearithmic: (size) => size * Math.log2(size) };
 
 const counted = GROWTH_CASES.filter((entry) => entry.counted);
 const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get", "lru-map/set", "lru-map/delete-set", "lru-map/delete-set-one-key", "ttl-map/delete-set", "ttl-map/delete-set-one-key", "ttl-map/delete-set-oldest", "ttl-collection/remove-add", "ttl-collection/remove-add-one-key"];
@@ -26,6 +27,7 @@ const SCANS: Readonly<Record<string, ScanFault>> = {
   "tree-set/remove-add": [impl.TreeSet, "remove", (set, x) => set.floor(x)],
   "summary-tree/summaryOf": [impl.SummaryTree, "summaryOf", (tree, x) => tree.spec.monoid.combine(x, x)],
   "summary-tree/set": [impl.SummaryTree, "set", (tree, x) => tree.spec.monoid.combine(x, x)],
+  "row-table/sort": [RowTable, "sort", (table, x) => table.rows.slice(0, x / 10).sort(table.compare)],
 };
 
 describe("the calls of each operation", () => {
@@ -102,8 +104,8 @@ describe("the verdict on the times", () => {
     expect(reads).toHaveLength(GROWTH_CASES.length);
   });
 
-  it("finds an operation that takes a linear time, or a quadratic time where the law is linear", () => {
-    const reads = growthReads(jobsOf(({ law }, size) => (law === "linear" ? size * size : size)));
+  it("finds an operation that takes a linear time, or a quadratic time where the law reads each element", () => {
+    const reads = growthReads(jobsOf(({ law }, size) => (readsAll(law) ? size * size : size)));
     expect(reads.filter(({ outcome }) => outcome !== "beyond")).toEqual([]);
   });
 

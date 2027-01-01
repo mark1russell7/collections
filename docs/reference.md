@@ -3752,19 +3752,22 @@ function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Com
 ```ts
 import {
   BAGS, BAG_ITEMS, BAG_JOIN, BAG_JSON, BAG_TO_HASH_SET, BAG_TO_TREE_SET, type Bag, COUNTS,
-  COUNT_ADD, type Decoded, type Draw, FORESTS, FOREST_JOIN, FOREST_JSON, FOREST_TO_LIST, HASH_SETS,
-  HASH_SET_INTERSECTION, HASH_SET_ITEMS, HASH_SET_JSON, HASH_SET_LATTICE, HASH_SET_UNION, LISTS,
-  LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD, LIST_TO_BAG, LIST_TO_HASH_SET, LIST_TO_TREE_SET,
-  type Lattice, type ListMonad, type ListMonoid, type Monoid, OBJECTS, OBJECT_JSON, OBJECT_MERGE,
-  OBJECT_TO_PAIRS, OBJECT_VALUES, PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN, type Pair, RANGE_SETS,
-  RANGE_SET_INTERSECTION, RANGE_SET_JSON, RANGE_SET_LATTICE, RANGE_SET_UNION, type Semigroup,
-  type SummedTree, type SummedTrees, TEXTS, TREES, TREE_JSON, TREE_SETS, TREE_SET_INTERSECTION,
-  TREE_SET_ITEMS, TREE_SET_JSON, TREE_SET_LATTICE, TREE_SET_UNION, TREE_VALUES, TYPES, type Table,
-  type Tree, type TreeChange, type TreeNode, type TreePath, type TreePlace, type TreeRow, bagMonoid,
-  bagOf, countMonoid, diffTree, foldMap, foldTree, last, listMonad, listMonoid, mapBag, mapKeys,
-  mapSet, mapTree, mapValues, objectMonoid, objectOf, pairsOf, pathOf, rangeLattice, setLattice,
-  setOf, setOfBag, summedTrees, treeAt, treeOf, treeOfRows, treePlaces, treeRows, unionMonoid,
-  valueAt,
+  COUNT_ADD, type Decoded, type Draw, FORESTS, FOREST_JOIN, FOREST_JSON, FOREST_TO_LIST,
+  type GroupTotal, HASH_SETS, HASH_SET_INTERSECTION, HASH_SET_ITEMS, HASH_SET_JSON,
+  HASH_SET_LATTICE, HASH_SET_UNION, type JoinKind, type JoinOn, type JoinedLeft, type JoinedRight,
+  type KeyCell, LISTS, LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD, LIST_TO_BAG, LIST_TO_HASH_SET,
+  LIST_TO_TREE_SET, type Lattice, type ListMonad, type ListMonoid, type Monoid, OBJECTS,
+  OBJECT_JSON, OBJECT_MERGE, OBJECT_TO_PAIRS, OBJECT_VALUES, PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN,
+  type Pair, RANGE_SETS, RANGE_SET_INTERSECTION, RANGE_SET_JSON, RANGE_SET_LATTICE, RANGE_SET_UNION,
+  ROWS, ROWS_APPEND, ROWS_JOIN, ROWS_JSON, ROWS_PROJECT, ROWS_SELECT, ROWS_TO_BAG, type RowGroup,
+  type RowKey, type RowOrder, type Semigroup, type SummedTree, type SummedTrees, TEXTS, TREES,
+  TREE_JSON, TREE_SETS, TREE_SET_INTERSECTION, TREE_SET_ITEMS, TREE_SET_JSON, TREE_SET_LATTICE,
+  TREE_SET_UNION, TREE_VALUES, TYPES, type Table, type Tree, type TreeChange, type TreeNode,
+  type TreePath, type TreePlace, type TreeRow, bagMonoid, bagOf, countMonoid, diffTree, foldMap,
+  foldTree, groupRows, groupTotals, joinRows, last, listMonad, listMonoid, mapBag, mapKeys, mapSet,
+  mapTree, mapValues, objectMonoid, objectOf, pairsOf, pathOf, projectRows, rangeLattice,
+  selectRows, setLattice, setOf, setOfBag, sortRows, summedTrees, treeAt, treeOf, treeOfRows,
+  treePlaces, treeRows, unionMonoid, valueAt,
 } from "@mark1russell7/collections/structure";
 ```
 
@@ -4051,6 +4054,12 @@ const FOREST_TO_LIST: {
   };
 };
 
+/** The summary of the rows with one key. */
+interface GroupTotal<K, S> {
+  readonly key: K;
+  readonly total: S;
+}
+
 /** The domain of the HashSets of texts. */
 const HASH_SETS: {
   readonly name: "HashSet";
@@ -4175,6 +4184,28 @@ const HASH_SET_UNION: {
     readonly rightIdentity: true;
   };
 };
+
+/**
+ * The rows with no match that a join keeps. `inner` keeps none, and `full` keeps those of the two tables. `left` keeps
+ * those of the left table, and `right` keeps those of the right table.
+ */
+type JoinKind = "inner" | "left" | "right" | "full";
+
+/** The condition of a join: the key of each side, and the rows with no match that stay. */
+interface JoinOn<L, R, K extends JoinKind = "inner"> {
+  readonly left: (row: L) => RowKey;
+  readonly right: (row: R) => RowKey;
+  readonly kind?: K;
+}
+
+/** The left row of a pair. It is `undefined` for a row of the right table with no match. */
+type JoinedLeft<L, K extends JoinKind> = K extends "right" | "full" ? L | undefined : L;
+
+/** The right row of a pair. It is `undefined` for a row of the left table with no match. */
+type JoinedRight<R, K extends JoinKind> = K extends "left" | "full" ? R | undefined : R;
+
+/** One value of a key. Two values are equal as in a native `Map`: `NaN` is equal to `NaN`, and `1` is not equal to `"1"`. */
+type KeyCell = string | number | bigint | boolean | null | undefined;
 
 /** The domain of the lists of texts. A sample has up to five items. */
 const LISTS: {
@@ -4730,6 +4761,186 @@ const RANGE_SET_UNION: {
   };
 };
 
+/** The domain of the tables with texts as values. The order of the rows counts, and the order of the fields does not. */
+const ROWS: {
+  readonly name: "Rows";
+  readonly description: "the arrays of plain objects from texts to texts, with the order of the rows";
+  readonly exact: true;
+  readonly equals: (a: readonly TextRow[], b: readonly TextRow[]) => boolean;
+  readonly contains: (a: readonly TextRow[]) => boolean;
+  readonly sample: (random: Draw) => readonly TextRow[];
+  readonly show: (a: readonly TextRow[]) => string;
+};
+
+/** The monoid of the tables: the rows of the right table come after the rows of the left table. */
+const ROWS_APPEND: {
+  readonly level: "monoid";
+  readonly name: "Rows (++)";
+  readonly carrier: typeof ROWS;
+  readonly op: {
+    readonly name: "append";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly TextRow[], b: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly TextRow[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly [{
+      readonly a: "1";
+    }], readonly [{
+      readonly a: "2";
+    }]];
+    readonly note: "the order of the rows stays";
+  }, {
+    readonly law: "idempotent";
+    readonly arguments: readonly [readonly [{
+      readonly a: "1";
+    }]];
+    readonly note: "equal rows stay";
+  }];
+};
+
+/** The join with one right table. The join of two left tables together is the two joins together. */
+const ROWS_JOIN: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Rows (join)";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof ROWS_APPEND;
+  readonly map: {
+    readonly name: "join";
+    readonly symbol: "⋈";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The tables as arrays of objects of JSON. */
+const ROWS_JSON: {
+  readonly level: "codec";
+  readonly name: "Rows as JSON";
+  readonly carrier: typeof ROWS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<readonly TextRow[]>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, {
+    readonly length: 0;
+  }, readonly ["a"], readonly [null], readonly [readonly ["a"]], readonly [{
+    readonly a: 1;
+  }], readonly [{
+    readonly a: "b";
+  }, {
+    readonly a: null;
+  }]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The project to one field. The project of two tables together is the two projects together. */
+const ROWS_PROJECT: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Rows (project)";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof ROWS_APPEND;
+  readonly map: {
+    readonly name: "project";
+    readonly symbol: "π";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The select with one test. The select of two tables together is the two selects together. */
+const ROWS_SELECT: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Rows (select)";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof ROWS_APPEND;
+  readonly map: {
+    readonly name: "select";
+    readonly symbol: "σ";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The count of the rows of each group. The counts of two tables together are the join of the two bags. */
+const ROWS_TO_BAG: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Bag";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof BAG_JOIN;
+  readonly map: {
+    readonly name: "groupTotals";
+    readonly symbol: "γ";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => Bag;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The rows with one key, in their order. */
+interface RowGroup<K, R> {
+  readonly key: K;
+  readonly rows: readonly R[];
+}
+
+/** The key of a row: one value, or a list of values for a key over some fields. A list of one value is equal to the value. */
+type RowKey = KeyCell | readonly KeyCell[];
+
+/** One key of a sort. */
+interface RowOrder<R> {
+  readonly key: (row: R) => unknown;
+  readonly compare?: Compare<any>;
+  readonly descending?: boolean;
+}
+
 /** An operation that joins two values. `combine` must be associative. */
 interface Semigroup<T> {
   readonly combine: (left: T, right: T) => T;
@@ -4988,6 +5199,12 @@ const TYPES: readonly [{
   readonly codecs: readonly [typeof FOREST_JSON];
   readonly structures: readonly [typeof FOREST_JOIN];
   readonly maps: readonly [typeof FOREST_TO_LIST];
+}, {
+  readonly name: "Rows";
+  readonly domain: typeof ROWS;
+  readonly codecs: readonly [typeof ROWS_JSON];
+  readonly structures: readonly [typeof ROWS_APPEND];
+  readonly maps: readonly [typeof ROWS_SELECT, typeof ROWS_PROJECT, typeof ROWS_JOIN, typeof ROWS_TO_BAG];
 }];
 
 /**
@@ -5103,6 +5320,49 @@ function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S)
 function foldTree<T, R>(tree: Tree<T>, f: (value: T, children: readonly R[]) => R): R;
 
 /**
+ * This function puts the rows with equal keys into one group. The groups have the order of their first rows. The rows with
+ * a missing key make a group too: `null` and `undefined` are two keys.
+ *
+ * @example
+ * groupRows([{ n: 1 }, { n: 2 }, { n: 3 }], ({ n }) => n % 2);
+ * // [{ key: 1, rows: [{ n: 1 }, { n: 3 }] }, { key: 0, rows: [{ n: 2 }] }]
+ */
+function groupRows<R, const K extends RowKey>(rows: Iterable<R>, key: (row: R) => K): readonly RowGroup<K, R>[];
+
+/**
+ * This function gives the summary of each group: the `foldMap` of its rows, with no list of the rows. The groups have the
+ * order of their first rows.
+ *
+ * With a join that commutes, the join of the totals is the `foldMap` of all the rows. With a different join, this law does
+ * not hold, because a group puts its rows together.
+ *
+ * @example
+ * const orders = [{ city: "Rome", cups: 2 }, { city: "Oslo", cups: 1 }, { city: "Rome", cups: 3 }];
+ * groupTotals(orders, (order) => order.city, countMonoid, (order) => order.cups);
+ * // [{ key: "Rome", total: 5 }, { key: "Oslo", total: 1 }]
+ */
+function groupTotals<R, const K extends RowKey, S>(rows: Iterable<R>, key: (row: R) => K, totals: Monoid<S>, f: (row: R) => S): readonly GroupTotal<K, S>[];
+
+/**
+ * This function joins two tables on equal keys. Each pair of rows with equal keys gives one result of `pair`. The results
+ * have the order of the left rows. The rows that match one left row have the order of the right table. The right rows with
+ * no match come last, in their order.
+ *
+ * A key with a missing value (`null` or `undefined`) matches no row. The key `[]` of each row gives each pair of the two
+ * tables. The function reads each row one time, and its time is linear in the rows and the results.
+ *
+ * @param on - The key of each side, and the `kind` of the join.
+ * @param pair - The result of two rows. With `left`, `right` or `full`, a row with no match gets `undefined` for the other row.
+ *
+ * @example
+ * const people = [{ name: "Ada", team: 1 }, { name: "Bo", team: 9 }];
+ * const teams = [{ id: 1, title: "Core" }];
+ * const on = { left: (p: { team: number }) => p.team, right: (t: { id: number }) => t.id, kind: "left" } as const;
+ * joinRows(people, teams, on, (p, t) => [p.name, t?.title]); // [["Ada", "Core"], ["Bo", undefined]]
+ */
+function joinRows<L, R, T, K extends JoinKind = "inner">(left: Iterable<L>, right: Iterable<R>, on: JoinOn<L, R, K>, pair: (left: JoinedLeft<L, K>, right: JoinedRight<R, K>) => T): readonly T[];
+
+/**
  * The join that keeps the last value. The merge of two objects with it is the spread `{ ...left, ...right }`.
  *
  * @example
@@ -5209,8 +5469,26 @@ function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
 /** This function gives the path of a place. Its time grows with the level of the node. */
 function pathOf(place: TreePlace<unknown>): TreePath;
 
+/**
+ * This function keeps some fields of each row. It reads the own fields of a row, and a field that a row does not have stays
+ * absent. Rows that become equal stay as two rows. `listMonad.map` makes a new field or a new name.
+ *
+ * @example
+ * projectRows([{ name: "a", size: 1 }, { name: "b", size: 1 }], ["size"]); // [{ size: 1 }, { size: 1 }]
+ */
+function projectRows<R extends object, F extends keyof R>(rows: Iterable<R>, fields: readonly F[]): readonly Pick<R, F>[];
+
 /** The lattice of the range sets: `join` is `unionRanges`, and `meet` is `intersectRanges`. */
 const rangeLattice: Lattice<RangeSet>;
+
+/**
+ * This function gives the rows that pass a test, in their order. The test gets the row only, and not the index.
+ *
+ * @example
+ * selectRows([{ n: 1 }, { n: 2 }], ({ n }) => n > 1); // [{ n: 2 }]
+ */
+function selectRows<R, S extends R>(rows: Iterable<R>, keep: (row: R) => row is S): readonly S[];
+function selectRows<R>(rows: Iterable<R>, keep: (row: R) => boolean): readonly R[];
 
 /**
  * This function gives the lattice of a set type: `join` is the union, and `meet` is the intersection. Each operation
@@ -5234,6 +5512,17 @@ function setOf<T, S extends Set<T>>(make: () => S & Set<T>, items: Iterable<NoIn
 
 /** This function makes the set of the items of a bag. It loses the counts. */
 function setOfBag<S extends Set<string>>(make: () => S, bag: Bag): S;
+
+/**
+ * This function sorts rows by one key or more. The next key decides only between rows that are equal for the keys before
+ * it. Rows that are equal for each key keep their order, so a second sort with the same keys changes nothing.
+ *
+ * A missing value (`null` or `undefined`) comes last in the two directions.
+ *
+ * @example
+ * sortRows([{ n: 1 }, { n: null }, { n: 2 }], { key: ({ n }) => n, descending: true }); // [{ n: 2 }, { n: 1 }, { n: null }]
+ */
+function sortRows<R>(rows: Iterable<R>, ...by: readonly RowOrder<R>[]): readonly R[];
 
 /**
  * This function gives the trees that keep a summary at each node. The summary joins the value of a node and its children,

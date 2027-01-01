@@ -389,12 +389,18 @@ FORESTS: ./structure#FORESTS
 FOREST_JOIN: ./structure#FOREST_JOIN
 FOREST_JSON: ./structure#FOREST_JSON
 FOREST_TO_LIST: ./structure#FOREST_TO_LIST
+type GroupTotal: ./structure#GroupTotal
 HASH_SETS: ./structure#HASH_SETS
 HASH_SET_INTERSECTION: ./structure#HASH_SET_INTERSECTION
 HASH_SET_ITEMS: ./structure#HASH_SET_ITEMS
 HASH_SET_JSON: ./structure#HASH_SET_JSON
 HASH_SET_LATTICE: ./structure#HASH_SET_LATTICE
 HASH_SET_UNION: ./structure#HASH_SET_UNION
+type JoinKind: ./structure#JoinKind
+type JoinOn: ./structure#JoinOn
+type JoinedLeft: ./structure#JoinedLeft
+type JoinedRight: ./structure#JoinedRight
+type KeyCell: ./structure#KeyCell
 LISTS: ./structure#LISTS
 LIST_JOIN: ./structure#LIST_JOIN
 LIST_JSON: ./structure#LIST_JSON
@@ -421,6 +427,16 @@ RANGE_SET_INTERSECTION: ./structure#RANGE_SET_INTERSECTION
 RANGE_SET_JSON: ./structure#RANGE_SET_JSON
 RANGE_SET_LATTICE: ./structure#RANGE_SET_LATTICE
 RANGE_SET_UNION: ./structure#RANGE_SET_UNION
+ROWS: ./structure#ROWS
+ROWS_APPEND: ./structure#ROWS_APPEND
+ROWS_JOIN: ./structure#ROWS_JOIN
+ROWS_JSON: ./structure#ROWS_JSON
+ROWS_PROJECT: ./structure#ROWS_PROJECT
+ROWS_SELECT: ./structure#ROWS_SELECT
+ROWS_TO_BAG: ./structure#ROWS_TO_BAG
+type RowGroup: ./structure#RowGroup
+type RowKey: ./structure#RowKey
+type RowOrder: ./structure#RowOrder
 type Semigroup: ./structure#Semigroup
 type SummedTree: ./structure#SummedTree
 type SummedTrees: ./structure#SummedTrees
@@ -448,6 +464,9 @@ countMonoid: ./structure#countMonoid
 diffTree: ./structure#diffTree
 foldMap: ./structure#foldMap
 foldTree: ./structure#foldTree
+groupRows: ./structure#groupRows
+groupTotals: ./structure#groupTotals
+joinRows: ./structure#joinRows
 last: ./structure#last
 listMonad: ./structure#listMonad
 listMonoid: ./structure#listMonoid
@@ -460,10 +479,13 @@ objectMonoid: ./structure#objectMonoid
 objectOf: ./structure#objectOf
 pairsOf: ./structure#pairsOf
 pathOf: ./structure#pathOf
+projectRows: ./structure#projectRows
 rangeLattice: ./structure#rangeLattice
+selectRows: ./structure#selectRows
 setLattice: ./structure#setLattice
 setOf: ./structure#setOf
 setOfBag: ./structure#setOfBag
+sortRows: ./structure#sortRows
 summedTrees: ./structure#summedTrees
 treeAt: ./structure#treeAt
 treeOf: ./structure#treeOf
@@ -556,6 +578,9 @@ declare const TEXT_FUNCTIONS: readonly [{
   readonly arity: 1;
   readonly apply: (a: string) => string;
 }];
+
+### ~#TextRow
+type TextRow = Table<string>;
 
 ## Declarations
 
@@ -2988,6 +3013,12 @@ export declare const FOREST_TO_LIST: {
   };
 };
 
+### ./structure#GroupTotal
+interface GroupTotal<K, S> {
+  readonly key: K;
+  readonly total: S;
+}
+
 ### ./structure#HASH_SETS
 export declare const HASH_SETS: {
   readonly name: "HashSet";
@@ -3112,6 +3143,25 @@ export declare const HASH_SET_UNION: {
     readonly rightIdentity: true;
   };
 };
+
+### ./structure#JoinKind
+type JoinKind = "inner" | "left" | "right" | "full";
+
+### ./structure#JoinOn
+interface JoinOn<L, R, K extends JoinKind = "inner"> {
+  readonly left: (row: L) => RowKey;
+  readonly right: (row: R) => RowKey;
+  readonly kind?: K;
+}
+
+### ./structure#JoinedLeft
+type JoinedLeft<L, K extends JoinKind> = K extends "right" | "full" ? L | undefined : L;
+
+### ./structure#JoinedRight
+type JoinedRight<R, K extends JoinKind> = K extends "left" | "full" ? R | undefined : R;
+
+### ./structure#KeyCell
+type KeyCell = string | number | bigint | boolean | null | undefined;
 
 ### ./structure#LISTS
 export declare const LISTS: {
@@ -3667,6 +3717,186 @@ export declare const RANGE_SET_UNION: {
   };
 };
 
+### ./structure#ROWS
+export declare const ROWS: {
+  readonly name: "Rows";
+  readonly description: "the arrays of plain objects from texts to texts, with the order of the rows";
+  readonly exact: true;
+  readonly equals: (a: readonly TextRow[], b: readonly TextRow[]) => boolean;
+  readonly contains: (a: readonly TextRow[]) => boolean;
+  readonly sample: (random: Draw) => readonly TextRow[];
+  readonly show: (a: readonly TextRow[]) => string;
+};
+
+### ./structure#ROWS_APPEND
+export declare const ROWS_APPEND: {
+  readonly level: "monoid";
+  readonly name: "Rows (++)";
+  readonly carrier: typeof ROWS;
+  readonly op: {
+    readonly name: "append";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly TextRow[], b: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly TextRow[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly [{
+      readonly a: "1";
+    }], readonly [{
+      readonly a: "2";
+    }]];
+    readonly note: "the order of the rows stays";
+  }, {
+    readonly law: "idempotent";
+    readonly arguments: readonly [readonly [{
+      readonly a: "1";
+    }]];
+    readonly note: "equal rows stay";
+  }];
+};
+
+### ./structure#ROWS_JOIN
+export declare const ROWS_JOIN: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Rows (join)";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof ROWS_APPEND;
+  readonly map: {
+    readonly name: "join";
+    readonly symbol: "⋈";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#ROWS_JSON
+export declare const ROWS_JSON: {
+  readonly level: "codec";
+  readonly name: "Rows as JSON";
+  readonly carrier: typeof ROWS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<readonly TextRow[]>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, {
+    readonly length: 0;
+  }, readonly ["a"], readonly [null], readonly [readonly ["a"]], readonly [{
+    readonly a: 1;
+  }], readonly [{
+    readonly a: "b";
+  }, {
+    readonly a: null;
+  }]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#ROWS_PROJECT
+export declare const ROWS_PROJECT: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Rows (project)";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof ROWS_APPEND;
+  readonly map: {
+    readonly name: "project";
+    readonly symbol: "π";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#ROWS_SELECT
+export declare const ROWS_SELECT: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Rows (select)";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof ROWS_APPEND;
+  readonly map: {
+    readonly name: "select";
+    readonly symbol: "σ";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => readonly TextRow[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#ROWS_TO_BAG
+export declare const ROWS_TO_BAG: {
+  readonly level: "homomorphism";
+  readonly name: "Rows → Bag";
+  readonly carrier: typeof ROWS;
+  readonly source: typeof ROWS_APPEND;
+  readonly target: typeof BAG_JOIN;
+  readonly map: {
+    readonly name: "groupTotals";
+    readonly symbol: "γ";
+    readonly arity: 1;
+    readonly apply: (a: readonly TextRow[]) => Bag;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+### ./structure#RowGroup
+interface RowGroup<K, R> {
+  readonly key: K;
+  readonly rows: readonly R[];
+}
+
+### ./structure#RowKey
+type RowKey = KeyCell | readonly KeyCell[];
+
+### ./structure#RowOrder
+interface RowOrder<R> {
+  readonly key: (row: R) => unknown;
+  readonly compare?: Compare<any>;
+  readonly descending?: boolean;
+}
+
 ### ./structure#Semigroup
 export interface Semigroup<T> {
   readonly combine: (left: T, right: T) => T;
@@ -3925,6 +4155,12 @@ export declare const TYPES: readonly [{
   readonly codecs: readonly [typeof FOREST_JSON];
   readonly structures: readonly [typeof FOREST_JOIN];
   readonly maps: readonly [typeof FOREST_TO_LIST];
+}, {
+  readonly name: "Rows";
+  readonly domain: typeof ROWS;
+  readonly codecs: readonly [typeof ROWS_JSON];
+  readonly structures: readonly [typeof ROWS_APPEND];
+  readonly maps: readonly [typeof ROWS_SELECT, typeof ROWS_PROJECT, typeof ROWS_JOIN, typeof ROWS_TO_BAG];
 }];
 
 ### ./structure#Table
@@ -3989,6 +4225,15 @@ export declare function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: 
 ### ./structure#foldTree
 export declare function foldTree<T, R>(tree: Tree<T>, f: (value: T, children: readonly R[]) => R): R;
 
+### ./structure#groupRows
+export declare function groupRows<R, const K extends RowKey>(rows: Iterable<R>, key: (row: R) => K): readonly RowGroup<K, R>[];
+
+### ./structure#groupTotals
+export declare function groupTotals<R, const K extends RowKey, S>(rows: Iterable<R>, key: (row: R) => K, totals: Monoid<S>, f: (row: R) => S): readonly GroupTotal<K, S>[];
+
+### ./structure#joinRows
+export declare function joinRows<L, R, T, K extends JoinKind = "inner">(left: Iterable<L>, right: Iterable<R>, on: JoinOn<L, R, K>, pair: (left: JoinedLeft<L, K>, right: JoinedRight<R, K>) => T): readonly T[];
+
 ### ./structure#last
 export declare const last: Semigroup<any>;
 
@@ -4025,8 +4270,15 @@ export declare function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
 ### ./structure#pathOf
 export declare function pathOf(place: TreePlace<unknown>): TreePath;
 
+### ./structure#projectRows
+export declare function projectRows<R extends object, F extends keyof R>(rows: Iterable<R>, fields: readonly F[]): readonly Pick<R, F>[];
+
 ### ./structure#rangeLattice
 export declare const rangeLattice: Lattice<RangeSet>;
+
+### ./structure#selectRows
+export declare function selectRows<R, S extends R>(rows: Iterable<R>, keep: (row: R) => row is S): readonly S[];
+export declare function selectRows<R>(rows: Iterable<R>, keep: (row: R) => boolean): readonly R[];
 
 ### ./structure#setLattice
 export declare function setLattice<S extends Set<any>>(make: () => S): Lattice<S>;
@@ -4036,6 +4288,9 @@ export declare function setOf<T, S extends Set<T>>(make: () => S & Set<T>, items
 
 ### ./structure#setOfBag
 export declare function setOfBag<S extends Set<string>>(make: () => S, bag: Bag): S;
+
+### ./structure#sortRows
+export declare function sortRows<R>(rows: Iterable<R>, ...by: readonly RowOrder<R>[]): readonly R[];
 
 ### ./structure#summedTrees
 export declare function summedTrees<T, S>({ monoid, measure }: Pick<SummarySpec<T, S>, "monoid" | "measure">): SummedTrees<T, S>;

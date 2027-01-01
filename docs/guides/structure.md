@@ -240,6 +240,65 @@ The summary joins the value of a node and then its children in order. A height i
 
 The diff compares the children by their index. Thus a new first child gives changes for the children after it too. The third argument is the equality of two values.
 
+## The rows of a table
+
+A table is a list of records, and each record is a row. These functions read any iterable of rows, give a new list and change no row. Equal rows stay, as in a list.
+
+| Function | Result |
+| --- | --- |
+| `selectRows(rows, keep)` | the rows that pass a test, in their order |
+| `projectRows(rows, fields)` | each row with only some of its fields |
+| `joinRows(left, right, on, pair)` | one result of `pair` for each pair of rows with equal keys |
+| `groupRows(rows, key)` | the rows of each key, as a list of groups |
+| `groupTotals(rows, key, monoid, f)` | the fold of each group, with no list of its rows |
+| `sortRows(rows, ...by)` | the rows in the order of one key or more |
+
+```ts
+import assert from "node:assert/strict";
+import { countMonoid, groupRows, groupTotals, joinRows, projectRows, selectRows, sortRows } from "@mark1russell7/collections/structure";
+
+const orders = [
+  { city: "Rome", drink: "tea", cups: 2 },
+  { city: "Oslo", drink: "milk", cups: 1 },
+  { city: "Rome", drink: "milk", cups: 3 },
+];
+const cities = [{ name: "Rome", country: "Italy" }, { name: "Lima", country: "Peru" }];
+
+assert.deepEqual(projectRows(selectRows(orders, ({ cups }) => cups > 1), ["drink"]), [{ drink: "tea" }, { drink: "milk" }]);
+assert.deepEqual(
+  sortRows(orders, { key: ({ city }) => city }, { key: ({ cups }) => cups, descending: true }).map(({ cups }) => cups),
+  [1, 3, 2],
+);
+
+const on = { left: (order: { city: string }) => order.city, right: (city: { name: string }) => city.name };
+assert.deepEqual(joinRows(orders, cities, on, ({ cups }, { country }) => [country, cups]), [["Italy", 2], ["Italy", 3]]);
+assert.equal(joinRows(orders, cities, { ...on, kind: "full" }, (order, city) => [order?.city, city?.name]).length, 4);
+
+assert.deepEqual(groupRows(orders, ({ city }) => city).map(({ key, rows }) => [key, rows.length]), [["Rome", 2], ["Oslo", 1]]);
+assert.deepEqual(groupTotals(orders, ({ city }) => city, countMonoid, ({ cups }) => cups), [{ key: "Rome", total: 5 }, { key: "Oslo", total: 1 }]);
+```
+
+### The keys of the rows
+
+A key is one value, or a list of values for a key over some fields: `groupRows(rows, (row) => [row.city, row.drink])`. Two keys are equal when their values are equal as in a native `Map`. Thus `1` and `"1"` are two keys.
+
+- In a join, a key with `null` or `undefined` matches no row. In a group, such a key makes a group.
+- In a sort, `null` and `undefined` come last in the two directions.
+- A join with the key `[]` on each side gives each pair of the two tables.
+
+The field `kind` of a join tells which rows with no match stay: `inner`, `left`, `right` or `full`. The function `pair` gets `undefined` in place of the absent row.
+
+### The laws of the rows
+
+- Two selects are one select with the two tests. Two projects are one project to the common fields.
+- A select, a project, and a join with a fixed right table keep the append of two tables.
+- An inner join gives the same pairs when the two sides change places.
+- The groups together have the rows of the table, each row one time.
+- With a join that commutes, the join of the totals of all the groups is the `foldMap` of the table.
+- A sort is stable, and a second sort with the same keys changes nothing.
+
+Each operation reads a row a fixed number of times. Only the sort does more work for each row, by the logarithm of the count.
+
 ## The structures as data
 
 The names in capital letters describe the same operations as plain data. Each structure names its carrier, its operations and the laws that it claims. The items are texts, which stand for items of any type. A tool that knows the form can test each law, and `TYPES` gives it the list of all the types.
@@ -254,6 +313,8 @@ The names in capital letters describe the same operations as plain data. Each st
 | `RangeSet` | `RANGE_SETS` | `RANGE_SET_JSON` | `RANGE_SET_LATTICE` of `RANGE_SET_INTERSECTION` and `RANGE_SET_UNION` | |
 | tree | `TREES` | `TREE_JSON` | `TREE_VALUES` | |
 | list of trees | `FORESTS` | `FOREST_JSON` | `FOREST_JOIN` | `FOREST_TO_LIST` |
+
+| rows | `ROWS` | `ROWS_JSON` | `ROWS_APPEND` | `ROWS_SELECT`, `ROWS_PROJECT`, `ROWS_JOIN`, `ROWS_TO_BAG` |
 
 `TEXTS` is the domain of the items. `COUNTS` is the domain of the counts.
 

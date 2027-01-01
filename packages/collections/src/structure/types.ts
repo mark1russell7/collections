@@ -4,6 +4,7 @@ import { BAG_ITEMS, BAG_JOIN, BAG_JSON, BAGS, LIST_TO_BAG } from "./bag.js";
 import { LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD, LISTS } from "./list.js";
 import { OBJECT_JSON, OBJECT_MERGE, OBJECT_TO_PAIRS, OBJECT_VALUES, OBJECTS, PAIR_JOIN, PAIRS_TO_OBJECT } from "./object.js";
 import { RANGE_SET_JSON, RANGE_SET_LATTICE, RANGE_SETS } from "./range.js";
+import { ROWS, ROWS_APPEND, ROWS_JOIN, ROWS_JSON, ROWS_PROJECT, ROWS_SELECT, ROWS_TO_BAG } from "./rows.js";
 import {
   BAG_TO_HASH_SET,
   BAG_TO_TREE_SET,
@@ -78,5 +79,12 @@ export const TYPES = [
     codecs: [FOREST_JSON as typeof FOREST_JSON],
     structures: [FOREST_JOIN as typeof FOREST_JOIN],
     maps: [FOREST_TO_LIST as typeof FOREST_TO_LIST],
+  },
+  {
+    name: "Rows",
+    domain: ROWS as typeof ROWS,
+    codecs: [ROWS_JSON as typeof ROWS_JSON],
+    structures: [ROWS_APPEND as typeof ROWS_APPEND],
+    maps: [ROWS_SELECT as typeof ROWS_SELECT, ROWS_PROJECT as typeof ROWS_PROJECT, ROWS_JOIN as typeof ROWS_JOIN, ROWS_TO_BAG as typeof ROWS_TO_BAG],
   },
 ] as const;

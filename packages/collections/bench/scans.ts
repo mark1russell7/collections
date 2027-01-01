@@ -3,7 +3,7 @@
 import type { Law } from "./growth-cases.js";
 
 /** The largest growth of the count of the calls or of the steps, from one size to a size that is 10 times larger. */
-const MAX_CALL_GROWTH: Readonly<Record<Law, number>> = { constant: 1.25, logarithmic: 1.6, linear: 12 };
+const MAX_CALL_GROWTH: Readonly<Record<Law, number>> = { constant: 1.25, logarithmic: 1.6, linear: 12, linearithmic: 16 };
 
 /** This function tells if the count of the calls or of the steps follows a law at each size. */
 export const follows = (law: Law, calls: readonly number[]): boolean => calls.every((count, i) => count > 0 && (i === 0 || count / calls[i - 1]! <= MAX_CALL_GROWTH[law]));

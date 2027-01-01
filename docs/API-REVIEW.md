@@ -233,6 +233,17 @@ The next release adds the entry `./structure`. The type `SummaryMonoid` is a sec
 | `TREES`, `TREE_JSON`, `TREE_VALUES`, `FORESTS`, `FOREST_JSON`, `FOREST_JOIN`, `FOREST_TO_LIST` | keep | The structures of the tree and of a list of trees as data. |
 | `TEXTS`, `COUNTS`, `COUNT_ADD`, `LISTS`, `LIST_JSON`, `LIST_JOIN`, `LIST_MONAD`, `LIST_LENGTH`, `TYPES`, `Draw`, `Decoded` | keep | The structures as data. A tool reads `TYPES` and tests each law that a structure claims. |
 
+## The rows of a table
+
+The next release adds these names to the entry `./structure`. [The census](TABLE-CENSUS.md) tells who needs them. The name `Table` is the object from texts to values, so these names have the word `Rows`.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `selectRows`, `projectRows`, `sortRows`, `RowOrder` | keep | `filter` and `sort` of an array have no rule for a missing value, for more than one key or for the type of the fields. |
+| `joinRows`, `JoinKind`, `JoinOn`, `JoinedLeft`, `JoinedRight` | keep | Two programs have a join on equal keys of their own, and each one makes its own text for a key. |
+| `groupRows`, `RowGroup`, `groupTotals`, `GroupTotal`, `RowKey`, `KeyCell` | keep | `groupBy` of the root needs one value as a key. These functions take a key over some fields, and a total needs no list of the rows. |
+| `ROWS`, `ROWS_JSON`, `ROWS_APPEND`, `ROWS_SELECT`, `ROWS_PROJECT`, `ROWS_JOIN`, `ROWS_TO_BAG` | keep | The table as data, and the maps that keep the append of two tables. |
+
 ## The decisions for Mark
 
 Each decision changes the API. Before 1.0, a change of the API raises the MINOR version.

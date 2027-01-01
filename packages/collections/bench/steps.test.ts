@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import * as impl from "../src/index.js";
 import { GROWTH_CASES, growthCase, growthPass, SIZES, STEP_SIZES, stepsOf, type Law } from "./growth-cases.js";
+import { RowTable } from "./row-table.js";
 import { follows, plantScan, type ScanFault } from "./scans.js";
 import { watchSteps } from "./steps.js";
 import { TableMap, walkedBy, withTableMaps } from "./table-map.js";
@@ -26,6 +27,12 @@ const STEP_SCANS: Readonly<Record<string, ScanFault>> = {
   "ttl-cache/delete-set": [impl.TTLCache, "delete", (cache) => cache.map.count],
   "ttl-cache/delete-set-one-key": [impl.TTLCache, "delete", (cache) => cache.map.count],
   "async-queue/tryPut-tryTake": [impl.AsyncQueue, "tryTake", (queue, x) => queue.buffer._elements[x]],
+  ...Object.fromEntries(
+    Object.entries({ select: "select", project: "project", join: "join", group: "group", "group-all": "groupAll", total: "total" }).map(([operation, method]): [string, ScanFault] => [
+      `row-table/${operation}`,
+      [RowTable, method, (table, x) => table.rows.slice(0, x / 10)],
+    ]),
+  ),
 };
 
 describe("the steps of each operation in the storage", () => {

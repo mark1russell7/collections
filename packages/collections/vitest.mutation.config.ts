@@ -8,6 +8,7 @@ import base from "./vitest.config.ts";
  * - the tests that read the source as text or that read files outside this folder
  * - the tests that plant faults of their own
  * - the tests that start a process for each read
+ * - the tests that compare times
  *
  * The field `notRead` of each part of the lane gives the reason of each one.
  */
@@ -23,6 +24,7 @@ const notRead: readonly string[] = [
   "src/contracts/property-awaits.test.ts",
   "bench/steps.test.ts",
   "bench/order.test.ts",
+  "bench/row-table.test.ts",
   "src/contracts/live-entries.test.ts",
 ];
 

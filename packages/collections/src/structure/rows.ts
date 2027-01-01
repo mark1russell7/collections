@@ -6,8 +6,8 @@
  */
 
 import type { Compare } from "../core/traits.js";
-import { concat, filter } from "../fx/iter.js";
-import { defaultCompare } from "../utils/defaults.js";
+import { concat } from "../fx/iter.js";
+import { defaultCompare, nullsLast, reversed, thenComparing } from "../utils/defaults.js";
 import { BAG_JOIN, type Bag } from "./bag.js";
 import { countMonoid } from "./count.js";
 import type { Decoded, Draw, Monoid } from "./form.js";
@@ -43,7 +43,9 @@ const isMissing = (key: RowKey): boolean => (isList(key) ? key.some((cell) => ce
 export function selectRows<R, S extends R>(rows: Iterable<R>, keep: (row: R) => row is S): readonly S[];
 export function selectRows<R>(rows: Iterable<R>, keep: (row: R) => boolean): readonly R[];
 export function selectRows<R>(rows: Iterable<R>, keep: (row: R) => boolean): readonly R[] {
-  return [...filter(rows, (row) => keep(row))];
+  const kept: R[] = [];
+  for (const row of rows) if (keep(row)) kept.push(row);
+  return kept;
 }
 
 /**
@@ -56,8 +58,14 @@ export function selectRows<R>(rows: Iterable<R>, keep: (row: R) => boolean): rea
 export function projectRows<R extends object, F extends keyof R>(rows: Iterable<R>, fields: readonly F[]): readonly Pick<R, F>[] {
   const projected: Pick<R, F>[] = [];
   for (const row of rows) {
-    const own = fields.filter((field) => Object.hasOwn(row, field));
-    projected.push(Object.fromEntries(own.map((field) => [field, row[field]])) as Pick<R, F>);
+    const kept = {} as Pick<R, F>;
+    for (const field of fields) {
+      if (!Object.hasOwn(row, field)) continue;
+      // An assignment to `__proto__` sets the prototype and makes no key.
+      if (field === "__proto__") Object.defineProperty(kept, field, { value: row[field], writable: true, enumerable: true, configurable: true });
+      else kept[field] = row[field];
+    }
+    projected.push(kept);
   }
   return projected;
 }
@@ -233,17 +241,13 @@ export interface RowOrder<R> {
  */
 export function sortRows<R>(rows: Iterable<R>, ...by: readonly RowOrder<R>[]): readonly R[] {
   const list = [...rows];
-  const columns = by.map(({ key, compare = defaultCompare, descending = false }) => ({ values: list.map((row) => key(row)), compare, sign: descending ? -1 : 1 }));
-  const places = list.map((_, place) => place);
-  places.sort((a, b) => {
-    for (const { values, compare, sign } of columns) {
-      const [left, right] = [values[a], values[b]];
-      const order = left == null || right == null ? Number(left == null) - Number(right == null) : sign * compare(left, right);
-      if (order !== 0) return order;
-    }
-    return 0;
+  const columns = by.map(({ key, compare = defaultCompare, descending = false }): Compare<number> => {
+    const values = list.map((row) => key(row));
+    const order = nullsLast<any>(descending ? reversed(compare) : compare);
+    return (a, b) => order(values[a], values[b]);
   });
-  return places.map((place) => list[place]!);
+  const places = list.map((_, place) => place);
+  return places.sort(thenComparing(...columns)).map((place) => list[place]!);
 }
 
 /** A row of texts. It stands for a row of any type in the law tests. */

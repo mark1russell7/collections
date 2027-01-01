@@ -18,7 +18,11 @@ export interface Suite {
   readonly flags: readonly string[];
   /** The value is `true` when `old` is an earlier form of this package. Only then a slower time is a fault, and the report warns of it. */
   readonly regression: boolean;
-  /** The most rounds of a job. A job writes its file at its end, so a job that the workflow stops at its time limit gives no record. */
+  /**
+   * The most rounds of a job. A job writes its file at its end, so a job that the workflow stops at its time limit gives no record.
+   * The suite `structures` starts three children for each case and round, and a child took 0.48 seconds. So 16 rounds take
+   * approximately 21 minutes, and the limit is 30.
+   */
   readonly maxRounds?: number;
   /**
    * The runs of a suite with one arm for each size of a structure or for each form of a map, and the cases that each child of
@@ -31,7 +35,7 @@ export interface Suite {
 export const SUITES: Readonly<Record<string, Suite>> = {
   hash: { cases: HASH_CASES, old: "the hash of version 0.2.0", new: "defaultHash", flags: [], regression: true },
   layers: { cases: LAYER_CASES, old: "the compose of version 0.3.0", new: "compose", flags: [], regression: true },
-  structures: { cases: STRUCTURE_CASES, old: "the native type or the library", new: "this package", flags: ["--expose-gc"], regression: false },
+  structures: { cases: STRUCTURE_CASES, old: "the native type or the library", new: "this package", flags: ["--expose-gc"], regression: false, maxRounds: 16 },
   growth: {
     cases: [...GROWTH_RECORD_CASES, ...ORDER_RECORD_CASES],
     old: `a structure of ${SIZES[0].toLocaleString("en-US")} elements, or the native form of a map with an order`,

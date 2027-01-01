@@ -14,10 +14,13 @@ import { countMonoid } from "../src/structure/count.js";
 import { groupRows, groupTotals, joinRows, projectRows, selectRows, sortRows } from "../src/structure/rows.js";
 
 const SIZE = 100_000;
-const ROUNDS = 10;
+const ROUNDS = 4;
+
+/** The time limit of one test in milliseconds. The coverage run makes each form some times slower. */
+const TIMEOUT = 60_000;
 
 /**
- * The largest time of an operation, in times of its native form. On 2027-01-01 each operation took at most 2.5 times, in two local runs.
+ * The largest time of an operation, in times of its native form. On 2027-01-01 each operation took at most 3 times, also in a coverage run.
  * The limit leaves room for a busy computer, and a cost that grows with the square of the rows is far above it.
  */
 const LIMIT = 10;
@@ -34,6 +37,7 @@ const tableOf = (size: number): readonly Row[] => Array.from({ length: size }, (
 type Pass = (rows: readonly Row[]) => { readonly length: number } | { readonly size: number };
 
 const half = (row: Row): number => row.half;
+const bySize = (a: number, b: number): number => a - b;
 const pairOf = (row: Row): string => `${row.half},${row.size}`;
 
 const pick = (row: Row, fields: readonly (keyof Row)[]): Partial<Row> => {
@@ -65,7 +69,7 @@ const OPERATIONS: Readonly<Record<string, readonly [operation: Pass, native: Pas
       return totals;
     },
   ],
-  sort: [(rows) => sortRows(rows, { key: ({ id }) => id }), (rows) => [...rows].sort((a, b) => a.id - b.id)],
+  sort: [(rows) => sortRows(rows, { key: ({ id }) => id, compare: bySize }), (rows) => [...rows].sort((a, b) => bySize(a.id, b.id))],
 };
 
 const countOf = (made: ReturnType<Pass>): number => ("size" in made ? made.size : made.length);
@@ -84,7 +88,7 @@ describe("the speed gate of a table of 100,000 rows", () => {
   const rows = tableOf(SIZE);
   it.each(Object.entries(OPERATIONS))("%s takes at most 10 times the time of its native form", (name, [operation, native]) => {
     expect(ratioOf(name, operation, native, rows, ROUNDS)).toBeLessThan(LIMIT);
-  });
+  }, TIMEOUT);
 });
 
 describe("the speed gate fails for a cost that grows with the square of the rows", () => {
@@ -118,5 +122,5 @@ describe("the speed gate fails for a cost that grows with the square of the rows
   const more = tableOf(SIZE * 0.3);
   it.each(Object.entries(OPERATIONS))("%s", (name, [, native]) => {
     expect(ratioOf(name, FAULTS[name]!, native, name === "total" ? more : few, 2)).toBeGreaterThan(LIMIT);
-  });
+  }, TIMEOUT);
 });

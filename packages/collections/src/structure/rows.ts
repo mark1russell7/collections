@@ -247,7 +247,9 @@ export function sortRows<R>(rows: Iterable<R>, ...by: readonly RowOrder<R>[]): r
     return (a, b) => order(values[a], values[b]);
   });
   const places = list.map((_, place) => place);
-  return places.sort(thenComparing(...columns)).map((place) => list[place]!);
+  // With one key, the chain of the keys only costs time.
+  const order = columns.length === 1 ? columns[0] : thenComparing(...columns);
+  return places.sort(order).map((place) => list[place]!);
 }
 
 /** A row of texts. It stands for a row of any type in the law tests. */

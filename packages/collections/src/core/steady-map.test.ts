@@ -173,6 +173,16 @@ describe("SteadyMap", () => {
     expect(marksOf(map).map(({ key: k, value }) => [k, typeof value])).toEqual([[1, "symbol"], [2, "symbol"]]);
   });
 
+  it("a mark that left does not hold the later marks", () => {
+    const map = filled(100);
+    // Each of these entries becomes a mark, and only the last 5 stay. An object that V8 moved to the old space must not hold the next ones
+    const left = Array.from({ length: 20 }, (_, x) => map.find(x)!);
+    for (let x = 0; x < 20; x++) map.delete(x);
+    const marks = marksOf(map);
+    expect(left.map((link) => marks.includes(link))).toEqual(left.map((_, x) => x >= 15));
+    expect(left.slice(0, 15).map((link) => link.after)).toEqual(Array(15).fill(undefined));
+  });
+
   it("keeps -0 as 0, and finds NaN", () => {
     const map = new SteadyMap<number, string>();
     map.set(-0, "zero", 0);

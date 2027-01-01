@@ -158,6 +158,8 @@ export class SteadyMap<K, V> {
     while (this.marked > this.count >> LIVE_FOR_EACH_MARK_BITS) {
       const oldest = this.marks.after!;
       unlink(oldest);
+      // A mark that left and keeps this link holds each later mark, and V8 then copies them all at each collection of the young space
+      oldest.after = undefined;
       this.marked--;
       this.index.delete(oldest.key);
     }

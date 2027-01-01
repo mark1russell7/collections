@@ -5,7 +5,7 @@ A native `Map` keeps the place of a deleted entry until V8 builds its table agai
 So a delete and a set in one native `Map` can walk over up to three times the live entries.
 `order-forms.ts` has seven forms of such a map. This page compares them, and it gives the prediction of the run in CI.
 
-- `native` is one native `Map` with an object for each entry. The layers had this form up to version 0.13.10.
+- `native` is one native `Map` with an object for each entry. The layers had this form up to version 0.13.11.
 - `parts` is a linked list with an index of small native maps.
 - `ring` is one native `Map` with the order in typed arrays.
 - `ring-marks` is `ring`, and a deleted key stays in the native `Map` for some time.

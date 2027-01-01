@@ -2,8 +2,11 @@ import { join } from "node:path";
 import { unawaitedProperties } from "@mark1russell7/rigor-testkit/awaits";
 import { expect, it } from "vitest";
 
-/** The count of the calls that run a property in the packages. A change that adds a property can raise it. */
-const FLOOR = 136;
+/**
+ * The count of the calls that run a property in the packages. A change that adds a property can raise it. The laws of the
+ * entry `/structure` go through `checkClaims` of `@mark1russell7/structures`, so they are not in this count.
+ */
+const FLOOR = 130;
 
 it("code waits for each property test of the packages", () => {
   const { calls, lost } = unawaitedProperties(join(import.meta.dirname, "../../.."));

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+### Minor Changes
+
+- 06b8d20: The entry `./structure` has the operations of a table as a list of records: `selectRows`, `projectRows`, `joinRows`, `groupRows`, `groupTotals` and `sortRows`. A join is inner, left, right or full, and its time is linear in the rows and the results. `groupTotals` folds each group with a monoid. The data `ROWS`, `ROWS_JSON`, `ROWS_APPEND`, `ROWS_SELECT`, `ROWS_PROJECT`, `ROWS_JOIN` and `ROWS_TO_BAG` names the laws, and `TYPES` has the type `Rows`. MINOR: the new member of `TYPES` changes its tuple type, and this breaks the API before 1.0.0. Code that reads `TYPES` by its length or by each member type needs a change. Each other name is new.
+- 7d286ef: The entry `./structure` has a tree with a value and a list of children at each node. `foldTree`, `mapTree`, `treePlaces`, `pathOf`, `treeAt`, `treeRows` and `treeOfRows` read it. `summedTrees` keeps a summary at each node, and an edit makes new nodes only from the edit to the root. `diffTree` gives the changed places of two trees. A tree with 100,000 levels causes no stack error.
+  
+  `TYPES` has two more members. It is an exact tuple, so its type changes: code that gives `TYPES` to a tuple of the old length does not compile. This break makes the version MINOR.
+
 ## 0.13.12
 
 ### Patch Changes

@@ -91,19 +91,40 @@ export interface EntryBytes {
   readonly replaced: number;
 }
 
+/** The limits of `settledBytes`: two reads agree within this count of bytes, and the read ends after this count of reads. */
+const [SETTLED_BYTES, MAX_READS] = [4_096, 20];
+
+/**
+ * This function reads the live bytes of the process when two reads in sequence agree.
+ * A process frees the memory of its start late: on Node 26 with coverage, one read gave 500 KB that the next read did not give.
+ */
+function settledBytes(): number {
+  const live = (): number => heapAfterGc() + process.memoryUsage().arrayBuffers;
+  let last = live();
+  for (let read = 1; read < MAX_READS; read++) {
+    const next = live();
+    if (Math.abs(next - last) <= SETTLED_BYTES) return next;
+    last = next;
+  }
+  throw new Error(`the live bytes did not settle in ${MAX_READS} reads`);
+}
+
 /** This function reads the live bytes of one entry of a form. It needs the Node flag `--expose-gc` and a process of its own. */
 export function entryBytes(name: OrderFormName, size: number, firstTime = FIRST_TIME): EntryBytes {
-  const live = (): number => heapAfterGc() + process.memoryUsage().arrayBuffers;
-  // The code of the form is on the heap too, so a small form starts first
-  filledForm(name, 1_000, firstTime, same);
-  const before = live();
+  const replaceAll = (form: ReturnType<typeof filledForm>): void => {
+    for (let x = 0; x < size; x++) {
+      form.delete(x);
+      form.set(size + x, x, firstTime + size + x);
+    }
+  };
+  // The code of the form is on the heap too, so a form of the same size does the same work first. It has a function of its own, because the frame of this function keeps each value of a call.
+  const warmUp = (): void => replaceAll(filledForm(name, size, firstTime, same));
+  warmUp();
+  const before = settledBytes();
   const form = filledForm(name, size, firstTime, same);
-  const filled = (live() - before) / size;
-  for (let x = 0; x < size; x++) {
-    form.delete(x);
-    form.set(size + x, x, firstTime + size + x);
-  }
-  const replaced = (live() - before) / size;
+  const filled = (settledBytes() - before) / size;
+  replaceAll(form);
+  const replaced = (settledBytes() - before) / size;
   if (form.oldest() !== size) throw new Error("the form must live until the last read");
   return { filled, replaced };
 }

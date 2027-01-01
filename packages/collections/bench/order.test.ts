@@ -94,12 +94,12 @@ describe("the memory of one entry", () => {
   const [MAX_RATIO, MAX_BYTES] = [1.1, 200];
   const CHILD = fileURLToPath(new URL("./order-bytes.ts", import.meta.url));
 
+  /** The environment of a child. The coverage of this process does not go to the child, because it keeps memory that is not the memory of the form. */
+  const { NODE_V8_COVERAGE: _coverage, NODE_OPTIONS: _options, ...env } = process.env;
+
   const readOf = (name: OrderFormName, size: number): EntryBytes =>
-    JSON.parse(execFileSync(process.execPath, ["--expose-gc", "--import", "tsx", CHILD, "--arm", name, "--size", String(size)], { encoding: "utf8", timeout: 60_000 })) as EntryBytes;
-  /**
-   * The median of three fresh processes. Other memory of a process can go between two reads, and that makes one read too low.
-   * A CI run gave 70.1 bytes for an entry of a native `Map` with 10,000 entries, and four local runs gave 123 to 125.
-   */
+    JSON.parse(execFileSync(process.execPath, ["--expose-gc", "--import", "tsx", CHILD, "--arm", name, "--size", String(size)], { encoding: "utf8", timeout: 60_000, env })) as EntryBytes;
+  /** The median of three fresh processes. */
   const bytesOf = (name: OrderFormName, size: number): EntryBytes => {
     const reads = Array.from({ length: 3 }, () => readOf(name, size));
     return { filled: median(reads.map(({ filled }) => filled)), replaced: median(reads.map(({ replaced }) => replaced)) };

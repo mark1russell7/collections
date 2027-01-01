@@ -9,6 +9,10 @@
  * - `queue` adds an element at one end and removes one at the other end, one time for each element.
  * - `drain` adds each element, and then removes the elements in their sorted order.
  * - `sum` gives the sums of a prefix, and `edit` replaces an element and keeps the old structure.
+ * - `join` makes one structure from two, `missing` counts the absent elements, and `fold` joins each node with its children.
+ *
+ * The layers with a time limit read the same wall clock as by default. They get no background check here: each pass of
+ * `fill` makes a new layer, and the timer of an old one would keep its elements in memory. `lru-cache` has no such check.
  */
 
 import Denque from "denque";
@@ -16,7 +20,12 @@ import createTree from "functional-red-black-tree";
 import { LRUCache } from "lru-cache";
 import { Yallist } from "yallist";
 import { random } from "@mark1russell7/rigor-generators";
-import { lruMap } from "../src/behaviors/lru.js";
+import { asyncQueue } from "../src/async/async-queue.js";
+import { lruCache, lruMap } from "../src/behaviors/lru.js";
+import { ttlCache, ttlCollection, ttlMap } from "../src/behaviors/ttl.js";
+import { systemClock } from "../src/core/system-clock.js";
+import { buildLeveledDAG } from "../src/dag/traversal.js";
+import type { DAGNode } from "../src/dag/types.js";
 import { arrayDeque } from "../src/impl/array-deque.js";
 import { arrayList } from "../src/impl/array-list.js";
 import { hashMap } from "../src/impl/hash-map.js";
@@ -27,6 +36,10 @@ import { priorityQueue } from "../src/impl/priority-queue.js";
 import { summaryTree } from "../src/impl/summary-tree.js";
 import { treeMap } from "../src/impl/tree-map.js";
 import { treeSet } from "../src/impl/tree-set.js";
+import { type IntegerRange, missingRanges, normalizeRanges, rangeLength, unionRanges } from "../src/ranges/range-set.js";
+import { bagMonoid, bagOf } from "../src/structure/bag.js";
+import { summedTrees } from "../src/structure/summed-tree.js";
+import { foldTree, type Tree, treeOf } from "../src/structure/tree.js";
 import { numberCompare } from "../src/utils/defaults.js";
 
 /** The count of the elements of each structure in a bench run. */
@@ -111,6 +124,117 @@ export const filledMap = <K, M extends NumberMap<K>>(map: M, keys: readonly K[])
 };
 
 const SUM = { monoid: { empty: 0, combine: (a: number, b: number) => a + b }, measure: (leaf: number) => leaf };
+
+/** A time limit that no run of this bench reaches, in milliseconds. */
+const LONG = 3_600_000;
+
+/** The default clock of the layers, with no background check. */
+const CLOCK: typeof systemClock = { now: systemClock.now, after: () => () => {} };
+
+const filledLruCache = (options: LRUCache.Options<number, number, unknown>, numbers: readonly number[]): LRUCache<number, number> =>
+  filledMap(new LRUCache<number, number>(options), numbers);
+
+/** The rival of each layer with a time limit: the same library, with the same limit for each entry. */
+const LIMITED: Side<LRUCache<number, number>> = {
+  fill: ({ numbers }) => filledLruCache({ max: numbers.length, ttl: LONG }, numbers),
+  works: { read: (cache, { order }) => reads(order, (key) => cache.get(key)) },
+};
+
+/** The count of the integers in each range of the range set, and the distance from one range to the next one. */
+const SPAN = 8;
+const STEP = 2 * SPAN;
+
+/** This function gives one range for each number. Ranges with one `shift` have a gap between each two. */
+const rangesOf = (numbers: readonly number[], shift: number): IntegerRange[] => numbers.map((x) => ({ start: x * STEP + shift, end: x * STEP + shift + SPAN }));
+
+/** This function keeps the input of a case, so that no pass and no read of the memory counts it. */
+const once = <T>(make: (data: Data) => T): ((data: Data) => T) => {
+  const made = new WeakMap<Data, { readonly value: T }>();
+  return (data) => {
+    const kept = made.get(data) ?? { value: make(data) };
+    made.set(data, kept);
+    return kept.value;
+  };
+};
+
+const rangesAtZero = once(({ numbers }) => rangesOf(numbers, 0));
+
+/** This function gives the integers of the same ranges, one by one. */
+const integersOf = (numbers: readonly number[], shift: number): Set<number> => {
+  const set = new Set<number>();
+  for (const x of numbers) for (let at = 0; at < SPAN; at++) set.add(x * STEP + shift + at);
+  return set;
+};
+
+/** This function gives each text two times, in the random order of the numbers. */
+const itemsOf = once(({ numbers, texts }) => numbers.map((x) => texts[x >> 1]!));
+
+/** The count of the children of each node of a tree. Node `n` has the children from `n * CHILDREN + 1`, and node 0 is the root. */
+const CHILDREN = 10;
+
+/** This function makes a tree of all the numbers. The root and each parent have `CHILDREN` children or fewer. */
+function balancedTree<N>(numbers: readonly number[], node: (value: number, children: N[]) => N): N {
+  const nodes: N[] = [];
+  for (let at = numbers.length - 1; at >= 0; at--) nodes[at] = node(numbers[at]!, nodes.slice(at * CHILDREN + 1, (at + 1) * CHILDREN + 1));
+  return nodes[0]!;
+}
+
+/** This function gives the path from the root to a node of a balanced tree. */
+function pathTo(node: number): number[] {
+  const path: number[] = [];
+  for (let at = node; at > 0; at = Math.floor((at - 1) / CHILDREN)) path.unshift((at - 1) % CHILDREN);
+  return path;
+}
+
+const SUMS = summedTrees(SUM);
+
+/** This function adds the values of a tree with a recursive function. */
+const sumOf = ({ value, children }: Tree<number>): number => children.reduce((sum, child) => sum + sumOf(child), value);
+
+/** This function replaces the value of one node. It copies the parents of the node, and the two trees share the other nodes. */
+const withValue = (tree: Tree<number>, path: readonly number[], value: number, level = 0): Tree<number> => {
+  const at = path[level];
+  return at === undefined ? { value, children: tree.children } : { value: tree.value, children: tree.children.with(at, withValue(tree.children[at]!, path, value, level + 1)) };
+};
+
+/** This function gives the nodes of a graph, in a random order. Each node after the first ones depends on two smaller ones. */
+const graphNodes = once(({ numbers, texts }): Map<string, DAGNode> => {
+  const nameOf = new Map(numbers.map((x, at) => [x, texts[at]!]));
+  return new Map(numbers.map((x, at) => [texts[at]!, { id: texts[at]!, dependencies: (x === 0 ? [] : x < 4 ? [x >> 1] : [x >> 1, (x * 3) >> 2]).map((y) => nameOf.get(y)!) }]));
+});
+
+/** This function gives a hash of the levels of a graph. It does not depend on the order in a level. */
+const levelHash = (levels: readonly (readonly DAGNode[])[]): number =>
+  ordered(levels.map((level) => unordered(level.map(({ id }) => Number(id.slice("key ".length))))));
+
+/** The levels of a graph from two native maps, with no check of a cycle. */
+function nativeLevels(nodes: ReadonlyMap<string, DAGNode>): DAGNode[][] {
+  const open = new Map<string, number>();
+  const users = new Map<string, DAGNode[]>();
+  for (const node of nodes.values()) {
+    open.set(node.id, node.dependencies.length);
+    for (const id of node.dependencies) {
+      const own = users.get(id);
+      if (own === undefined) users.set(id, [node]);
+      else own.push(node);
+    }
+  }
+  const levels: DAGNode[][] = [];
+  let level = [...nodes.values()].filter(({ dependencies }) => dependencies.length === 0);
+  while (level.length > 0) {
+    levels.push(level);
+    const after: DAGNode[] = [];
+    for (const { id } of level) {
+      for (const user of users.get(id) ?? []) {
+        const left = open.get(user.id)! - 1;
+        open.set(user.id, left);
+        if (left === 0) after.push(user);
+      }
+    }
+    level = after;
+  }
+  return levels;
+}
 
 const CONTESTS: readonly Contest[] = [
   contest(
@@ -361,6 +485,180 @@ const CONTESTS: readonly Contest[] = [
         },
       },
     },
+  ),
+  contest(
+    "lru-cache",
+    "lru-cache",
+    {
+      // Two times the capacity, as in the case of the LRU map
+      fill: ({ numbers }) => {
+        const cache = lruCache<number, number>(numbers.length);
+        for (const x of numbers) cache.set(-1 - x, x);
+        return filledMap(cache, numbers);
+      },
+      works: { read: (cache, { order }) => reads(order, (key) => cache.get(key)) },
+    },
+    {
+      fill: ({ numbers }) => {
+        const cache = new LRUCache<number, number>({ max: numbers.length });
+        for (const x of numbers) cache.set(-1 - x, x);
+        return filledMap(cache, numbers);
+      },
+      works: { read: (cache, { order }) => reads(order, (key) => cache.get(key)) },
+    },
+  ),
+  contest(
+    "ttl-map",
+    "lru-cache",
+    {
+      fill: ({ numbers }) => filledMap(ttlMap<number, number>({ ttl: LONG, clock: CLOCK })(hashMap<number, number>()), numbers),
+      works: { read: (map, { order }) => reads(order, (key) => map.get(key)) },
+    },
+    LIMITED,
+  ),
+  contest(
+    "ttl-cache",
+    "lru-cache",
+    {
+      fill: ({ numbers }) => filledMap(ttlCache<number, number>(LONG, { clock: CLOCK }), numbers),
+      works: { read: (cache, { order }) => reads(order, (key) => cache.get(key)) },
+    },
+    LIMITED,
+  ),
+  contest(
+    "ttl-collection",
+    "lru-cache",
+    {
+      fill: ({ numbers }) => {
+        const set = ttlCollection<number>({ ttl: LONG, clock: CLOCK })(hashSet<number>());
+        for (const x of numbers) set.add(x);
+        return set;
+      },
+      works: { read: (set, { order }) => reads(order, (x) => (set.contains(x) ? x : 0)), loop: unordered },
+    },
+    {
+      fill: ({ numbers }) => filledLruCache({ max: numbers.length, ttl: LONG }, numbers),
+      works: { read: (cache, { order }) => reads(order, (x) => (cache.has(x) ? x : 0)), loop: (cache) => unordered(cache.keys()) },
+    },
+  ),
+  contest(
+    "async-queue",
+    "denque",
+    {
+      fill: ({ numbers }) => {
+        const queue = asyncQueue<number>();
+        for (const x of numbers) queue.tryPut(x);
+        return queue;
+      },
+      works: { queue: (queue, { numbers }) => reads(numbers, (x) => (queue.tryPut(x), queue.tryTake())) },
+    },
+    {
+      fill: ({ numbers }) => {
+        const queue = new Denque<number>();
+        for (const x of numbers) queue.push(x);
+        return queue;
+      },
+      works: { queue: (queue, { numbers }) => reads(numbers, (x) => (queue.push(x), queue.shift())) },
+    },
+  ),
+  contest(
+    "range-set",
+    "Set",
+    {
+      fill: (data) => normalizeRanges(rangesAtZero(data)),
+      works: {
+        join: (set, { numbers }) => rangeLength(unionRanges(set, rangesOf(numbers, SPAN / 2))),
+        missing: (set, { numbers }) => rangeLength(missingRanges({ start: 0, end: numbers.length * STEP }, set)),
+      },
+    },
+    {
+      fill: ({ numbers }) => integersOf(numbers, 0),
+      works: {
+        join: (set, { numbers }) => {
+          const both = new Set(set);
+          for (const at of integersOf(numbers, SPAN / 2)) both.add(at);
+          return both.size;
+        },
+        missing: (set, { numbers }) => {
+          let missing = 0;
+          for (let at = 0; at < numbers.length * STEP; at++) if (!set.has(at)) missing++;
+          return missing;
+        },
+      },
+    },
+  ),
+  contest(
+    "bag",
+    "Map",
+    {
+      fill: (data) => bagOf(itemsOf(data)),
+      works: {
+        read: (bag, { numbers, texts }) => reads(numbers, (x) => bag[texts[x >> 1]!]),
+        join: (bag) => unordered(Object.values(bagMonoid.combine(bag, bag))),
+      },
+    },
+    {
+      fill: (data) => {
+        const counts = new Map<string, number>();
+        for (const item of itemsOf(data)) counts.set(item, (counts.get(item) ?? 0) + 1);
+        return counts;
+      },
+      works: {
+        read: (counts, { numbers, texts }) => reads(numbers, (x) => counts.get(texts[x >> 1]!)),
+        join: (counts) => {
+          const both = new Map(counts);
+          for (const [item, count] of counts) both.set(item, (both.get(item) ?? 0) + count);
+          return unordered(both.values());
+        },
+      },
+    },
+  ),
+  contest(
+    "tree",
+    "recursion",
+    {
+      fill: ({ numbers }) => balancedTree<Tree<number>>(numbers, treeOf),
+      works: { fold: (tree) => foldTree<number, number>(tree, (value, sums) => sums.reduce((a, b) => a + b, value)) },
+    },
+    { fill: ({ numbers }) => balancedTree<Tree<number>>(numbers, (value, children) => ({ value, children })), works: { fold: sumOf } },
+  ),
+  contest(
+    "summed-tree",
+    "recursion",
+    {
+      fill: ({ numbers }) => balancedTree<ReturnType<typeof SUMS.node>>(numbers, SUMS.node),
+      works: {
+        edit: (tree, { order }) => {
+          let edited = tree;
+          return reads(order.slice(0, QUERIES), (at) => {
+            edited = SUMS.edit(edited, pathTo(at), ({ children }) => SUMS.node(0, children));
+            return edited.summary;
+          });
+        },
+      },
+    },
+    {
+      fill: ({ numbers }) => balancedTree<Tree<number>>(numbers, (value, children) => ({ value, children })),
+      works: {
+        edit: (tree, { order }) => {
+          let edited = tree;
+          return reads(order.slice(0, QUERIES), (at) => {
+            edited = withValue(edited, pathTo(at), 0);
+            return sumOf(edited);
+          });
+        },
+      },
+    },
+  ),
+  contest(
+    "dag",
+    "Map",
+    {
+      fill: (data) => buildLeveledDAG(graphNodes(data)),
+      check: ({ levels }) => levelHash(levels),
+      works: {},
+    },
+    { fill: (data) => nativeLevels(graphNodes(data)), check: levelHash, works: {} },
   ),
 ];
 

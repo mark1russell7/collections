@@ -1,0 +1,78 @@
+diff --git a/.github/workflows/bench.yml b/.github/workflows/bench.yml
+index dd540b4..49e947d 100644
+--- a/.github/workflows/bench.yml
++++ b/.github/workflows/bench.yml
+@@ -2,10 +2,14 @@
+ # and earlier. The suite layers compares compose with the fold of version 0.3.0. The suite structures compares each structure with a
+ # native type or a common library, in time and memory. The suite growth compares each operation at three sizes. Each arm of each case and round runs in a fresh process, and an A/A pair gives the
+ # noise of the same run (@mark1russell7/rigor-bench). A person starts a run after a commit adds its
+-# prediction. The report goes to packages/collections/bench/records in a pull request.
++# prediction. The suite structures also starts each week: after its first record it is a speed gate, and a case beyond
++# its limit fails the job report. The report goes to packages/collections/bench/records in a pull request.
+ name: Bench
+ 
+ on:
++  # Each Monday, the suite structures with the default inputs
++  schedule:
++    - cron: "9 7 * * 1"
+   workflow_dispatch:
+     inputs:
+       suite:
+@@ -43,8 +47,8 @@ jobs:
+       - name: Plan the jobs
+         id: plan
+         env:
+-          RUNS: ${{ inputs.runs }}
+-          ROUNDS: ${{ inputs.rounds }}
++          RUNS: ${{ inputs.runs || '5' }}
++          ROUNDS: ${{ inputs.rounds || '11' }}
+         run: |
+           [[ "$RUNS" =~ ^[1-9]$ ]] || { echo "runs must be a number from 1 to 9, not '$RUNS'"; exit 1; }
+           [[ "$ROUNDS" =~ ^[0-9]+$ ]] && (( ROUNDS >= 6 )) || { echo "rounds must be 6 or more, not '$ROUNDS'"; exit 1; }
+@@ -52,7 +56,7 @@ jobs:
+ 
+   bench:
+     needs: plan
+-    name: ${{ inputs.suite }} bench (job ${{ matrix.job }})
++    name: ${{ inputs.suite || 'structures' }} bench (job ${{ matrix.job }})
+     runs-on: ubuntu-latest
+     timeout-minutes: 30
+     strategy:
+@@ -74,9 +78,9 @@ jobs:
+       - name: Run the job
+         working-directory: packages/collections
+         env:
+-          SUITE: ${{ inputs.suite }}
++          SUITE: ${{ inputs.suite || 'structures' }}
+           JOB: ${{ matrix.job }}
+-          ROUNDS: ${{ inputs.rounds }}
++          ROUNDS: ${{ inputs.rounds || '11' }}
+         run: node --import tsx bench/run.ts --suite "$SUITE" --job "$JOB" --rounds "$ROUNDS" --out "bench-out/job-$JOB.json"
+       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+         with:
+@@ -111,18 +115,22 @@ jobs:
+         working-directory: packages/collections
+         env:
+           RUN: ${{ github.run_id }}
+-          PREDICTION: ${{ inputs.prediction }}
++          PREDICTION: ${{ inputs.prediction || 'the speed gate of each week' }}
+           COMMIT: ${{ github.sha }}
+         run: |
+-          node --import tsx bench/report.ts --jobs bench-out --out bench-report.json --run "$RUN" --commit "$COMMIT"
++          code=0
++          node --import tsx bench/report.ts --jobs bench-out --out bench-report.json --run "$RUN" --commit "$COMMIT" || code=$?
+           { echo "Prediction: $PREDICTION"; echo '```json'; cat bench-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
++          exit "$code"
+       # The record of the gate, kept as the artifact gate-run-<suite>. A read of the speed gates finds it by this name
+       - uses: mark1russell7/template/.github/actions/gate-record@c39190558568e998a39f3c38c80bad4f1e1cf086 # main
+         if: always()
+         with:
+           mode: upload
+-          name: ${{ inputs.suite }}
++          name: ${{ inputs.suite || 'structures' }}
++      # The report is the next record, also when the gate fails
+       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        if: always()
+         with:
+           name: bench-report
+           path: packages/collections/bench-report.json

@@ -35,20 +35,28 @@ function jobFile(suite: string, job: number, ratioOf: (index: number) => number)
 }
 
 /** This function starts the report on three jobs. It gives the exit code, the output and the gate records that the report wrote. */
-function reportRun(suite: string, ratioOf: (index: number) => number, keep = true): { status: number | null; output: string; records: GateRecord[] } {
+function reportRun(
+  suite: string,
+  ratioOf: (index: number) => number,
+  keep = true,
+  earlier: readonly object[] = [],
+): { status: number | null; output: string; records: GateRecord[]; report: { beyond?: string[]; cases: { case: string; jobRatios: number[] }[] } } {
   const root = mkdtempSync(join(tmpdir(), "collections-report-"));
   try {
-    const [jobs, kept] = [join(root, "jobs"), join(root, "gate-records")];
+    const [jobs, kept, old] = [join(root, "jobs"), join(root, "gate-records"), join(root, "old")];
     mkdirSync(jobs);
+    mkdirSync(old);
+    earlier.forEach((record, index) => writeFileSync(join(old, `${index}.json`), JSON.stringify(record)));
     for (let job = 1; job <= JOBS; job += 1) writeFileSync(join(jobs, `job-${job}.json`), jobFile(suite, job, ratioOf));
     // The outcome of a seeded run does not go into the summary or the records of the job that runs this test.
     const env: NodeJS.ProcessEnv = { ...process.env };
     delete env["GITHUB_STEP_SUMMARY"];
     delete env["GATE_RECORD_DIR"];
     if (keep) env["GATE_RECORD_DIR"] = kept;
-    const { status, stdout, stderr } = spawnSync(process.execPath, ["--import", "tsx", REPORT, "--jobs", jobs, "--out", join(root, "report.json")], { encoding: "utf8", env, timeout: 60_000 });
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["--import", "tsx", REPORT, "--jobs", jobs, "--out", join(root, "report.json"), "--records", old], { encoding: "utf8", env, timeout: 60_000 });
     const records = existsSync(kept) ? readdirSync(kept).map((name) => readGateRecord(JSON.parse(readFileSync(join(kept, name), "utf8")))) : [];
-    return { status, output: `${stdout}${stderr}`, records };
+    const report = JSON.parse(readFileSync(join(root, "report.json"), "utf8")) as ReturnType<typeof reportRun>["report"];
+    return { status, output: `${stdout}${stderr}`, records, report };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -83,6 +91,21 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
     const { records } = reportRun("structures", () => 1.3);
     expect(records[0]!.cases[0]).not.toHaveProperty("limit");
     expect(records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-structures", "pass"]]);
+  });
+
+  it("holds the speed of each structure after the first record, and the exit code tells it", () => {
+    const first = reportRun("structures", () => 1.3);
+    expect([first.status, first.records[0]!.enforced, first.report.beyond]).toEqual([0, false, undefined]);
+    expect(first.report.cases.every(({ jobRatios }) => jobRatios.length === JOBS)).toBe(true);
+    // The record of five jobs has the ratios of a run of today
+    const earlier = [{ suite: "structures", date: "2027-01-02", run: "1", cases: suiteOf("structures").cases.map((id) => ({ case: id, jobRatios: [1.25, 1.3, 1.3, 1.3, 1.35] })) }];
+    const same = reportRun("structures", () => 1.3, true, earlier);
+    expect([same.status, same.records[0]!.outcome, same.records[0]!.enforced, same.report.beyond], same.output).toEqual([0, "pass", true, []]);
+    const slower = reportRun("structures", (index) => (index === 4 ? 2 : 1.3), true, earlier);
+    const id = suiteOf("structures").cases[4]!;
+    expect([slower.status, slower.records[0]!.outcome, slower.report.beyond], slower.output).toEqual([1, "block", [id]]);
+    expect(slower.output).toContain(`::error`);
+    expect(slower.output).toContain(id);
   });
 
   it("gives a time that grows with the size as a block of the growth suite, and not of the other suites", () => {

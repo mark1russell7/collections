@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { compose } from "../core/middleware.js";
 import { removalsOf, type ElementRemoval, type MapRemoval } from "../core/removals.js";
 import type { OverflowPolicy } from "../core/policies.js";
@@ -340,13 +340,13 @@ function attempt<S>(label: string, run: (sut: S) => void): Step<{ sut: S; replay
 type Replay<S> = { sut: S; replay: unknown[] };
 
 /** This function runs random steps and checks after each step that the replay of the events is the contents. */
-function replayLaw<S extends Iterable<unknown> & { readonly size: number }>(
+async function replayLaw<S extends Iterable<unknown> & { readonly size: number }>(
   make: () => S,
   listen: (sut: S, replay: unknown[]) => void,
   steps: fc.Arbitrary<Step<Replay<S>, null>>,
   grow: boolean,
-): void {
-  runModel<Replay<S>, null>({
+): Promise<void> {
+  await runModel<Replay<S>, null>({
     create: () => {
       const sut = make();
       const replay: unknown[] = [];
@@ -391,8 +391,8 @@ describe("an evented layer above a bounded layer gives events whose replay is th
       }),
     ),
   );
-  it.each(POLICIES)("eventedList over boundedList (%s)", (policy) => {
-    replayLaw<EventedList>(
+  it.each(POLICIES)("eventedList over boundedList (%s)", async (policy) => {
+    await replayLaw<EventedList>(
       () => compose(eventedList<number>(), boundedList<number>({ capacity: CAPACITY, policy }))(arrayList<number>()) as unknown as EventedList,
       (sut, replay) => {
         sut.on("add", ({ value: v, index }) => void (index === undefined ? replay.push(v) : replay.splice(index, 0, v)));
@@ -422,8 +422,8 @@ describe("an evented layer above a bounded layer gives events whose replay is th
     values.map((vs) => attempt<EventedQueue>(`removeAll(${vs})`, (q) => void q.removeAll(vs))),
     values.map((vs) => attempt<EventedQueue>(`retainAll(${vs})`, (q) => void q.retainAll(vs))),
   );
-  it.each(POLICIES)("eventedQueue over boundedQueue (%s)", (policy) => {
-    replayLaw<EventedQueue>(
+  it.each(POLICIES)("eventedQueue over boundedQueue (%s)", async (policy) => {
+    await replayLaw<EventedQueue>(
       () => compose(eventedQueue<number>(), boundedQueue<number>({ capacity: CAPACITY, policy }))(arrayDeque<number>()) as unknown as EventedQueue,
       (sut, replay) => {
         sut.on("enqueue", ({ value: v }) => void replay.push(v));
@@ -455,8 +455,8 @@ describe("an evented layer above a bounded layer gives events whose replay is th
     values.map((vs) => attempt<EventedDeque>(`removeAll(${vs})`, (d) => void d.removeAll(vs))),
     values.map((vs) => attempt<EventedDeque>(`retainAll(${vs})`, (d) => void d.retainAll(vs))),
   );
-  it.each(POLICIES)("eventedDeque over boundedDeque (%s)", (policy) => {
-    replayLaw<EventedDeque>(
+  it.each(POLICIES)("eventedDeque over boundedDeque (%s)", async (policy) => {
+    await replayLaw<EventedDeque>(
       () => compose(eventedDeque<number>(), boundedDeque<number>({ capacity: CAPACITY, policy }))(arrayDeque<number>()) as unknown as EventedDeque,
       (sut, replay) => {
         sut.on("addFirst", ({ value: v }) => void replay.unshift(v));
@@ -503,7 +503,7 @@ describe("an evented map gives events whose replay is the contents, also for the
     fc.constant(tryMap("clear()", (m) => m.clear())),
   );
   const contents = (m: EventedMapOf): [number, number][] => [...m.entries()].map((e): [number, number] => [e.key, e.value]).sort((a, b) => a[0] - b[0]);
-  const law = (make: () => EventedMapOf, grow: boolean): void =>
+  const law = (make: () => EventedMapOf, grow: boolean): Promise<void> =>
     runModel<MapReplay, null>({
       create: () => {
         const sut = make();
@@ -525,14 +525,14 @@ describe("an evented map gives events whose replay is the contents, also for the
       numRuns: 60,
     });
 
-  it("eventedMap over hashMap", () => {
-    law(() => eventedMap<number, number>()(hashMap<number, number>()) as unknown as EventedMapOf, true);
+  it("eventedMap over hashMap", async () => {
+    await law(() => eventedMap<number, number>()(hashMap<number, number>()) as unknown as EventedMapOf, true);
   });
-  it("eventedMap over lruMap", () => {
-    law(() => compose(eventedMap<number, number>(), lruMap<number, number>({ capacity: CAPACITY }))(hashMap<number, number>()) as unknown as EventedMapOf, false);
+  it("eventedMap over lruMap", async () => {
+    await law(() => compose(eventedMap<number, number>(), lruMap<number, number>({ capacity: CAPACITY }))(hashMap<number, number>()) as unknown as EventedMapOf, false);
   });
-  it.each(POLICIES)("eventedMap over boundedMap (%s)", (policy) => {
-    law(
+  it.each(POLICIES)("eventedMap over boundedMap (%s)", async (policy) => {
+    await law(
       () => compose(eventedMap<number, number>(), boundedMap<number, number>({ capacity: CAPACITY, policy }))(hashMap<number, number>()) as unknown as EventedMapOf,
       policy === "grow",
     );

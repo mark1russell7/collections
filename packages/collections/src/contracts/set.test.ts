@@ -1,82 +1,14 @@
 /**
- * The Set contract (HashSet, TreeSet) against a JavaScript Set, TreeSet navigation, and the
- * access order of LinkedHashMap.
+ * The set algebra of HashSet and TreeSet, the navigation of TreeSet, and the access order of LinkedHashMap. The random
+ * sequences of the Set contract are in `structures.test.ts`.
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { hashSet } from "../impl/hash-set.js";
 import { treeSet } from "../impl/tree-set.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import type { Set as SetLike, NavigableSet } from "../interfaces/set.js";
-import { runModel, smallInt, step, type Step } from "./model.js";
-
-type S = SetLike<number>;
-type M = Set<number>;
-
-const steps: fc.Arbitrary<Step<S, M>> = fc.oneof(
-  smallInt.map((x) =>
-    step<S, M>(`add(${x})`, (s, m) => {
-      expect(s.add(x)).toBe(!m.has(x));
-      m.add(x);
-    }),
-  ),
-  smallInt.map((x) =>
-    step<S, M>(`remove(${x})`, (s, m) => {
-      expect(s.remove(x)).toBe(m.has(x));
-      m.delete(x);
-    }),
-  ),
-  fc.array(fc.integer({ min: -100, max: 100 }), { maxLength: 30 }).map((xs) =>
-    step<S, M>(`addAll x${xs.length}`, (s, m) => {
-      const changed = xs.some((x) => !m.has(x));
-      expect(s.addAll(xs)).toBe(changed);
-      for (const x of xs) m.add(x);
-    }),
-  ),
-  fc.array(smallInt, { maxLength: 8 }).map((xs) =>
-    step<S, M>(`removeAll(${xs})`, (s, m) => {
-      const changed = xs.some((x) => m.has(x));
-      expect(s.removeAll(xs)).toBe(changed);
-      for (const x of xs) m.delete(x);
-    }),
-  ),
-  fc.array(smallInt, { maxLength: 12 }).map((xs) =>
-    step<S, M>(`retainAll(${xs})`, (s, m) => {
-      const kept = [...m].filter((x) => xs.includes(x));
-      expect(s.retainAll(xs)).toBe(kept.length !== m.size);
-      m.clear();
-      for (const x of kept) m.add(x);
-    }),
-  ),
-  fc.constant(step<S, M>("clear()", (s, m) => (s.clear(), m.clear()))),
-);
-
-function check(s: S, m: M, sorted: boolean): void {
-  expect(s.size).toBe(m.size);
-  expect(s.isEmpty).toBe(m.size === 0);
-  const expected = [...m].sort((a, b) => a - b);
-  const actual = s.toArray();
-  expect(sorted ? actual : [...actual].sort((a, b) => a - b)).toEqual(expected);
-  expect([...s].length).toBe(m.size);
-  for (const x of [-5, 0, 3, 50]) expect(s.contains(x)).toBe(m.has(x));
-  expect(s.containsAll([...m])).toBe(true);
-  expect(s.containsAll([...m, 1000])).toBe(false);
-  const visited: [number, number][] = [];
-  s.forEach((x, i) => visited.push([x, i]));
-  expect(visited).toEqual(actual.map((x, i) => [x, i]));
-}
-
-for (const [name, create, sorted] of [
-  ["HashSet", () => hashSet<number>({ initialCapacity: 2 }), false],
-  ["TreeSet", () => treeSet<number>(), true],
-] as const) {
-  describe(`${name} follows the Set contract`, () => {
-    it("matches a JavaScript Set for random operation sequences", () => {
-      runModel<S, M>({ create: () => ({ sut: create() as S, model: new Set() }), steps, check: (s, m) => check(s, m, sorted), maxSteps: 150 });
-    });
-  });
-}
 
 type AlgebraSet = SetLike<number> & Record<"isSubsetOf" | "isSupersetOf" | "isDisjointFrom", (other: Iterable<number>) => boolean>;
 
@@ -84,9 +16,9 @@ for (const [name, create] of [
   ["HashSet", (xs: number[]) => hashSet(xs)],
   ["TreeSet", (xs: number[]) => treeSet(xs)],
 ] as const) {
-  it(`${name}: isSubsetOf, isSupersetOf and isDisjointFrom compare the elements`, () => {
+  it(`${name}: isSubsetOf, isSupersetOf and isDisjointFrom compare the elements`, async () => {
     const few = fc.array(fc.integer({ min: 0, max: 4 }), { maxLength: 5 });
-    fc.assert(
+    await fc.assert(
       fc.property(few, few, (xs, ys) => {
         const set = create(xs) as AlgebraSet;
         expect(set.isSubsetOf(ys)).toBe(xs.every((x) => ys.includes(x)));
@@ -106,9 +38,9 @@ describe("the text and the table of a set", () => {
 });
 
 describe("TreeSet against a sorted array", () => {
-  it("finds the neighbours, the ends and the ranges of each element, in the order of the comparator", () => {
+  it("finds the neighbours, the ends and the ranges of each element, in the order of the comparator", async () => {
     const numbers = fc.integer({ min: -20, max: 20 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uniqueArray(numbers, { maxLength: 30 }), numbers, numbers, fc.constantFrom(1, -1), (xs, at, to, sign) => {
         const compare = (a: number, b: number): number => sign * (a - b);
         const set = treeSet<number>({ compare });

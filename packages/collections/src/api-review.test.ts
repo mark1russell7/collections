@@ -20,7 +20,7 @@ function reportNames(text: string): string[] {
   for (const line of text.split("\n")) {
     if (line.startsWith("## Declarations")) break;
     if (line.startsWith("## ")) inEntry = true;
-    const match = inEntry ? /^(?:type )?([A-Za-z_$][\w$]*): build\//.exec(line) : null;
+    const match = inEntry ? /^(?:type )?([A-Za-z_$][\w$]*): \.[^#\s]*#/.exec(line) : null;
     if (match?.[1] !== undefined) names.push(match[1]);
   }
   return names;

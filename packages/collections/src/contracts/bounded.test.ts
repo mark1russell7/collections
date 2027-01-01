@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { arrayList } from "../impl/array-list.js";
 import { linkedList } from "../impl/linked-list.js";
 import { arrayDeque } from "../impl/array-deque.js";
@@ -173,10 +173,10 @@ for (const [name, base] of [
 ] as const) {
   describe(`boundedList over ${name}`, () => {
     for (const policy of POLICIES) {
-      it(`follows the laws of the bound with the policy ${policy}`, () => {
-        fc.assert(
-          fc.property(capacity, (cap) => {
-            runModel<LS, Seq>({
+      it(`follows the laws of the bound with the policy ${policy}`, async () => {
+        await fc.assert(
+          fc.property(capacity, async (cap) => {
+            await runModel<LS, Seq>({
               create: () => {
                 const calls = { overflows: 0 };
                 const sut = boundedList<number>({ capacity: cap, policy, onOverflow: () => void calls.overflows++ })(base());
@@ -197,8 +197,8 @@ for (const [name, base] of [
 
 describe("boundedList: a front insert", () => {
   // One rule for each front insert (C21): insert(0, x) and unshift(x) give the same list and the same drop
-  it("insert(0, x) does what unshift(x) does, at each policy", () => {
-    fc.assert(
+  it("insert(0, x) does what unshift(x) does, at each policy", async () => {
+    await fc.assert(
       fc.property(capacity, fc.array(smallInt, { maxLength: 8 }), smallInt, fc.constantFrom(...POLICIES), (cap, items, x, policy) => {
         const make = () => {
           const drops: unknown[] = [];
@@ -290,10 +290,10 @@ function checkQueue<T extends Queue<number> & BoundedCollection>({ sut, calls }:
 
 describe("boundedQueue over ArrayDeque", () => {
   for (const policy of POLICIES) {
-    it(`follows the laws of the bound with the policy ${policy}`, () => {
-      fc.assert(
-        fc.property(capacity, (cap) => {
-          runModel<QS<Q>, Seq>({
+    it(`follows the laws of the bound with the policy ${policy}`, async () => {
+      await fc.assert(
+        fc.property(capacity, async (cap) => {
+          await runModel<QS<Q>, Seq>({
             create: () => {
               const calls = { overflows: 0 };
               const sut = boundedQueue<number>({ capacity: cap, policy, onOverflow: () => void calls.overflows++ })(arrayDeque<number>());
@@ -317,10 +317,10 @@ for (const [name, base] of [
 ] as const) {
   describe(`boundedDeque over ${name}`, () => {
     for (const policy of POLICIES) {
-      it(`follows the laws of the bound with the policy ${policy}`, () => {
-        fc.assert(
-          fc.property(capacity, (cap) => {
-            runModel<QS<D>, Seq>({
+      it(`follows the laws of the bound with the policy ${policy}`, async () => {
+        await fc.assert(
+          fc.property(capacity, async (cap) => {
+            await runModel<QS<D>, Seq>({
               create: () => {
                 const calls = { overflows: 0 };
                 const sut = boundedDeque<number>({ capacity: cap, policy, onOverflow: () => void calls.overflows++ })(base() as Deque<number>);
@@ -496,10 +496,10 @@ for (const [name, base, ordered] of [
 ] as const) {
   describe(`boundedMap over ${name}`, () => {
     for (const policy of POLICIES) {
-      it(`follows the laws of the bound with the policy ${policy}`, () => {
-        fc.assert(
-          fc.property(capacity, (cap) => {
-            runModel<MS, MM>({
+      it(`follows the laws of the bound with the policy ${policy}`, async () => {
+        await fc.assert(
+          fc.property(capacity, async (cap) => {
+            await runModel<MS, MM>({
               create: () => {
                 const calls = { overflows: 0 };
                 const sut = boundedMap<number, string>({ capacity: cap, policy, onOverflow: () => void calls.overflows++ })(base() as MapLike<number, string>);
@@ -548,5 +548,11 @@ describe("bounded", () => {
     const set = bounded<ReturnType<typeof hashSet<number>>>({ capacity: 2, policy: "reject" })(hashSet<number>());
     expect([set.add(1), set.add(2), set.add(3)]).toEqual([true, true, false]);
     expect([set.size, set.isFull, set.remainingCapacity, set.capacity]).toEqual([2, true, 0, 2]);
+  });
+
+  // A set gives false for an element that it has. The layer read this as a refusal, and it lost the next elements
+  it("adds the elements that come after a duplicate in addAll over a set", () => {
+    const set = bounded<ReturnType<typeof hashSet<number>>>({ capacity: 3, policy: "reject" })(hashSet([1]));
+    expect([set.addAll([1, 2, 1, 3, 4]), set.toArray().sort()]).toEqual([true, [1, 2, 3]]);
   });
 });

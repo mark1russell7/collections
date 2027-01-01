@@ -1,13 +1,13 @@
 /**
  * The steps of the MapLike contract: each operation runs on a map of the package and on a JavaScript Map.
- * The structures (`map.test.ts`) and the layers over them (`map-layers.test.ts`) follow the same steps (C10).
+ * The structures and the stacks of layers over them follow the same steps (C10, `structures.test.ts`).
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vitest";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import type { MapLike } from "../interfaces/map.js";
-import { smallInt, step, type Step } from "./model.js";
+import { readAll, smallInt, step, type Step } from "./model.js";
 
 type S = MapLike<number, string>;
 type M = Map<number, string>;
@@ -134,17 +134,17 @@ export function checkEntries(s: S, m: M, order: "insertion" | "sorted" | "any"):
   expect(s.isEmpty).toBe(m.size === 0);
   let expected = [...m.entries()];
   if (order === "sorted") expected = expected.sort(([a], [b]) => a - b);
-  const actual = [...s.entries()].map((entry) => [entry.key, entry.value] as [number, string]);
+  const actual = readAll(s.entries(), m.size).map((entry) => [entry.key, entry.value] as [number, string]);
   if (order === "any") {
     expect(actual.sort(([a], [b]) => a - b)).toEqual(expected.sort(([a], [b]) => a - b));
   } else {
     expect(actual).toEqual(expected);
   }
   // Each way to iterate gives the same entries in the same order
-  const read = [...s.entries()];
-  expect([...s]).toEqual(read);
-  expect([...s.keys()]).toEqual(read.map((entry) => entry.key));
-  expect([...s.values()]).toEqual(read.map((entry) => entry.value));
+  const read = readAll(s.entries(), m.size);
+  expect(readAll(s, m.size)).toEqual(read);
+  expect(readAll(s.keys(), m.size)).toEqual(read.map((entry) => entry.key));
+  expect(readAll(s.values(), m.size)).toEqual(read.map((entry) => entry.value));
   const visited: unknown[] = [];
   s.forEach((v, k) => visited.push({ key: k, value: v }));
   expect(visited).toEqual(read);

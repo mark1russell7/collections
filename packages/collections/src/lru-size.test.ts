@@ -2,7 +2,7 @@
  * Tests of the size bound of `LRUCache`: the eviction by size, an entry larger than the bound, and a model of the two bounds.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { LRUCache, lruCache } from "./index.js";
 
@@ -86,14 +86,14 @@ describe("LRUCache with a size bound", () => {
     expect([evicted, cache.totalSize, cache.isFull]).toEqual([["a"], 0, true]);
   });
 
-  it("equals a model with the two bounds for each sequence of calls (property)", () => {
+  it("equals a model with the two bounds for each sequence of calls (property)", async () => {
     const key = fc.integer({ min: 0, max: 6 });
     const op = fc.oneof(
       { weight: 4, arbitrary: fc.record({ kind: fc.constant("set" as const), key, size: fc.integer({ min: 0, max: 14 }) }) },
       { weight: 2, arbitrary: fc.record({ kind: fc.constant("get" as const), key }) },
       { weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), key }) },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 12 }), fc.option(fc.integer({ min: 1, max: 5 }), { nil: undefined }), fc.array(op, { maxLength: 60 }), (max, capacity, ops) => {
         const evicted: [number, number][] = [];
         const cache = lruCache<number, number>({ capacity, size: { max, of: (value) => value }, onEvict: (k, v) => evicted.push([k, v]) });

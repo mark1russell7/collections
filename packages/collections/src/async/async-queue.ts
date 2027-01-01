@@ -20,6 +20,7 @@
  * }
  */
 
+import { ArrayDeque } from "../impl/array-deque.js";
 import type { AsyncQueue as IAsyncQueue } from "../interfaces/queue.js";
 
 /** The text of the error of a put, a new one or a waiting one, on a closed queue. */
@@ -27,6 +28,12 @@ const CLOSED = "Queue is closed";
 
 /** The text of the error of a take, a peek or a wait on a queue that is closed and empty. */
 const CLOSED_AND_EMPTY = "Queue is closed and empty";
+
+/** The largest storage that an empty line keeps, in slots. A line in a normal use then makes no new storage. */
+const KEPT_SLOTS = 1024;
+
+/** This function gives the line to use next. An empty line with a large storage gives its memory back: a new line replaces it. */
+const released = <E>(line: ArrayDeque<E>): ArrayDeque<E> => (line.isEmpty && line.capacity > KEPT_SLOTS ? new ArrayDeque<E>() : line);
 
 /**
  * Options for making an AsyncQueue.
@@ -77,9 +84,10 @@ interface Putter<T> extends Resolver<void> {
  * - Stream processing
  */
 export class AsyncQueue<T> implements IAsyncQueue<T> {
-  private buffer: T[] = [];
-  private putters: Putter<T>[] = [];
-  private takers: Resolver<T>[] = [];
+  // Each line is a ring buffer, so the removal of its first entry moves no other entry
+  private buffer = new ArrayDeque<T>();
+  private putters = new ArrayDeque<Putter<T>>();
+  private takers = new ArrayDeque<Resolver<T>>();
   /** The calls of `peek` that wait: they see the next element, but they do not take it. */
   private peekers: Resolver<T>[] = [];
   private _isClosed = false;
@@ -103,15 +111,15 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
   // ========================================================================
 
   get size(): number {
-    return this.buffer.length;
+    return this.buffer.size;
   }
 
   get isEmpty(): boolean {
-    return this.buffer.length === 0;
+    return this.buffer.isEmpty;
   }
 
   get isFull(): boolean {
-    return this.buffer.length >= this.capacity;
+    return this.buffer.size >= this.capacity;
   }
 
   get isClosed(): boolean {
@@ -119,7 +127,7 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
   }
 
   get remainingCapacity(): number {
-    return this.capacity === Infinity ? Infinity : this.capacity - this.buffer.length;
+    return this.capacity === Infinity ? Infinity : this.capacity - this.buffer.size;
   }
 
   // ========================================================================
@@ -152,14 +160,11 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
       const timeoutMs = timeout ?? this.defaultTimeout;
       if (timeoutMs !== undefined) {
         putter.timeoutId = setTimeout(() => {
-          const index = this.putters.indexOf(putter);
-          if (index !== -1) {
-            this.putters.splice(index, 1);
-          }
+          this.withdrawPutter(putter);
           reject(new Error(`Put timeout after ${timeoutMs}ms`));
         }, timeoutMs);
       }
-      this.putters.push(putter);
+      this.putters.addLast(putter);
     });
   }
 
@@ -187,14 +192,11 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
       const timeoutMs = timeout ?? this.defaultTimeout;
       if (timeoutMs !== undefined) {
         taker.timeoutId = setTimeout(() => {
-          const index = this.takers.indexOf(taker);
-          if (index !== -1) {
-            this.takers.splice(index, 1);
-          }
+          this.withdrawTaker(taker);
           reject(new Error(`Take timeout after ${timeoutMs}ms`));
         }, timeoutMs);
       }
-      this.takers.push(taker);
+      this.takers.addLast(taker);
     });
   }
 
@@ -219,13 +221,8 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
       return () => false;
     }
     const taker: Resolver<T> = { resolve: onElement, reject: onClosed };
-    this.takers.push(taker);
-    return () => {
-      const index = this.takers.indexOf(taker);
-      if (index === -1) return false;
-      this.takers.splice(index, 1);
-      return true;
-    };
+    this.takers.addLast(taker);
+    return () => this.withdrawTaker(taker);
   }
 
   // ========================================================================
@@ -255,15 +252,16 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
   /** This method gives the element to a waiting taker, or puts it in the buffer when there is space. */
   private tryPutNow(element: T): boolean {
     // A waiting taker gets the element directly (the buffer is empty when a taker waits)
-    const taker = this.takers.shift();
+    const taker = this.takers.pollFirst();
     if (taker) {
+      this.takers = released(this.takers);
       this.wakePeekers(element);
       this.clearTimeout(taker);
       taker.resolve(element);
       return true;
     }
-    if (this.buffer.length < this.capacity) {
-      this.buffer.push(element);
+    if (this.buffer.size < this.capacity) {
+      this.buffer.addLast(element);
       this.wakePeekers(element);
       return true;
     }
@@ -287,13 +285,15 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
    * BUGS-2026-07 C11.)
    */
   private takeNow(): { found: true; element: T } | { found: false } {
-    if (this.buffer.length > 0) {
-      const element = this.buffer.shift()!;
+    if (!this.buffer.isEmpty) {
+      const element = this.buffer.removeFirst();
       this.admitPutter();
+      this.buffer = released(this.buffer);
       return { found: true, element };
     }
-    const putter = this.putters.shift();
+    const putter = this.putters.pollFirst();
     if (putter) {
+      this.putters = released(this.putters);
       this.clearTimeout(putter);
       putter.resolve();
       return { found: true, element: putter.element };
@@ -310,11 +310,11 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
    * Waits if queue is empty.
    */
   async peek(): Promise<T> {
-    if (this.buffer.length > 0) {
-      return this.buffer[0]!;
+    if (!this.buffer.isEmpty) {
+      return this.buffer.peekFirst();
     }
-    if (this.putters.length > 0) {
-      return this.putters[0]!.element;
+    if (!this.putters.isEmpty) {
+      return this.putters.peekFirst().element;
     }
 
     if (this._isClosed) {
@@ -344,7 +344,7 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
    * This method gives undefined if queue is empty.
    */
   tryPeek(): T | undefined {
-    return this.buffer.length > 0 ? this.buffer[0] : this.putters[0]?.element;
+    return this.buffer.isEmpty ? this.putters.peekFirstOrUndefined()?.element : this.buffer.peekFirst();
   }
 
   // ========================================================================
@@ -363,15 +363,16 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
       this.clearTimeout(putter);
       putter.reject(new Error(CLOSED));
     }
-    this.putters = [];
+    this.putters = new ArrayDeque();
 
     // Wake up takers if queue is empty
-    if (this.buffer.length === 0) {
-      for (const taker of this.takers) {
+    if (this.buffer.isEmpty) {
+      // A taker leaves the line before its call, because the call can withdraw the wait of another taker
+      for (let taker = this.takers.pollFirst(); taker; taker = this.takers.pollFirst()) {
         this.clearTimeout(taker);
         taker.reject(new Error(CLOSED_AND_EMPTY));
       }
-      this.takers = [];
+      this.takers = released(this.takers);
       for (const peeker of this.peekers) {
         this.clearTimeout(peeker);
         peeker.reject(new Error(CLOSED_AND_EMPTY));
@@ -387,13 +388,14 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
   drain(): T[] {
     // The buffer, then the elements of the waiting putters, in order. (Before, the waiting
     // putters were released but their elements were dropped.)
-    const elements = this.buffer.slice();
-    this.buffer = [];
-    for (const putter of this.putters.splice(0)) {
+    const elements = this.buffer.toArray();
+    this.buffer = new ArrayDeque();
+    for (const putter of this.putters) {
       this.clearTimeout(putter);
       putter.resolve();
       elements.push(putter.element);
     }
+    this.putters = new ArrayDeque();
     return elements;
   }
 
@@ -430,12 +432,26 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
   // Private helpers
   // ========================================================================
 
+  /** This method removes a putter that no longer waits. */
+  private withdrawPutter(putter: Putter<T>): void {
+    this.putters.remove(putter);
+    this.putters = released(this.putters);
+  }
+
+  /** This method removes a taker that no longer waits. It gives false when the taker left the line before. */
+  private withdrawTaker(taker: Resolver<T>): boolean {
+    const waited = this.takers.remove(taker);
+    this.takers = released(this.takers);
+    return waited;
+  }
+
   /** When the buffer has space, the first waiting putter moves its element into it. */
   private admitPutter(): void {
-    if (this.putters.length > 0 && this.buffer.length < this.capacity) {
-      const putter = this.putters.shift()!;
+    if (!this.putters.isEmpty && this.buffer.size < this.capacity) {
+      const putter = this.putters.removeFirst();
+      this.putters = released(this.putters);
       this.clearTimeout(putter);
-      this.buffer.push(putter.element);
+      this.buffer.addLast(putter.element);
       putter.resolve();
     }
   }
@@ -469,8 +485,8 @@ export class AsyncQueue<T> implements IAsyncQueue<T> {
       isEmpty: this.isEmpty,
       isFull: this.isFull,
       isClosed: this._isClosed,
-      waitingPutters: this.putters.length,
-      waitingTakers: this.takers.length,
+      waitingPutters: this.putters.size,
+      waitingTakers: this.takers.size,
       remainingCapacity: this.remainingCapacity,
     };
   }

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   addRange,
@@ -36,8 +36,8 @@ function normal(ranges: readonly IntegerRange[]): boolean {
 }
 
 describe("the range set functions agree with a model of plain integer sets", () => {
-  it("normalizeRanges keeps the members, in the normal form", () => {
-    fc.assert(
+  it("normalizeRanges keeps the members, in the normal form", async () => {
+    await fc.assert(
       fc.property(listArb, (list) => {
         const out = normalizeRanges(list);
         expect(normal(out)).toBe(true);
@@ -46,8 +46,8 @@ describe("the range set functions agree with a model of plain integer sets", () 
     );
   });
 
-  it("union, intersection and difference give the members of the set operations", () => {
-    fc.assert(
+  it("union, intersection and difference give the members of the set operations", async () => {
+    await fc.assert(
       fc.property(listArb, listArb, (a, b) => {
         const left = members(a);
         const right = members(b);
@@ -63,8 +63,8 @@ describe("the range set functions agree with a model of plain integer sets", () 
     );
   });
 
-  it("addRange, removeRange and missingRanges are the union, the difference and the gaps of a span", () => {
-    fc.assert(
+  it("addRange, removeRange and missingRanges are the union, the difference and the gaps of a span", async () => {
+    await fc.assert(
       fc.property(listArb, rangeArb, (set, range) => {
         expect(addRange(set, range)).toEqual(unionRanges(set, [range]));
         expect(removeRange(set, range)).toEqual(subtractRanges(set, [range]));
@@ -75,8 +75,8 @@ describe("the range set functions agree with a model of plain integer sets", () 
     );
   });
 
-  it("planChunks fills the gaps of the span with chunks in the cells of the grid", () => {
-    fc.assert(
+  it("planChunks fills the gaps of the span with chunks in the cells of the grid", async () => {
+    await fc.assert(
       fc.property(rangeArb, fc.integer({ min: 1, max: 9 }), listArb, (span, size, received) => {
         const chunks = planChunks(span, size, received);
         expect(sorted(members(chunks))).toEqual(sorted(members(missingRanges(span, received))));

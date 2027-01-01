@@ -106,10 +106,10 @@ Each guide has examples, and a test runs each example:
 - [Equality, hashes and order](https://github.com/mark1russell7/collections/blob/main/docs/guides/equality-and-order.md): `deepEq`, `defaultHash`, the comparators and their rules
 - [Async queues and tasks](https://github.com/mark1russell7/collections/blob/main/docs/guides/async.md): `asyncQueue`, `semaphore`, `rwLock` and `asSettled`
 - [Dependency graphs](https://github.com/mark1russell7/collections/blob/main/docs/guides/dag.md): levels, the topological order, and a run with `executeDAG`
-- [Graph orders](https://github.com/mark1russell7/collections/blob/main/docs/guides/graph.md): `hubBreadthFirstOrder`, the strongly connected components, the minimum hitting set, `twoTerminalReliability`, the schedules `criticalPath`, `listSchedule` and `periodSchedule`, the paths `shortestPath` and `alternativePaths`, and `maxWeightAntichain`. The guide also has the stop order of a trip, `stopOrder`, and the functions `componentHeights`, `cyclicComponents`, `reachableCompact` and `postorder`
+- [Graph orders](https://github.com/mark1russell7/collections/blob/main/docs/guides/graph.md): `hubBreadthFirstOrder`, the strongly connected components, the minimum hitting set, `twoTerminalReliability`, the schedules `criticalPath`, `listSchedule` and `periodSchedule`, the paths `shortestPath` and `alternativePaths`, and `maxWeightAntichain`. The guide also has the stop order of a trip, `stopOrder`, and the functions `componentHeights`, `cyclicComponents`, `directedCycles`, `cycleThrough`, `reachableCompact` and `postorder`
 - [Layers](https://github.com/mark1russell7/collections/blob/main/docs/guides/layers.md): `compose`, its types and its laws, and behaviors on a collection
 - [Behaviors](https://github.com/mark1russell7/collections/blob/main/docs/guides/behaviors.md): readonly views, safe reads and the locks
-- [Events and caches](https://github.com/mark1russell7/collections/blob/main/docs/guides/caches.md): `eventedMap`, `eventedList`, `lruMap`, `ttlMap` and their stacks
+- [Events and caches](https://github.com/mark1russell7/collections/blob/main/docs/guides/caches.md): `eventedMap`, `eventedList`, `lruMap`, `ttlMap` and their stacks, `lruCache`, and `lruMemo` for a function
 - [Bounded collections](https://github.com/mark1russell7/collections/blob/main/docs/guides/bounded.md): `boundedList`, `boundedQueue`, `boundedDeque`, `boundedMap` and the overflow policies
 - [Write a layer](https://github.com/mark1russell7/collections/blob/main/docs/guides/writing-layers.md): `delegate`, `enhanceMethod`, `interceptMethods`, `blockMethods` and the removal channel
 - [Iterables and collectors](https://github.com/mark1russell7/collections/blob/main/docs/guides/iterables.md): lazy functions, reducers, collectors and the names of the root
@@ -117,6 +117,7 @@ Each guide has examples, and a test runs each example:
 - [Rank keys](https://github.com/mark1russell7/collections/blob/main/docs/guides/rank-keys.md): the keys of a list that a user can reorder, and the writes of a move
 - [Range sets](https://github.com/mark1russell7/collections/blob/main/docs/guides/range-sets.md): the set operations of integer ranges, the missing ranges of a span and `planChunks`
 - [Summary trees](https://github.com/mark1russell7/collections/blob/main/docs/guides/summary-tree.md): the spec, a search by a summary, positions in a text, the edits and `merge`
+- [Joins, maps and folds](https://github.com/mark1russell7/collections/blob/main/docs/guides/structure.md): `foldMap`, the join and the map of each collection, and the laws of each one as data
 - [Contract checks](https://github.com/mark1russell7/collections/blob/main/docs/guides/testing.md): `holds`, `same`, `rejects` and a suite for each implementation
 
 ## Reference
@@ -133,8 +134,9 @@ The entry `./testing` gives the small checks of a contract suite: `holds`, `same
 | --- | --- |
 | `@mark1russell7/collections` | Lists, sets, maps, queues, the summary tree, behaviors, async queues, lazy operations, `keyBetween` and the other functions of ranks |
 | `@mark1russell7/collections/dag` | Levels, topological order, a run with a limit of concurrency, filters |
-| `@mark1russell7/collections/graph` | `hubBreadthFirstOrder`, the strongly connected components, `componentHeights`, `cyclicComponents`, `reachableCompact`, `postorder`, the minimum hitting set, `twoTerminalReliability`, the schedules `criticalPath`, `listSchedule` and `periodSchedule`, the paths `shortestPath` and `alternativePaths`, the stop order `stopOrder`, and `maxWeightAntichain` |
+| `@mark1russell7/collections/graph` | `hubBreadthFirstOrder`, the strongly connected components, `componentHeights`, `cyclicComponents`, `directedCycles`, `cycleThrough`, `reachableCompact`, `postorder`, the minimum hitting set, `twoTerminalReliability`, the schedules `criticalPath`, `listSchedule` and `periodSchedule`, the paths `shortestPath` and `alternativePaths`, the stop order `stopOrder`, and `maxWeightAntichain` |
 | `@mark1russell7/collections/summary-tree` | The summary tree as plain functions over a plain record |
+| `@mark1russell7/collections/structure` | The join, the empty value, the map and the fold of the collections, and their structures as data |
 | `@mark1russell7/collections/testing` | The checks of a contract suite |
 | `@mark1russell7/collections/layers` | `compose` and the types of a stack of layers, in one file with no imports |
 

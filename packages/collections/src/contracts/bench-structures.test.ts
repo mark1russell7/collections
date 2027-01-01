@@ -32,7 +32,7 @@ describe("the structures bench", () => {
   });
 
   it("has a case for each file of src/impl", () => {
-    const files = readdirSync(new URL("../impl", import.meta.url)).map((name) => name.replace(".ts", ""));
+    const files = readdirSync(new URL("../impl", import.meta.url)).filter((name) => !name.endsWith(".test.ts")).map((name) => name.replace(".ts", ""));
     const structures = new Set(STRUCTURE_CASES.map((id) => id.split("/")[0]!));
     expect(files.filter((name) => !structures.has(name))).toEqual([]);
   });

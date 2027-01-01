@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { compact, graphs, reach } from "../contracts/graphs.js";
 import { strongComponentsCompact, stronglyConnectedComponents } from "./index.js";
 
 describe("strongComponentsCompact", () => {
-  it("puts two nodes in one component exactly when each reaches the other", () => {
-    fc.assert(
+  it("puts two nodes in one component exactly when each reaches the other", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         const { start, targets } = compact(n, edges);
         const { of, list } = strongComponentsCompact(n, start, targets);
@@ -24,8 +24,8 @@ describe("strongComponentsCompact", () => {
     );
   });
 
-  it("puts each component after each component that it reaches: the deepest first", () => {
-    fc.assert(
+  it("puts each component after each component that it reaches: the deepest first", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         const { start, targets } = compact(n, edges);
         const { of } = strongComponentsCompact(n, start, targets);
@@ -61,8 +61,8 @@ describe("strongComponentsCompact", () => {
 });
 
 describe("stronglyConnectedComponents", () => {
-  it("gives the components of the compact form, with the names of the nodes", () => {
-    fc.assert(
+  it("gives the components of the compact form, with the names of the nodes", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         const { start, targets } = compact(n, edges);
         const names = Array.from({ length: n }, (_, i) => `n${i}`);

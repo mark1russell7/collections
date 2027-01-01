@@ -2,7 +2,7 @@
  * The meaning of `deepEq`: an equivalence over each value, with the rules of its doc comment.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { combineHashes, deepEq, defaultHash, eqBy, hashBy, hashNumber, hashString, shallowEq } from "./defaults.js";
 
@@ -27,8 +27,8 @@ const smallLeaf = fc.constantFrom<unknown>(0, -0, 1, Number.NaN, "a", null, unde
 const anyLeaf = fc.oneof(smallLeaf, fc.double(), fc.string(), fc.bigInt());
 
 describe("deepEq is an equivalence", () => {
-  it("is reflexive, for the value and for a copy of it", () => {
-    fc.assert(
+  it("is reflexive, for the value and for a copy of it", async () => {
+    await fc.assert(
       fc.property(valueOf(anyLeaf), (value) => {
         expect(deepEq(value, value)).toBe(true);
         expect(deepEq(value, structuredClone(value))).toBe(true);
@@ -36,16 +36,16 @@ describe("deepEq is an equivalence", () => {
     );
   });
 
-  it("is symmetric", () => {
-    fc.assert(
+  it("is symmetric", async () => {
+    await fc.assert(
       fc.property(valueOf(smallLeaf), valueOf(smallLeaf), (a, b) => {
         expect(deepEq(a, b)).toBe(deepEq(b, a));
       }),
     );
   });
 
-  it("is transitive", () => {
-    fc.assert(
+  it("is transitive", async () => {
+    await fc.assert(
       fc.property(valueOf(smallLeaf), valueOf(smallLeaf), valueOf(smallLeaf), (a, b, c) => {
         if (deepEq(a, b) && deepEq(b, c)) expect(deepEq(a, c)).toBe(true);
       }),
@@ -53,9 +53,9 @@ describe("deepEq is an equivalence", () => {
     );
   });
 
-  it("does not depend on the order of the entries of a map, a set or an object", () => {
+  it("does not depend on the order of the entries of a map, a set or an object", async () => {
     const entries = fc.uniqueArray(fc.tuple(fc.string(), valueOf(smallLeaf)), { selector: ([key]) => key, maxLength: 5 });
-    fc.assert(
+    await fc.assert(
       fc.property(entries, (list) => {
         const backward = [...list].reverse();
         expect(deepEq(new Map(list), new Map(backward))).toBe(true);
@@ -285,8 +285,8 @@ const reversed = (value: unknown): unknown => {
 };
 
 describe("defaultHash follows deepEq", () => {
-  it("gives a value, its copy and its reversed copy one hash", () => {
-    fc.assert(
+  it("gives a value, its copy and its reversed copy one hash", async () => {
+    await fc.assert(
       fc.property(valueOf(anyLeaf), (value) => {
         expect(defaultHash(structuredClone(value))).toBe(defaultHash(value));
         expect(defaultHash(reversed(value))).toBe(defaultHash(value));
@@ -294,8 +294,8 @@ describe("defaultHash follows deepEq", () => {
     );
   });
 
-  it("gives each pair that deepEq accepts one hash", () => {
-    fc.assert(
+  it("gives each pair that deepEq accepts one hash", async () => {
+    await fc.assert(
       fc.property(valueOf(smallLeaf), valueOf(smallLeaf), (a, b) => {
         if (deepEq(a, b)) expect(defaultHash(a)).toBe(defaultHash(b));
       }),
@@ -427,9 +427,9 @@ describe("shallowEq", () => {
     }
   });
 
-  it("is symmetric", () => {
+  it("is symmetric", async () => {
     const record = fc.dictionary(fc.constantFrom("a", "b"), fc.constantFrom(0, 1, undefined, Number.NaN));
-    fc.assert(fc.property(record, record, (a, b) => void expect(shallowEq(a, b)).toBe(shallowEq(b, a))));
+    await fc.assert(fc.property(record, record, (a, b) => void expect(shallowEq(a, b)).toBe(shallowEq(b, a))));
   });
 });
 
@@ -445,9 +445,9 @@ describe("eqBy and hashBy", () => {
 });
 
 describe("the hashes", () => {
-  it("are 32-bit integers, and hashString and combineHashes give no negative number", () => {
+  it("are 32-bit integers, and hashString and combineHashes give no negative number", async () => {
     const uint32 = (n: number): boolean => n === n >>> 0;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string(), fc.double(), fc.array(fc.integer()), (text, number, parts) => {
         expect(uint32(hashString(text))).toBe(true);
         expect(uint32(combineHashes(...parts))).toBe(true);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 /** A directed graph of the nodes `0` to `n - 1`, with its edges as pairs. */
 export interface PairGraph {

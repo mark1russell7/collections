@@ -9,6 +9,11 @@
  * The report also writes a gate line on the check of the run. The line tells a pooled verdict that is `slower` or
  * `cannot decide`, and each case that a job skipped. The bench only reports, so the line is a warning. A suite against
  * other libraries has no such line for its verdict, because a faster rival is not a fault of a change.
+ *
+ * The suite `growth` compares the sizes of one structure. Its line tells each operation whose time does not follow its law.
+ *
+ * The report writes the same reads into a gate record (`gate-run/1`), also when the line has nothing to tell. Each suite has a
+ * record of its own. The variable `GATE_RECORD_DIR` names the folder. Without it, the report writes no record.
  */
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,17 +24,21 @@ import {
   caseIntervals,
   caseRatios,
   gateLine,
+  gateRecord,
+  gateRunPlace,
   jobModels,
   poolRecords,
   pooledVerdict,
   writeGateLine,
-  type CaseRead,
+  writeGateRecord,
+  type GateRecordCase,
   type JobEnv,
   type PairedTime,
 } from "@mark1russell7/rigor-bench";
 import type { FreshRecord } from "@mark1russell7/rigor-bench/fresh";
 import { median } from "@mark1russell7/rigor-statistics";
 import manifest from "../package.json" with { type: "json" };
+import { growthReads } from "./growth-law.js";
 import { suiteOf } from "./suites.js";
 
 interface JobFile {
@@ -54,7 +63,9 @@ const suite = suiteOf(first.suite);
 
 const records = jobs.map(({ job, candidate, aa }) => ({ job, candidate, aa }));
 const pool = poolRecords(records);
-const verdict = pooledVerdict(records);
+/** The margin of the pooled verdict on a log scale: a change of 5 percent. The gate record has it as a limit of the ratio. */
+const MARGIN = 0.05;
+const verdict = pooledVerdict(records, { margin: MARGIN });
 const band = aaBand(pool.aa);
 
 const round = (value: number, digits: number): number => Number(value.toFixed(digits));
@@ -105,16 +116,28 @@ const report = {
 };
 writeFileSync(values.out, `${JSON.stringify(report, null, 2)}\n`);
 
-const reads: CaseRead[] = [
-  { case: "the pooled verdict", outcome: suite.regression ? verdict.outcome : "same" },
-  ...verdict.dropped.map((id): CaseRead => ({ case: id, outcome: "cannot decide" })),
+const { interval } = verdict.pooled;
+const reads: GateRecordCase[] = [
+  {
+    case: "the pooled verdict",
+    outcome: suite.regression ? verdict.outcome : "same",
+    ...(interval === undefined ? {} : { value: interval.estimate, low: interval.low, high: interval.high, unit: "ratio" }),
+    // A suite against other libraries makes no claim, so it has no limit.
+    ...(suite.regression ? { limit: Math.exp(MARGIN) } : {}),
+  },
+  ...verdict.dropped.map((id): GateRecordCase => ({ case: id, outcome: "cannot decide" })),
+  ...(suite.sizes === undefined ? [] : growthReads(records)),
 ];
+const TITLE = "collections bench";
 const skipped =
   verdict.dropped.length === 0 ? "" : ` A job skipped ${verdict.dropped.length} cases, and the verdict uses no record of them.`;
 writeGateLine(
   gateLine(reads, {
-    title: "collections bench",
+    title: TITLE,
     reason: `${verdict.reason}${skipped}`,
     models: jobModels(jobs.map(({ env }) => env), { cores: true }),
   }),
+);
+writeGateRecord(
+  gateRecord({ gate: `collections-${suite.name}`, title: `${TITLE}, suite ${suite.name}`, at: new Date(), ...gateRunPlace(process.env), cases: reads }),
 );

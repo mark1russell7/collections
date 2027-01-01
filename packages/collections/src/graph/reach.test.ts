@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { compact, graphs, reach } from "../contracts/graphs.js";
 import { postorder, reachableCompact } from "./index.js";
 
 describe("reachableCompact", () => {
-  it("gives the union of the nodes that each start reaches", () => {
-    fc.assert(
+  it("gives the union of the nodes that each start reaches", async () => {
+    await fc.assert(
       fc.property(graphs, fc.array(fc.nat(11), { maxLength: 4 }), ({ n, edges }, picks) => {
         const { start, targets } = compact(n, edges);
         const from = n === 0 ? [] : picks.map((pick) => pick % n);
@@ -30,8 +30,8 @@ describe("reachableCompact", () => {
 });
 
 describe("postorder", () => {
-  it("has each node that the start reaches one time, and only an edge that closes a cycle goes forward", () => {
-    fc.assert(
+  it("has each node that the start reaches one time, and only an edge that closes a cycle goes forward", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges }) => {
         fc.pre(n > 0);
         const order = postorder(0, (node) => edges.filter(([a]) => a === node).map(([, b]) => b));

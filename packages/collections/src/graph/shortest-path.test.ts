@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { alternativePaths, shortestPath, type PathEdge, type ShortestPath } from "./index.js";
 
@@ -245,8 +245,8 @@ function costsTo(n: number, edges: readonly PathEdge<number>[], target: number):
 }
 
 describe("the properties of shortestPath", () => {
-  it("gives the cost of Bellman and Ford, a valid path, and a cost that no random walk beats", () => {
-    fc.assert(
+  it("gives the cost of Bellman and Ford, a valid path, and a cost that no random walk beats", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges, target, walks }) => {
         const exact = costsTo(n, edges, target);
         const result = shortestPath(edges, 0, target);
@@ -280,8 +280,8 @@ describe("the properties of shortestPath", () => {
     );
   });
 
-  it("gives the same cost with A* and a lower bound that is not consistent", () => {
-    fc.assert(
+  it("gives the same cost with A* and a lower bound that is not consistent", async () => {
+    await fc.assert(
       fc.property(graphs, ({ n, edges, target, factors }) => {
         const exact = costsTo(n, edges, target);
         // A random share of the true cost of each node is a lower bound, but it is often not consistent.
@@ -294,8 +294,8 @@ describe("the properties of shortestPath", () => {
     );
   });
 
-  it("gives alternatives with distinct edges, true costs, and no cost below the shortest", () => {
-    fc.assert(
+  it("gives alternatives with distinct edges, true costs, and no cost below the shortest", async () => {
+    await fc.assert(
       fc.property(graphs, fc.constantFrom<"penalty" | "disjoint">("penalty", "disjoint"), ({ edges, target }, mode) => {
         const { paths } = alternativePaths(edges, 0, target, { count: 4, mode });
         const best = shortestPath(edges, 0, target);

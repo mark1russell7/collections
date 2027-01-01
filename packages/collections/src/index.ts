@@ -101,6 +101,12 @@ export * from "./async/rw-lock.js";
 
 export * from "./fx/iter.js";
 export * from "./fx/collectors.js";
+// A list in parts, each under a limit of values or bytes
+export * from "./fx/parts.js";
+// The keys of a list with no key two times
+export * from "./fx/unique-keys.js";
+// A function that keeps its results in an LRU cache
+export * from "./fx/lru-memo.js";
 
 // ============================================================================
 // Utilities

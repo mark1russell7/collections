@@ -16,36 +16,37 @@ import {
   HashMapOptions, HashSet, HashSetOptions, type IAsyncQueue, type IPriorityQueue, IntegerRange,
   type KeyCheckOptions, type KeyedItem, LRUCache, LRUCacheOptions, LRUOptions, LRUSizeBound,
   LinkedHashMap, LinkedHashMapOptions, LinkedList, LinkedListOptions, List, ListEvents, Listener,
-  type ListenerErrorHandler, LockMode, LockOptions, MapEvents, MapLike, MapRemoval, Middleware,
-  NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy, type Point,
-  PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents, RandomAccess, RangeSet, Readonly,
-  ReadonlyCollection, ReadonlyList, ReadonlyMapLike, ReadonlyOptions, type ReadonlyQueue,
-  ReadonlySet, RemovalChannel, RemovalReason, RemovalSource, RwLock, SafeDequeOperations,
-  SafeListOperations, SafeMapOperations, SafeQueueOperations, Semaphore, Set, Settled, SortedMap,
-  SortedSet, Stack, StorageListeners, type SummaryLocation, type SummaryMonoid, type SummaryNode,
-  type SummarySearch, type SummarySpec, SummaryStatistics, SummaryTree, type SummaryTreeRecord,
-  TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet, TreeSetOptions, Unsubscribe, addRange,
-  arrayDeque, arrayList, asSettled, asyncQueue, average, averagingNumber, blockMethods,
-  booleanCompare, bounded, boundedDeque, boundedList, boundedMap, boundedQueue, buildList, buildMap,
-  bundle, chunk, collect, collectToArray, collectToList, collectToMap, collectToSet, combineHashes,
-  compareKeys, comparing, comparingKey, compose, concat, count, counting, createEmitter,
-  dateCompare, deepEq, defaultCompare, defaultEq, defaultHash, delegate, distinct,
-  distinctConsecutive, dropIndex, emptyList, emptyMap, emptyQueue, enhanceMethod, enumerate, eqBy,
-  evented, eventedDeque, eventedList, eventedMap, eventedQueue, every, filter, filtering, find,
-  first, flatMap, flatMapping, flatten, groupBy, groupingBy, groupingByWith, hasCapability, hashBy,
-  hashMap, hashNumber, hashSet, hashString, immutableListOf, immutableMapOf, interceptMethods,
+  type ListenerErrorHandler, LockMode, LockOptions, LruMemo, MapEvents, MapLike, MapRemoval,
+  Middleware, NavigableMap, NavigableSet, OverflowContext, OverflowHandler, OverflowPolicy,
+  PartsLimit, type Point, PriorityQueue, PriorityQueueOptions, type Queue, QueueEvents,
+  RandomAccess, RangeSet, Readonly, ReadonlyCollection, ReadonlyList, ReadonlyMapLike,
+  ReadonlyOptions, type ReadonlyQueue, ReadonlySet, RemovalChannel, RemovalReason, RemovalSource,
+  RwLock, SafeDequeOperations, SafeListOperations, SafeMapOperations, SafeQueueOperations,
+  Semaphore, Set, Settled, SortedMap, SortedSet, Stack, StorageListeners, type SummaryLocation,
+  type SummaryMonoid, type SummaryNode, type SummarySearch, type SummarySpec, SummaryStatistics,
+  SummaryTree, type SummaryTreeRecord, TTLCache, TTLOptions, TreeMap, TreeMapOptions, TreeSet,
+  TreeSetOptions, UniqueKeysOptions, Unsubscribe, addRange, arrayDeque, arrayList, asSettled,
+  asyncQueue, average, averagingNumber, blockMethods, booleanCompare, bounded, boundedDeque,
+  boundedList, boundedMap, boundedQueue, buildList, buildMap, bundle, chunk, collect,
+  collectToArray, collectToList, collectToMap, collectToSet, combineHashes, compareKeys, comparing,
+  comparingKey, compose, concat, count, counting, createEmitter, dateCompare, deepEq,
+  defaultCompare, defaultEq, defaultHash, delegate, distinct, distinctConsecutive, dropIndex,
+  emptyList, emptyMap, emptyQueue, enhanceMethod, enumerate, eqBy, evented, eventedDeque,
+  eventedList, eventedMap, eventedQueue, every, filter, filtering, find, first, flatMap,
+  flatMapping, flatten, groupBy, groupingBy, groupingByWith, hasCapability, hashBy, hashMap,
+  hashNumber, hashSet, hashString, immutableListOf, immutableMapOf, interceptMethods,
   intersectRanges, isIntegerRange, isValidKey, iterToMap, joining, keyBetween, keysBetween,
-  keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, map, mapOf, mapping, max,
-  maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst, nullsLast,
-  numberCompare, partition, partitioningBy, pipe, planChunks, priorityQueue, queueOf, range,
-  rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList, readonlyMap,
-  readonlyQueue, reduce, reducing, reducingWith, removalSource, removals, removalsOf, removeRange,
-  reportListenerError, reverse, reversed, rwLock, safeDeque, safeList, safeMap, safeQueue, scan,
-  semaphore, shallowEq, singletonList, singletonMap, skip, skipWhile, some, sort, stringCompare,
-  stringCompareIgnoreCase, subtractRanges, sum, summarizingNumber, summaryTree, summingNumber,
-  synchronized, synchronizedCollection, synchronizedList, synchronizedMap, synchronizedSet, take,
-  takeWhile, tap, teeing, thenComparing, toArray, toList, toMap, toSet, treeMap, treeSet, ttlCache,
-  ttlCollection, ttlMap, unionRanges, window, zip,
+  keysForDrop, last, linkedHashMap, linkedList, listOf, lruCache, lruMap, lruMemo, map, mapOf,
+  mapping, max, maxBy, min, minBy, missingRanges, nCopies, none, normalizeRanges, nullsFirst,
+  nullsLast, numberCompare, partition, partitioningBy, partsOf, pipe, planChunks, priorityQueue,
+  queueOf, range, rangeLength, rangeTo, readWriteLock, readonly, readonlyCollection, readonlyList,
+  readonlyMap, readonlyQueue, reduce, reducing, reducingWith, removalSource, removals, removalsOf,
+  removeRange, reportListenerError, reverse, reversed, rwLock, safeDeque, safeList, safeMap,
+  safeQueue, scan, semaphore, shallowEq, singletonList, singletonMap, skip, skipWhile, some, sort,
+  stringCompare, stringCompareIgnoreCase, subtractRanges, sum, summarizingNumber, summaryTree,
+  summingNumber, synchronized, synchronizedCollection, synchronizedList, synchronizedMap,
+  synchronizedSet, take, takeWhile, tap, teeing, thenComparing, toArray, toList, toMap, toSet,
+  treeMap, treeSet, ttlCache, ttlCollection, ttlMap, unionRanges, uniqueKeys, window, zip,
 } from "@mark1russell7/collections";
 ```
 
@@ -828,6 +829,13 @@ interface LockOptions {
   readonly signal?: AbortSignal | undefined;
 }
 
+/** A function that keeps its results in an LRU cache. */
+interface LruMemo<K, V> {
+  (key: K): V;
+  readonly size: () => number;
+  readonly clear: () => void;
+}
+
 /** Events emitted by Map collections. */
 interface MapEvents<K, V> {
   set: {
@@ -955,6 +963,23 @@ type OverflowHandler<T> = (context: OverflowContext<T>) => void;
  * - 'block': For async collections, wait until space is available
  */
 type OverflowPolicy = "throw" | "drop-oldest" | "drop-newest" | "reject" | "grow" | "block";
+
+/**
+ * The limit of one part of a list: a count of values, a sum of bytes, or the two.
+ *
+ * - `count` is the largest number of values in a part. It is a whole number of 1 or more.
+ * - `bytes` is the largest sum of `bytesOf` in a part. It is a finite number above 0.
+ * - `bytesOf` gives the bytes of one value. Add the bytes of a separator here, for example 1 for a comma of JSON.
+ */
+type PartsLimit<T> = {
+  readonly count: number;
+  readonly bytes?: undefined;
+  readonly bytesOf?: undefined;
+} | {
+  readonly count?: number | undefined;
+  readonly bytes: number;
+  readonly bytesOf: (value: T) => number;
+};
 
 /**
  * A point, for example the center of an item on the screen.
@@ -1286,11 +1311,11 @@ interface SummaryLocation<Leaf> {
   readonly offset: number;
 }
 
-/** A monoid as data: the identity value `empty` and an associative operation `combine`. */
-interface SummaryMonoid<Summary> {
-  readonly empty: Summary;
-  readonly combine: (left: Summary, right: Summary) => Summary;
-}
+/**
+ * A monoid as data. The field `empty` is the summary of a sequence with no leaf. The function `combine` joins the
+ * summaries of two parts, left first. It is the `Monoid` of the entry `/structure`, so one record serves a tree and `foldMap`.
+ */
+type SummaryMonoid<Summary> = Monoid<Summary>;
 
 /** One node of a tree. The functions do not change a node after they make it. */
 interface SummaryNode<Leaf, Summary> {
@@ -1531,6 +1556,18 @@ class TreeSet<T> implements NavigableSet<T> {
 interface TreeSetOptions<T> {
   compare?: Compare<T>;
   eq?: Eq<T>;
+}
+
+/**
+ * The options of `uniqueKeys`.
+ *
+ * - `separator` stands between a key and its suffix. The default is `#`.
+ * - `first` gives the first suffix that a repeated key tries: a whole number of 0 or more. The default is `copy`.
+ *   `index` is the place of the item in the list. `copy` is the count of its key up to that place, 2 for the second item.
+ */
+interface UniqueKeysOptions {
+  readonly separator?: string;
+  readonly first?: (index: number, copy: number) => number;
 }
 
 /** A function to unsubscribe from an event. */
@@ -2213,6 +2250,24 @@ function lruMap<K, V>(options: LRUOptions): Middleware<MapLike<K, V>, MapLike<K,
 }>;
 
 /**
+ * This function gives a pure function of one argument a memory of its results. An LRU cache keeps the results, so the
+ * memory has a bound.
+ *
+ * - The key is the argument, compared as a `Map` compares its keys. Two objects with the same fields are two keys.
+ * - Each read of a kept result is a use. A new result in a full cache removes the result with the oldest use.
+ * - A result of `undefined` is a result, and the cache keeps it too.
+ * - A call that throws keeps nothing, so the next call starts the function again.
+ * - The callers share one result. Give a result that no caller changes, for example a string or a readonly record.
+ * - With the bound `size`, the cache does not keep a result that is larger than the bound. The call gives it.
+ *
+ * @param make - The function. It gives the same result for the same key.
+ * @param bound - The largest count of the results, or the options of `lruCache`.
+ * @returns The function with the memory.
+ * @throws RangeError when the bound is not a positive whole number, or when the options have no bound.
+ */
+function lruMemo<K, V>(make: (key: K) => V, bound: number | LRUCacheOptions<K, V>): LruMemo<K, V>;
+
+/**
  * This function maps each element through a function.
  *
  * @example
@@ -2308,6 +2363,19 @@ function partition<T>(iterable: Iterable<T>, predicate: (value: T) => boolean): 
  * // Map<boolean, ArrayList<number>>
  */
 function partitioningBy<T>(predicate: (element: T) => boolean): Collector<T, HashMap<boolean, ArrayList<T>>, HashMap<boolean, ArrayList<T>>>;
+
+/**
+ * This function splits a list into parts, each under a limit of values or bytes. A sender with a limit for each
+ * request sends one part in each request.
+ *
+ * - The parts hold each value one time, in the order of the list. No part is empty, and an empty list has no parts.
+ * - A part ends only when the next value does not fit. No split in this order has fewer parts.
+ * - A value over the limit of bytes is alone in its part. This is the only part that can be over the limit.
+ * - A limit that is not valid, or a size that is negative or not finite, gives a `RangeError`.
+ *
+ * The function uses `bytesOf` one time for each value. For a limit of values on a lazy iterable, use `chunk`.
+ */
+function partsOf<T>(values: Iterable<T>, limit: PartsLimit<T>): T[][];
 
 /**
  * This function pipes a value through a series of transformations.
@@ -2739,6 +2807,17 @@ function ttlMap<K, V>(options: TTLOptions): Middleware<MapLike<K, V>, MapLike<K,
 /** This function gives each integer that is in one of the two sets, in the normal form. */
 function unionRanges(a: readonly IntegerRange[], b: readonly IntegerRange[]): IntegerRange[];
 
+/**
+ * This function makes the keys of a list unique. A renderer that keys the children of a list needs one key for each child.
+ *
+ * - The result has one key for each key of the list, in the same order, and no key two times.
+ * - The first item of a key keeps the key. Each next item gets the key with a suffix, for example `a#2`.
+ * - A suffixed key is not the own key of a different item. For `a`, `a` and `a#2`, the second item gets `a#3`.
+ * - The same list gives the same keys.
+ * - A `first` that is not a whole number of 0 or more gives a `RangeError`.
+ */
+function uniqueKeys(keys: Iterable<string>, options?: UniqueKeysOptions): string[];
+
 /** This function makes a sliding window of specified size. */
 function window<T>(iterable: Iterable<T>, size: number): Generator<T[]>;
 
@@ -2878,15 +2957,16 @@ function visualizeDAG<TNode extends DAGNode>(dag: DependencyDAG<TNode>): string;
 ```ts
 import {
   type AlternativePath, type AlternativePaths, type AlternativePathsOptions, type Antichain,
-  type ComponentHeightsOptions, type CriticalPath, type HittingSet, type HittingSetChoice,
-  type HittingSetOptions, type ListSchedule, type ListScheduleOptions, NUMBER_RING,
-  type OrderedRing, type PathEdge, type PathSetReliability, type PathSetReliabilityOptions,
-  type PeriodSchedule, type PeriodScheduleOptions, type PeriodTask, type ReliabilityEdge,
-  type ReliabilityOptions, type ReliabilityPath, STOP_ORDER_EXACT_LIMIT, type ScheduleProblem,
-  type ScheduleTask, type ScheduledTask, type ShortestPath, type ShortestPathOptions,
-  type StopOrder, type StopOrderInput, type StopOrderOptions, type StopVisit, type StopWindow,
-  type StrongComponents, type TaskTimes, type TwoTerminalReliability, type WeightedEdge,
-  type WeightedPath, alternativePaths, componentHeights, criticalPath, cyclicComponents,
+  type ComponentHeightsOptions, type CriticalPath, type DirectedCycle, type HittingSet,
+  type HittingSetChoice, type HittingSetOptions, type ListSchedule, type ListScheduleOptions,
+  NUMBER_RING, type OrderedRing, type PathEdge, type PathSetReliability,
+  type PathSetReliabilityOptions, type PeriodSchedule, type PeriodScheduleOptions, type PeriodTask,
+  type ReliabilityEdge, type ReliabilityOptions, type ReliabilityPath, STOP_ORDER_EXACT_LIMIT,
+  type ScheduleProblem, type ScheduleTask, type ScheduledTask, type ShortestPath,
+  type ShortestPathOptions, type StopOrder, type StopOrderInput, type StopOrderOptions,
+  type StopVisit, type StopWindow, type StrongComponents, type TaskTimes,
+  type TwoTerminalReliability, type WeightedEdge, type WeightedPath, alternativePaths,
+  componentHeights, criticalPath, cycleThrough, cyclicComponents, directedCycles,
   hubBreadthFirstOrder, listSchedule, maxWeightAntichain, minimumHittingSet, pathSetReliability,
   periodSchedule, postorder, reachableCompact, shortestPath, stopOrder, strongComponentsCompact,
   stronglyConnectedComponents, twoTerminalReliability,
@@ -2937,6 +3017,12 @@ type CriticalPath<K> = {
   readonly times: ReadonlyMap<K, TaskTimes>;
   readonly path: readonly K[];
 } | ScheduleProblem<K>;
+
+/** A cycle of a directed graph: the nodes of its component, and one shortest way around. */
+interface DirectedCycle<Id> {
+  readonly nodes: readonly Id[];
+  readonly path: readonly Id[];
+}
 
 /**
  * The result of `minimumHittingSet`.
@@ -3096,14 +3182,15 @@ interface ReliabilityPath<N> {
 const STOP_ORDER_EXACT_LIMIT = 16;
 
 /** A problem in the tasks that stops each schedule. */
-type ScheduleProblem<K> = {
+type ScheduleProblem<K> =
+{
   readonly kind: "duplicate";
   readonly task: K;
-} | {
+} |   {
   readonly kind: "missing";
   readonly task: K;
   readonly dependency: K;
-} | {
+} |   {
   readonly kind: "cycle";
   readonly cycle: readonly K[];
 };
@@ -3314,6 +3401,24 @@ function componentHeights(components: StrongComponents, start: ArrayLike<number>
 function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
 
 /**
+ * This function gives a shortest cycle through the node `start` of a directed graph. The result is `undefined` when
+ * `start` is on no cycle.
+ *
+ * - The first item and the last item of the cycle are `start`. An edge from `start` to itself gives `[start, start]`.
+ * - The search is breadth-first from `start`, and it stops at the first way back. So it calls `successors` at most one
+ *   time for each node that `start` reaches, and for no other node. A check of one node does not read the full graph.
+ * - Of two cycles with the same length, the result is the cycle that the order of `successors` gives first.
+ * - The function compares the nodes as a `Map` compares its keys.
+ *
+ * The time is linear in the count of the edges that the search reads.
+ *
+ * @param start - The node that the cycle goes through.
+ * @param successors - The function that gives the nodes that an edge from a node reaches.
+ * @returns The nodes of the cycle in the order of its edges, or `undefined`.
+ */
+function cycleThrough<Id>(start: Id, successors: (node: Id) => Iterable<Id>): Id[] | undefined;
+
+/**
  * This function tells which strongly connected components have a cycle. Such a component has two or more nodes, or one
  * node with an edge to itself.
  *
@@ -3326,6 +3431,23 @@ function criticalPath<K>(tasks: Iterable<ScheduleTask<K>>): CriticalPath<K>;
  * @returns One flag for each component, by the index of the component: `true` for a component with a cycle.
  */
 function cyclicComponents(components: StrongComponents, start: ArrayLike<number>, targets: ArrayLike<number>): boolean[];
+
+/**
+ * This function gives the cycles of a directed graph: one for each strongly connected component that has a cycle. Use
+ * it to tell a person which tasks wait on each other, and on which way.
+ *
+ * - The order of the cycles is the order of `stronglyConnectedComponents`: the deepest component is first.
+ * - A component can have more cycles than one. The result has a shortest cycle through its first node only.
+ * - A successor that is not in `nodes` is not an edge. An edge from a node to itself is a cycle of one node.
+ * - The function calls `successors` one time for each node.
+ *
+ * The time is linear in the count of the nodes and the edges. A graph with no cycle gives an empty list.
+ *
+ * @param nodes - The nodes. Their order gives the order of the search, and the order in each component.
+ * @param successors - The function that gives the nodes that an edge from a node reaches.
+ * @returns One cycle for each component with a cycle.
+ */
+function directedCycles<Id>(nodes: Iterable<Id>, successors: (node: Id) => Iterable<Id>): DirectedCycle<Id>[];
 
 /**
  * This function gives a breadth-first order of the nodes `0` to `n - 1` of an undirected weighted graph.
@@ -3623,6 +3745,1245 @@ type Stacked<L extends readonly unknown[]> = L extends readonly [...unknown[], i
  * @returns A function that wraps a base in the layers
  */
 function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Composed<L>;
+```
+
+## `@mark1russell7/collections/structure`
+
+```ts
+import {
+  BAGS, BAG_ITEMS, BAG_JOIN, BAG_JSON, BAG_TO_HASH_SET, BAG_TO_TREE_SET, type Bag, COUNTS,
+  COUNT_ADD, type Decoded, type Draw, HASH_SETS, HASH_SET_INTERSECTION, HASH_SET_ITEMS,
+  HASH_SET_JSON, HASH_SET_LATTICE, HASH_SET_UNION, LISTS, LIST_JOIN, LIST_JSON, LIST_LENGTH,
+  LIST_MONAD, LIST_TO_BAG, LIST_TO_HASH_SET, LIST_TO_TREE_SET, type Lattice, type ListMonad,
+  type ListMonoid, type Monoid, OBJECTS, OBJECT_JSON, OBJECT_MERGE, OBJECT_TO_PAIRS, OBJECT_VALUES,
+  PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN, type Pair, RANGE_SETS, RANGE_SET_INTERSECTION, RANGE_SET_JSON,
+  RANGE_SET_LATTICE, RANGE_SET_UNION, type Semigroup, TEXTS, TREE_SETS, TREE_SET_INTERSECTION,
+  TREE_SET_ITEMS, TREE_SET_JSON, TREE_SET_LATTICE, TREE_SET_UNION, TYPES, type Table, bagMonoid,
+  bagOf, countMonoid, foldMap, last, listMonad, listMonoid, mapBag, mapKeys, mapSet, mapValues,
+  objectMonoid, objectOf, pairsOf, rangeLattice, setLattice, setOf, setOfBag, unionMonoid, valueAt,
+} from "@mark1russell7/collections/structure";
+```
+
+```ts
+/** The domain of the bags of texts. A sample has up to four items, and some counts are near the largest one. */
+const BAGS: {
+  readonly name: "Bag";
+  readonly description: "the plain objects from texts to counts of 1 or more";
+  readonly exact: true;
+  readonly equals: (a: Bag, b: Bag) => boolean;
+  readonly contains: (a: Bag) => boolean;
+  readonly sample: (random: Draw) => Bag;
+  readonly show: (a: Bag) => string;
+};
+
+/** The functor of the bags over their items. The counts of items that become equal are added. */
+const BAG_ITEMS: {
+  readonly level: "functor";
+  readonly name: "Bag items";
+  readonly carrier: typeof BAGS;
+  readonly map: {
+    readonly name: "mapBag";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Bag, f: (item: string) => string) => Bag;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The commutative monoid of the bags under the merge with a sum. */
+const BAG_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Bag (+)";
+  readonly carrier: typeof BAGS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: Bag, b: Bag) => Bag;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "{}";
+    readonly arity: 0;
+    readonly value: Bag;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "idempotent";
+    readonly arguments: readonly [{
+      readonly a: 1;
+    }];
+    readonly note: "a join of a bag with itself has each count two times";
+  }];
+};
+
+/** The bags as objects of JSON. The decoder refuses a count of 0, because a bag has no key for an item that does not occur. */
+const BAG_JSON: {
+  readonly level: "codec";
+  readonly name: "Bag as JSON";
+  readonly carrier: typeof BAGS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => Bag;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Bag>;
+  };
+  readonly foreign: readonly [null, 1, "a", readonly ["a"], readonly [], {
+    readonly a: 0;
+  }, {
+    readonly a: -1;
+  }, {
+    readonly a: 1.5;
+  }, {
+    readonly a: "1";
+  }, {
+    readonly a: 1;
+    readonly b: null;
+  }, {
+    readonly a: 9007199254740992;
+  }];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The HashSet of a bag. The map changes a join of bags to a union, and loses the counts. */
+const BAG_TO_HASH_SET: {
+  readonly level: "homomorphism";
+  readonly name: "Bag → HashSet";
+  readonly carrier: typeof BAGS;
+  readonly source: typeof BAG_JOIN;
+  readonly target: typeof HASH_SET_UNION;
+  readonly map: {
+    readonly name: "setOfBag";
+    readonly symbol: "setOfBag";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The TreeSet of a bag. The map changes a join of bags to a union, and loses the counts. */
+const BAG_TO_TREE_SET: {
+  readonly level: "homomorphism";
+  readonly name: "Bag → TreeSet";
+  readonly carrier: typeof BAGS;
+  readonly source: typeof BAG_JOIN;
+  readonly target: typeof TREE_SET_UNION;
+  readonly map: {
+    readonly name: "setOfBag";
+    readonly symbol: "setOfBag";
+    readonly arity: 1;
+    readonly apply: (a: Bag) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** A bag of texts: each item with its count, which is an integer of 1 or more. An item that does not occur has no key. */
+type Bag = Table<number>;
+
+/** The domain of the counts: the integers from 0 to `Number.MAX_SAFE_INTEGER`. */
+const COUNTS: {
+  readonly name: "Count";
+  readonly description: "the integers from 0 to the largest safe integer";
+  readonly exact: true;
+  readonly equals: (a: number, b: number) => boolean;
+  readonly contains: (a: number) => boolean;
+  readonly sample: (random: Draw) => number;
+  readonly show: (a: number) => string;
+};
+
+/** The commutative monoid of the counts under the sum of `countMonoid`. */
+const COUNT_ADD: {
+  readonly level: "monoid";
+  readonly name: "Count (+)";
+  readonly carrier: typeof COUNTS;
+  readonly op: {
+    readonly name: "add";
+    readonly symbol: "+";
+    readonly arity: 2;
+    readonly apply: (a: number, b: number) => number;
+  };
+  readonly identity: {
+    readonly name: "zero";
+    readonly symbol: "0";
+    readonly arity: 0;
+    readonly value: 0;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+/** The result of a decoder: a value, or the reason of a refusal. It is the `Result` of `@mark1russell7/optional`. */
+type Decoded<T> = Result<T, string>;
+
+/** The seeded draws that a sampler reads. A `Random` of `@mark1russell7/rigor-generators` has these methods. */
+interface Draw {
+  chance(p: number): boolean;
+  pick<T>(values: readonly T[]): T;
+  int(min: number, max: number): number;
+}
+
+/** The domain of the HashSets of texts. */
+const HASH_SETS: {
+  readonly name: "HashSet";
+  readonly description: "the finite sets of texts in a HashSet";
+  readonly exact: true;
+  readonly equals: (a: HashSet<string>, b: HashSet<string>) => boolean;
+  readonly contains: (a: HashSet<string>) => boolean;
+  readonly sample: (random: Draw) => HashSet<string>;
+  readonly show: (a: HashSet<string>) => string;
+};
+
+/** The HashSets under the intersection. It has no identity, because no finite set has each text. */
+const HASH_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "HashSet (∩)";
+  readonly carrier: typeof HASH_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+/** The functor of the HashSets over their items. Items that become equal are one item. */
+const HASH_SET_ITEMS: {
+  readonly level: "functor";
+  readonly name: "HashSet items";
+  readonly carrier: typeof HASH_SETS;
+  readonly map: {
+    readonly name: "mapSet";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, f: (item: string) => string) => HashSet<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The HashSets as sorted arrays of JSON. Each set has one array, and the decoder refuses each other array. */
+const HASH_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "HashSet as JSON";
+  readonly carrier: typeof HASH_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: HashSet<string>) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<HashSet<string>>;
+  };
+  readonly foreign: typeof FOREIGN;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The lattice of the HashSets under the intersection and the union, with the order of the subsets. */
+const HASH_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "HashSet (∩, ∪)";
+  readonly carrier: typeof HASH_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => boolean;
+  };
+  readonly meet: typeof HASH_SET_INTERSECTION;
+  readonly join: typeof HASH_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+/** The commutative monoid of the HashSets under the union. Each read of the empty set gives a new one. */
+const HASH_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "HashSet (∪)";
+  readonly carrier: typeof HASH_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: HashSet<string>, b: HashSet<string>) => HashSet<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: HashSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+/** The domain of the lists of texts. A sample has up to five items. */
+const LISTS: {
+  readonly name: "List";
+  readonly description: "the arrays of texts, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly string[], b: readonly string[]) => boolean;
+  readonly contains: (a: readonly string[]) => boolean;
+  readonly sample: (random: Draw) => readonly string[];
+  readonly show: (a: readonly string[]) => string;
+};
+
+/** The monoid of the lists under the join. The order of the items stays, so the join does not commute. */
+const LIST_JOIN: {
+  readonly level: "monoid";
+  readonly name: "List (++)";
+  readonly carrier: typeof LISTS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], b: readonly string[]) => readonly string[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly string[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly ["a"], readonly ["b"]];
+    readonly note: "the order of the items stays";
+  }, {
+    readonly law: "idempotent";
+    readonly arguments: readonly [readonly ["a"]];
+    readonly note: "a join keeps each copy of an item";
+  }];
+};
+
+/** The lists as arrays of JSON. */
+const LIST_JSON: {
+  readonly level: "codec";
+  readonly name: "List as JSON";
+  readonly carrier: typeof LISTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<readonly string[]>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, {
+    readonly length: 0;
+  }, readonly [1], readonly ["a", null], readonly [readonly ["a"]]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The length of a list. The length of a join is the sum of the lengths. */
+const LIST_LENGTH: {
+  readonly level: "homomorphism";
+  readonly name: "List → Count";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof COUNT_ADD;
+  readonly map: {
+    readonly name: "length";
+    readonly symbol: "length";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => number;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The monad of the lists. A map keeps the length, and a `flatMap` joins the list of each item. */
+const LIST_MONAD: {
+  readonly level: "monad";
+  readonly name: "List";
+  readonly carrier: typeof LISTS;
+  readonly element: typeof TEXTS;
+  readonly map: {
+    readonly name: "map";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => string) => readonly string[];
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly of: {
+    readonly name: "of";
+    readonly symbol: "of";
+    readonly arity: 1;
+    readonly apply: (item: string) => readonly string[];
+  };
+  readonly flatMap: {
+    readonly name: "flatMap";
+    readonly symbol: "flatMap";
+    readonly arity: 2;
+    readonly apply: (a: readonly string[], f: (item: string) => readonly string[]) => readonly string[];
+  };
+  readonly arrows: readonly [{
+    readonly name: "letters";
+    readonly symbol: "letters";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "marked";
+    readonly symbol: "marked";
+    readonly arity: 1;
+    readonly apply: (a: string) => readonly string[];
+  }, {
+    readonly name: "none";
+    readonly symbol: "none";
+    readonly arity: 1;
+    readonly apply: () => readonly string[];
+  }];
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+    readonly unitLeft: true;
+    readonly unitRight: true;
+    readonly flatMapAssociative: true;
+    readonly mapAgrees: true;
+  };
+};
+
+/** The bag of a list. The map keeps the join and loses the order of the items. */
+const LIST_TO_BAG: {
+  readonly level: "homomorphism";
+  readonly name: "List → Bag";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof BAG_JOIN;
+  readonly map: {
+    readonly name: "bagOf";
+    readonly symbol: "bagOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => Bag;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The HashSet of a list. The map changes a join of lists to a union, and loses the order and the copies of the items. */
+const LIST_TO_HASH_SET: {
+  readonly level: "homomorphism";
+  readonly name: "List → HashSet";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof HASH_SET_UNION;
+  readonly map: {
+    readonly name: "setOf";
+    readonly symbol: "setOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => HashSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The TreeSet of a list. The map changes a join of lists to a union, and loses the order and the copies of the items. */
+const LIST_TO_TREE_SET: {
+  readonly level: "homomorphism";
+  readonly name: "List → TreeSet";
+  readonly carrier: typeof LISTS;
+  readonly source: typeof LIST_JOIN;
+  readonly target: typeof TREE_SET_UNION;
+  readonly map: {
+    readonly name: "setOf";
+    readonly symbol: "setOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly string[]) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** Two operations that go together: the largest value below two values, and the smallest value above them. */
+interface Lattice<T> {
+  readonly meet: (left: T, right: T) => T;
+  readonly join: (left: T, right: T) => T;
+}
+
+/** The container of a list: one value in a list, a function on each item, and a function that gives a list for each item. */
+interface ListMonad {
+  readonly of: <A>(item: A) => readonly A[];
+  readonly map: <A, B>(items: Iterable<A>, f: (item: A) => B) => readonly B[];
+  readonly flatMap: <A, B>(items: Iterable<A>, f: (item: A) => Iterable<B>) => readonly B[];
+}
+
+/** The monoid of the lists. Its join reads any two iterables and gives an array. */
+interface ListMonoid<T> extends Monoid<readonly T[]> {
+  readonly combine: (left: Iterable<T>, right: Iterable<T>) => readonly T[];
+}
+
+/** A semigroup with an empty value. `combine(empty, a)` and `combine(a, empty)` are equal to `a`. */
+interface Monoid<T> extends Semigroup<T> {
+  readonly empty: T;
+}
+
+/** The domain of the objects with texts as values. The order of the keys does not make two objects different. */
+const OBJECTS: {
+  readonly name: "Object";
+  readonly description: "the plain objects from texts to texts, with no order of the keys";
+  readonly exact: true;
+  readonly equals: (a: Table<string>, b: Table<string>) => boolean;
+  readonly contains: (a: Table<string>) => boolean;
+  readonly sample: (random: Draw) => Table<string>;
+  readonly show: (a: Table<string>) => string;
+};
+
+/** The objects as objects of JSON. */
+const OBJECT_JSON: {
+  readonly level: "codec";
+  readonly name: "Object as JSON";
+  readonly carrier: typeof OBJECTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => Table<string>;
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Table<string>>;
+  };
+  readonly foreign: readonly [null, "a", 1, readonly [], readonly [readonly ["a", "b"]], {
+    readonly a: 1;
+  }, {
+    readonly a: "b";
+    readonly c: null;
+  }, {
+    readonly a: {
+      readonly b: "c";
+    };
+  }];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The monoid of the objects under the merge that keeps the last value. */
+const OBJECT_MERGE: {
+  readonly level: "monoid";
+  readonly name: "Object (merge)";
+  readonly carrier: typeof OBJECTS;
+  readonly op: {
+    readonly name: "merge";
+    readonly symbol: "◁";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, b: Table<string>) => Table<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "{}";
+    readonly arity: 0;
+    readonly value: Table<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [{
+      readonly a: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the last value of a key stays";
+  }];
+};
+
+/** The sorted pairs of an object, with `objectOf` as the way back. */
+const OBJECT_TO_PAIRS: {
+  readonly level: "structure-map";
+  readonly name: "Object → Pairs";
+  readonly carrier: typeof OBJECTS;
+  readonly source: typeof OBJECT_MERGE;
+  readonly target: typeof PAIR_JOIN;
+  readonly map: {
+    readonly name: "pairsOf";
+    readonly symbol: "pairsOf";
+    readonly arity: 1;
+    readonly apply: (a: Table<string>) => readonly Pair<string>[];
+  };
+  readonly back: {
+    readonly name: "pairsOf back";
+    readonly symbol: "pairsOf⁻¹";
+    readonly arity: 1;
+    readonly apply: (pairs: readonly Pair<string>[]) => Table<string> | undefined;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsIdentities: true;
+    readonly injective: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "keepsOperations";
+    readonly arguments: readonly [{
+      readonly b: "1";
+    }, {
+      readonly a: "2";
+    }];
+    readonly note: "the pairs of a merge are sorted, and a join of two lists is not";
+  }];
+};
+
+/** The functor of the objects over their values. The keys stay. */
+const OBJECT_VALUES: {
+  readonly level: "functor";
+  readonly name: "Object values";
+  readonly carrier: typeof OBJECTS;
+  readonly map: {
+    readonly name: "mapValues";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Table<string>, f: (value: string) => string) => Table<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The domain of the lists of pairs. A key can occur more than one time. */
+const PAIRS: {
+  readonly name: "Pairs";
+  readonly description: "the arrays of pairs of a key and a value, with their order";
+  readonly exact: true;
+  readonly equals: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => boolean;
+  readonly contains: (a: readonly Pair<string>[]) => boolean;
+  readonly sample: (random: Draw) => readonly Pair<string>[];
+  readonly show: (a: readonly Pair<string>[]) => string;
+};
+
+/** The object of a list of pairs, where the last value of a key stays. The object of a join is the merge of the objects. */
+const PAIRS_TO_OBJECT: {
+  readonly level: "homomorphism";
+  readonly name: "Pairs → Object";
+  readonly carrier: typeof PAIRS;
+  readonly source: typeof PAIR_JOIN;
+  readonly target: typeof OBJECT_MERGE;
+  readonly map: {
+    readonly name: "objectOf";
+    readonly symbol: "objectOf";
+    readonly arity: 1;
+    readonly apply: (a: readonly Pair<string>[]) => Table<string>;
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
+/** The monoid of the lists of pairs under the join. */
+const PAIR_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Pairs (++)";
+  readonly carrier: typeof PAIRS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: readonly Pair<string>[], b: readonly Pair<string>[]) => readonly Pair<string>[];
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: readonly Pair<string>[];
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+/** A key and its value. */
+type Pair<V> = readonly [key: string, value: V];
+
+/** The domain of the range sets in their normal form. A sample has integers from -8 to 12, so two samples frequently overlap. */
+const RANGE_SETS: {
+  readonly name: "RangeSet";
+  readonly description: "the finite sets of safe integers, as sorted ranges with a gap between each two";
+  readonly exact: true;
+  readonly equals: (a: RangeSet, b: RangeSet) => boolean;
+  readonly contains: (a: RangeSet) => boolean;
+  readonly sample: (random: Draw) => RangeSet;
+  readonly show: (a: RangeSet) => string;
+};
+
+/** The range sets under the intersection. */
+const RANGE_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "RangeSet (∩)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => RangeSet;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+/** The range sets as arrays of JSON. The decoder refuses ranges that are not in the normal form. */
+const RANGE_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "RangeSet as JSON";
+  readonly carrier: typeof RANGE_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: RangeSet) => readonly {
+      readonly [field: string]: number;
+    }[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<RangeSet>;
+  };
+  readonly foreign: readonly [null, {}, readonly [null], readonly [{
+    readonly start: 1;
+  }], readonly [{
+    readonly start: 1;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 2;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 0.5;
+    readonly end: 1;
+  }], readonly [{
+    readonly start: 0;
+    readonly end: 1;
+    readonly step: 1;
+  }], readonly [{
+    readonly start: 0;
+    readonly end: 1;
+  }, {
+    readonly start: 1;
+    readonly end: 2;
+  }], readonly [{
+    readonly start: 4;
+    readonly end: 5;
+  }, {
+    readonly start: 0;
+    readonly end: 1;
+  }]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The lattice of the range sets under the intersection and the union, with the order of the subsets. */
+const RANGE_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "RangeSet (∩, ∪)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => boolean;
+  };
+  readonly meet: typeof RANGE_SET_INTERSECTION;
+  readonly join: typeof RANGE_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+/** The commutative monoid of the range sets under the union. */
+const RANGE_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "RangeSet (∪)";
+  readonly carrier: typeof RANGE_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: RangeSet, b: RangeSet) => RangeSet;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: RangeSet;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+/** An operation that joins two values. `combine` must be associative. */
+interface Semigroup<T> {
+  readonly combine: (left: T, right: T) => T;
+}
+
+/** The domain of the texts. A sample is an edge value or up to three letters, so two samples are frequently equal. */
+const TEXTS: {
+  readonly name: "Text";
+  readonly description: "the strings, unit by unit";
+  readonly exact: true;
+  readonly equals: (a: string, b: string) => boolean;
+  readonly contains: (a: string) => boolean;
+  readonly sample: (random: Draw) => string;
+  readonly show: (a: string) => string;
+};
+
+/** The domain of the TreeSets of texts. Its order is by the code units of the texts. */
+const TREE_SETS: {
+  readonly name: "TreeSet";
+  readonly description: "the finite sets of texts in a TreeSet";
+  readonly exact: true;
+  readonly equals: (a: TreeSet<string>, b: TreeSet<string>) => boolean;
+  readonly contains: (a: TreeSet<string>) => boolean;
+  readonly sample: (random: Draw) => TreeSet<string>;
+  readonly show: (a: TreeSet<string>) => string;
+};
+
+/** The TreeSets under the intersection. It has no identity, because no finite set has each text. */
+const TREE_SET_INTERSECTION: {
+  readonly level: "semigroup";
+  readonly name: "TreeSet (∩)";
+  readonly carrier: typeof TREE_SETS;
+  readonly op: {
+    readonly name: "intersection";
+    readonly symbol: "∩";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => TreeSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+  };
+};
+
+/** The functor of the TreeSets over their items. Items that become equal are one item. */
+const TREE_SET_ITEMS: {
+  readonly level: "functor";
+  readonly name: "TreeSet items";
+  readonly carrier: typeof TREE_SETS;
+  readonly map: {
+    readonly name: "mapSet";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, f: (item: string) => string) => TreeSet<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
+/** The TreeSets as sorted arrays of JSON. Each set has one array, and the decoder refuses each other array. */
+const TREE_SET_JSON: {
+  readonly level: "codec";
+  readonly name: "TreeSet as JSON";
+  readonly carrier: typeof TREE_SETS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: TreeSet<string>) => readonly string[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<TreeSet<string>>;
+  };
+  readonly foreign: typeof FOREIGN;
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The lattice of the TreeSets under the intersection and the union, with the order of the subsets. */
+const TREE_SET_LATTICE: {
+  readonly level: "lattice";
+  readonly name: "TreeSet (∩, ∪)";
+  readonly carrier: typeof TREE_SETS;
+  readonly leq: {
+    readonly name: "isSubset";
+    readonly symbol: "⊆";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => boolean;
+  };
+  readonly meet: typeof TREE_SET_INTERSECTION;
+  readonly join: typeof TREE_SET_UNION;
+  readonly claims: {
+    readonly reflexive: true;
+    readonly antisymmetric: true;
+    readonly transitive: true;
+    readonly meetAgrees: true;
+    readonly joinAgrees: true;
+    readonly meetAbsorbs: true;
+    readonly joinAbsorbs: true;
+    readonly distributive: true;
+  };
+};
+
+/** The commutative monoid of the TreeSets under the union. Each read of the empty set gives a new one. */
+const TREE_SET_UNION: {
+  readonly level: "monoid";
+  readonly name: "TreeSet (∪)";
+  readonly carrier: typeof TREE_SETS;
+  readonly op: {
+    readonly name: "union";
+    readonly symbol: "∪";
+    readonly arity: 2;
+    readonly apply: (a: TreeSet<string>, b: TreeSet<string>) => TreeSet<string>;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "∅";
+    readonly arity: 0;
+    readonly value: TreeSet<string>;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly commutative: true;
+    readonly idempotent: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+};
+
+/** The types of this library, in the form that `checkPackage` of `@mark1russell7/structures/catalog` reads. The tests here check each law. */
+const TYPES: readonly [{
+  readonly name: "List";
+  readonly domain: typeof LISTS;
+  readonly codecs: readonly [typeof LIST_JSON];
+  readonly structures: readonly [typeof LIST_JOIN, typeof LIST_MONAD];
+  readonly maps: readonly [typeof LIST_LENGTH, typeof LIST_TO_BAG, typeof LIST_TO_HASH_SET, typeof LIST_TO_TREE_SET];
+}, {
+  readonly name: "Object";
+  readonly domain: typeof OBJECTS;
+  readonly codecs: readonly [typeof OBJECT_JSON];
+  readonly structures: readonly [typeof OBJECT_MERGE, typeof OBJECT_VALUES, typeof PAIR_JOIN];
+  readonly maps: readonly [typeof PAIRS_TO_OBJECT, typeof OBJECT_TO_PAIRS];
+}, {
+  readonly name: "Bag";
+  readonly domain: typeof BAGS;
+  readonly codecs: readonly [typeof BAG_JSON];
+  readonly structures: readonly [typeof BAG_JOIN, typeof BAG_ITEMS];
+  readonly maps: readonly [typeof BAG_TO_HASH_SET, typeof BAG_TO_TREE_SET];
+}, {
+  readonly name: "HashSet";
+  readonly domain: typeof HASH_SETS;
+  readonly codecs: readonly [typeof HASH_SET_JSON];
+  readonly structures: readonly [typeof HASH_SET_LATTICE, typeof HASH_SET_ITEMS];
+  readonly maps: readonly [];
+}, {
+  readonly name: "TreeSet";
+  readonly domain: typeof TREE_SETS;
+  readonly codecs: readonly [typeof TREE_SET_JSON];
+  readonly structures: readonly [typeof TREE_SET_LATTICE, typeof TREE_SET_ITEMS];
+  readonly maps: readonly [];
+}, {
+  readonly name: "RangeSet";
+  readonly domain: typeof RANGE_SETS;
+  readonly codecs: readonly [typeof RANGE_SET_JSON];
+  readonly structures: readonly [typeof RANGE_SET_LATTICE];
+  readonly maps: readonly [];
+}];
+
+/**
+ * An object that is a table from texts to values. Its keys are the own enumerable text keys. A key of a symbol and an
+ * inherited name, for example `constructor`, are not keys of the table.
+ */
+interface Table<V> {
+  readonly [key: string]: V;
+}
+
+/** The monoid of the bags. The join is the merge of two objects with the sum of the counts, and it commutes. */
+const bagMonoid: Monoid<Bag>;
+
+/**
+ * This function gives the bag of a list: the count of each item. The order of the items does not change the bag.
+ *
+ * @example
+ * bagOf(["tea", "milk", "tea"]); // { tea: 2, milk: 1 }
+ */
+function bagOf(items: Iterable<string>): Bag;
+
+/**
+ * The sum of two counts. A sum stops at `Number.MAX_SAFE_INTEGER`, so each result is an exact integer and the order of
+ * the additions does not change it.
+ */
+const countMonoid: Monoid<number>;
+
+/**
+ * This function changes each item to a summary and joins the summaries, the first item first. It reads any iterable: an
+ * array, a list of this package, a summary tree or a set.
+ *
+ * The fold of a join is the join of the folds. A fold reads each item again after an edit. A summary tree with the same
+ * monoid, and with `f` as its `measure`, keeps the result current for each edit in logarithmic time.
+ *
+ * @param monoid - The empty summary and the join of two summaries.
+ * @param items - The items, in order.
+ * @param f - The summary of one item.
+ * @returns The summary of all the items, or `monoid.empty` for no item.
+ *
+ * @example
+ * const sum = { empty: 0, combine: (a: number, b: number) => a + b };
+ * foldMap(sum, ["one", "three"], (word) => word.length); // 8
+ */
+function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
+
+/**
+ * The join that keeps the last value. The merge of two objects with it is the spread `{ ...left, ...right }`.
+ *
+ * @example
+ * objectMonoid<number>(last).combine({ a: 1 }, { a: 2 }); // { a: 2 }
+ */
+const last: Semigroup<any>;
+
+/**
+ * The functor and the monad of the list. Each function reads any iterable and gives an array.
+ *
+ * @example
+ * listMonad.map([1, 2], (n) => n * 10); // [10, 20]
+ * listMonad.flatMap(["ab", "c"], (word) => word); // ["a", "b", "c"]
+ */
+const listMonad: ListMonad;
+
+/**
+ * This function gives the monoid of the lists: the join puts the items of the right list after the items of the left
+ * list. The join reads any iterable and gives an array. It copies the two lists, so a fold of many lists with it takes
+ * quadratic time. `listMonad.flatMap` joins many lists in linear time.
+ *
+ * @example
+ * listMonoid<number>().combine([1, 2], [3]); // [1, 2, 3]
+ */
+function listMonoid<T>(): ListMonoid<T>;
+
+/**
+ * This function changes each item of a bag. The counts of items that become equal are added, so the bag of a mapped list
+ * is the mapped bag of the list.
+ *
+ * @example
+ * mapBag({ ab: 1, ac: 2 }, (item) => item.slice(0, 1)); // { a: 3 }
+ */
+function mapBag(bag: Bag, f: (item: string) => string): Bag;
+
+/**
+ * This function changes each key of an object. When two keys become equal, their values join with `values`, in the
+ * order of the old keys by code units. So the order of the inserts does not change the result.
+ *
+ * With a join that commutes, two maps are equal to one map of the two functions together, and the map keeps the merge.
+ * With `last`, these two laws hold only when no keys become equal.
+ *
+ * @example
+ * mapKeys({ ab: 1, ac: 2, b: 3 }, (key) => key.slice(0, 1), countMonoid); // { a: 3, b: 3 }
+ */
+function mapKeys<V>(object: Table<V>, f: (key: string) => string, values: Semigroup<V>): Table<V>;
+
+/**
+ * This function makes the set of the results of `f`. The function `f` gets the item only. Items that become equal are
+ * one item in the result.
+ */
+function mapSet<A, B, S extends Set<B>>(make: () => S & Set<B>, items: ReadonlySet<A>, f: (item: A) => NoInfer<B>): S;
+
+/**
+ * This function changes each value of an object, and keeps the keys. The function `f` gets the value only.
+ *
+ * @example
+ * mapValues({ a: 1, b: 2 }, (n) => n * 10); // { a: 10, b: 20 }
+ */
+function mapValues<A, B>(object: Table<A>, f: (value: A) => B): Table<B>;
+
+/**
+ * This function gives the monoid of the objects under the merge. A key of one object keeps its value. A key of the two
+ * objects gets the join of its two values, left first. The empty value is the object with no key.
+ *
+ * @param values - The join of the values. With `last`, the merge is the spread of the two objects.
+ *
+ * @example
+ * objectMonoid(countMonoid).combine({ a: 1, b: 1 }, { a: 2 }); // { a: 3, b: 1 }
+ */
+function objectMonoid<V>(values: Semigroup<V>): Monoid<Table<V>>;
+
+/**
+ * This function makes an object from pairs. The values of one key join with `values`, in the order of the pairs. The
+ * default keeps the last value.
+ *
+ * Each key becomes an own key, so the keys `__proto__` and `constructor` are safe: they change no prototype. The object
+ * lists its keys in the order of the language. The keys that are array indexes come first, from small to large. The other
+ * keys come after them, in the order of their first pair.
+ *
+ * @example
+ * objectOf([["a", 1], ["b", 2], ["a", 3]]); // { a: 3, b: 2 }
+ * objectOf([["a", 1], ["b", 2], ["a", 3]], countMonoid); // { a: 4, b: 2 }
+ */
+function objectOf<V>(pairs: Iterable<Pair<V>>, values?: Semigroup<V>): Table<V>;
+
+/**
+ * This function gives the pairs of an object, sorted by the UTF-16 code units of the keys. The order of the inserts
+ * does not change the result, so two equal objects give two equal lists. `objectOf` is the way back.
+ *
+ * @example
+ * pairsOf({ b: 2, a: 1, 10: 0 }); // [["10", 0], ["a", 1], ["b", 2]]
+ */
+function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
+
+/** The lattice of the range sets: `join` is `unionRanges`, and `meet` is `intersectRanges`. */
+const rangeLattice: Lattice<RangeSet>;
+
+/**
+ * This function gives the lattice of a set type: `join` is the union, and `meet` is the intersection. Each operation
+ * makes a new set and changes no input. The two inputs must have the equality or the order of the sets of `make`.
+ *
+ * @example
+ * const { meet, join } = setLattice(() => hashSet<number>());
+ * join(hashSet([1, 2]), hashSet([2, 3])); // the set 1, 2, 3
+ * meet(hashSet([1, 2]), hashSet([2, 3])); // the set 2
+ */
+function setLattice<S extends Set<any>>(make: () => S): Lattice<S>;
+
+/**
+ * This function makes a set from items. The parameter `make` gives an empty set, so the caller selects the type of the
+ * set and its equality or its order.
+ *
+ * @example
+ * setOf(() => treeSet<number>(), [3, 1, 3]); // the set 1, 3
+ */
+function setOf<T, S extends Set<T>>(make: () => S & Set<T>, items: Iterable<NoInfer<T>>): S;
+
+/** This function makes the set of the items of a bag. It loses the counts. */
+function setOfBag<S extends Set<string>>(make: () => S, bag: Bag): S;
+
+/** This function gives the monoid of a set type under the union. Each read of `empty` gives a new set, because a set can change. */
+function unionMonoid<S extends Set<any>>(make: () => S): Monoid<S>;
+
+/** This function gives the value of an own key, or `undefined`. An inherited name, for example `toString`, has no value. */
+function valueAt<V>(object: Table<V>, key: string): V | undefined;
 ```
 
 ## `@mark1russell7/collections/summary-tree`

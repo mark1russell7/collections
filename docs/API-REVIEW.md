@@ -8,7 +8,7 @@ A test (`src/api-review.test.ts`) compares this file with `test/api/public-api.t
 
 | Verdict | What it means | Names |
 |---|---|---|
-| keep | The name stays as it is. | 310 |
+| keep | The name stays as it is. | 313 |
 | change | The name stays, but its API changes. Mark decides each change (D1 to D6). | 23 |
 | remove | The name leaves the public API. No other file, test or doc of the repository uses it. The code stays only where a kept name uses it. Version 0.10.0 removes them (D3, C28, C29), and version 0.13.0 removes `deepEqual`. | 73 |
 | move | The name goes to its home in the map. Collections keeps the name with a deprecation for one MINOR version. | 21 |
@@ -131,6 +131,7 @@ The counts are of the 360 names of `main`. The eight names of the removals have 
 | `hubBreadthFirstOrder`, `WeightedEdge` | keep | `@procedures/dag` re-exports them, and the graph guide tests the order. |
 | `stronglyConnectedComponents`, `strongComponentsCompact`, `StrongComponents` | keep | Version 0.9.11 adds them (C43). The search of the components of coeval moves to them. |
 | `componentHeights`, `ComponentHeightsOptions`, `cyclicComponents`, `reachableCompact`, `postorder` | keep | Version 0.12.7 adds them. The graph functions of coeval that do not name its edges move to them. |
+| `directedCycles`, `cycleThrough`, `DirectedCycle` | keep | The next release adds them. A tracker of tasks shows the way around of each cycle. `cyclicComponents` tells only that a component has a cycle. |
 | `minimumHittingSet`, `HittingSet`, `HittingSetChoice`, `HittingSetOptions` | keep | Version 0.10.2 adds them. The coverage of the alert system counts its independent failure domains with them. |
 | `twoTerminalReliability`, `pathSetReliability`, `NUMBER_RING`, `OrderedRing`, `PathSetReliability`, `ReliabilityEdge`, `ReliabilityOptions`, `ReliabilityPath`, `TwoTerminalReliability` | keep | Version 0.11.2 adds them. The relevance of the alert system is the reliability from an event to a person. |
 | `PathSetReliabilityOptions` | keep | Version 0.12.3 adds it. The option `interval` gives bounds when the factoring passes its step budget, so a risk query has a result for a large stack. |
@@ -184,6 +185,48 @@ Version 0.11.1 adds these names to the root entry.
 | Names | Verdict | Reason |
 |---|---|---|
 | `rwLock`, `RwLock`, `LockMode`, `LockOptions` | keep | A lock with shared and exclusive holds is an async tool, next to `semaphore`. The behavior `readWriteLock` can use it later. |
+
+## Parts under a limit
+
+The next release adds these names to the root entry.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `partsOf`, `PartsLimit` | keep | A sender with a limit of bytes for each request splits its list with it. `chunk` has only a count of values. |
+
+## Unique keys
+
+The next release adds these names to the root entry.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `uniqueKeys`, `UniqueKeysOptions` | keep | A renderer needs one key for each child of a list. `distinct` removes the repeated values, and this function keeps each one. |
+
+## A function with a memory
+
+The next release adds these names to the root entry.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `lruMemo`, `LruMemo` | keep | A read of many records starts the same slow function of a text again. An `LRUCache` alone does not make a missing value. |
+
+## The joins, maps and folds
+
+The next release adds the entry `./structure`. The type `SummaryMonoid` is a second name of its `Monoid`.
+
+| Names | Verdict | Reason |
+|---|---|---|
+| `foldMap`, `Semigroup`, `Monoid`, `Lattice` | keep | A fold of a list needs the same record as a summary tree. The three types are the plain form that other libraries of types have too. |
+| `listMonoid`, `ListMonoid`, `listMonad`, `ListMonad`, `countMonoid` | keep | A caller that joins or maps a list of any kind has one function for it, with laws that tests hold. |
+| `objectOf`, `pairsOf`, `valueAt`, `objectMonoid`, `last`, `mapValues`, `mapKeys`, `Table`, `Pair` | keep | A caller that merges two objects writes a loop of its own each time, and a loop with an assignment loses the key `__proto__`. |
+| `OBJECTS`, `OBJECT_JSON`, `OBJECT_MERGE`, `OBJECT_VALUES`, `PAIRS`, `PAIR_JOIN`, `PAIRS_TO_OBJECT`, `OBJECT_TO_PAIRS` | keep | The structures of the object as data, with the loss of each map. |
+| `Bag`, `bagOf`, `bagMonoid`, `mapBag` | keep | A bag is an object with counts, so its join is the merge with a sum. |
+| `setLattice`, `unionMonoid`, `setOf`, `setOfBag`, `mapSet`, `rangeLattice` | keep | `addAll` and `retainAll` change a set. The lattice makes a new set, so a fold can use it. |
+| `BAGS`, `BAG_JSON`, `BAG_JOIN`, `BAG_ITEMS`, `LIST_TO_BAG`, `BAG_TO_HASH_SET`, `BAG_TO_TREE_SET`, `LIST_TO_HASH_SET`, `LIST_TO_TREE_SET` | keep | The structures of the bag as data, and the maps that keep the join. |
+| `HASH_SETS`, `HASH_SET_JSON`, `HASH_SET_UNION`, `HASH_SET_INTERSECTION`, `HASH_SET_LATTICE`, `HASH_SET_ITEMS` | keep | The lattice of `HashSet` as data. |
+| `TREE_SETS`, `TREE_SET_JSON`, `TREE_SET_UNION`, `TREE_SET_INTERSECTION`, `TREE_SET_LATTICE`, `TREE_SET_ITEMS` | keep | The lattice of `TreeSet` as data. |
+| `RANGE_SETS`, `RANGE_SET_JSON`, `RANGE_SET_UNION`, `RANGE_SET_INTERSECTION`, `RANGE_SET_LATTICE` | keep | The lattice of `RangeSet` as data. |
+| `TEXTS`, `COUNTS`, `COUNT_ADD`, `LISTS`, `LIST_JSON`, `LIST_JOIN`, `LIST_MONAD`, `LIST_LENGTH`, `TYPES`, `Draw`, `Decoded` | keep | The structures as data. A tool reads `TYPES` and tests each law that a structure claims. |
 
 ## The decisions for Mark
 

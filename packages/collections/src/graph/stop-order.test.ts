@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { STOP_ORDER_EXACT_LIMIT, stopOrder, type StopOrder, type StopOrderInput } from "./stop-order.js";
 
@@ -119,8 +119,8 @@ describe("stopOrder", () => {
     expect(stopOrder(input, { objective: "drive" }).drive).toBe(12);
   });
 
-  it("gives the best count, then the best objective, of each order (a check against each order)", () => {
-    fc.assert(
+  it("gives the best count, then the best objective, of each order (a check against each order)", async () => {
+    await fc.assert(
       fc.property(problem(6), fc.constantFrom<"finish" | "drive">("finish", "drive"), ({ end, ...rest }, objective) => {
         const input: StopOrderInput = { ...rest, end };
         const result = stopOrder(input, { objective });
@@ -143,8 +143,8 @@ describe("stopOrder", () => {
     );
   });
 
-  it("gives a local order that keeps each window, with a lower bound at or below its objective", () => {
-    fc.assert(
+  it("gives a local order that keeps each window, with a lower bound at or below its objective", async () => {
+    await fc.assert(
       fc.property(problem(8), fc.constantFrom<"finish" | "drive">("finish", "drive"), ({ end, ...rest }, objective) => {
         const input: StopOrderInput = { ...rest, end };
         const exact = stopOrder(input, { objective });
@@ -167,8 +167,8 @@ describe("stopOrder", () => {
     );
   });
 
-  it("gives a slack that keeps each window when the begin moves by it", () => {
-    fc.assert(
+  it("gives a slack that keeps each window when the begin moves by it", async () => {
+    await fc.assert(
       fc.property(problem(6), ({ end, ...rest }) => {
         const input: StopOrderInput = { ...rest, end };
         const result = stopOrder(input);

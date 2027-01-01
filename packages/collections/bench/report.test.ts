@@ -1,0 +1,102 @@
+// The report on seeded job records, as a process. It fails on a report with no gate record, a record that calls a slower
+// time a pass, or a record that calls a faster rival a fault.
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { firstArm, gateCaseMargin, readGateRecord, type GateRecord } from "@mark1russell7/rigor-bench";
+import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
+import { describe, expect, it } from "vitest";
+import { GROWTH_CASES } from "./growth-cases.js";
+import { suiteOf } from "./suites.js";
+
+const REPORT = fileURLToPath(new URL("./report.ts", import.meta.url));
+const JOBS = 3;
+const ROUNDS = 12;
+
+/** The file of one job: each case has the ratio `new / old` with a noise of 0.2 percent. */
+function jobFile(suite: string, job: number, ratioOf: (index: number) => number): string {
+  const draw = mulberry32(seedOf(`report ${suite} ${job}`));
+  const pair = (id: string, by: number) =>
+    Array.from({ length: ROUNDS }, (_, index) => {
+      const round = (job - 1) * ROUNDS + index;
+      return { case: id, round, first: firstArm(round), a: 10, b: 10 * by * (1 + (draw() - 0.5) * 0.004) };
+    });
+  const cases = suiteOf(suite).cases;
+  return JSON.stringify({
+    suite,
+    job: String(job),
+    env: { cpu: "a test processor", cores: 4 },
+    candidate: cases.flatMap((id, index) => pair(id, ratioOf(index))),
+    aa: cases.flatMap((id) => pair(id, 1)),
+  });
+}
+
+/** This function starts the report on three jobs. It gives the exit code, the output and the gate records that the report wrote. */
+function reportRun(suite: string, ratioOf: (index: number) => number, keep = true): { status: number | null; output: string; records: GateRecord[] } {
+  const root = mkdtempSync(join(tmpdir(), "collections-report-"));
+  try {
+    const [jobs, kept] = [join(root, "jobs"), join(root, "gate-records")];
+    mkdirSync(jobs);
+    for (let job = 1; job <= JOBS; job += 1) writeFileSync(join(jobs, `job-${job}.json`), jobFile(suite, job, ratioOf));
+    // The outcome of a seeded run does not go into the summary or the records of the job that runs this test.
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env["GITHUB_STEP_SUMMARY"];
+    delete env["GATE_RECORD_DIR"];
+    if (keep) env["GATE_RECORD_DIR"] = kept;
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["--import", "tsx", REPORT, "--jobs", jobs, "--out", join(root, "report.json")], { encoding: "utf8", env, timeout: 60_000 });
+    const records = existsSync(kept) ? readdirSync(kept).map((name) => readGateRecord(JSON.parse(readFileSync(join(kept, name), "utf8")))) : [];
+    return { status, output: `${stdout}${stderr}`, records };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+describe("the gate record of the report", { timeout: 70_000 }, () => {
+  it("has a record for a pass, with the interval of the pooled verdict", () => {
+    const { status, output, records } = reportRun("layers", () => 1);
+    expect(status, output).toBe(0);
+    expect(records.map(({ gate, outcome, enforced }) => [gate, outcome, enforced])).toEqual([["collections-layers", "pass", false]]);
+    const [pooled] = records[0]!.cases;
+    expect(pooled).toMatchObject({ case: "the pooled verdict", outcome: "same", unit: "ratio" });
+    expect(pooled!.low).toBeGreaterThan(0.95);
+    expect(pooled!.high).toBeLessThan(1.05);
+    expect(gateCaseMargin(pooled!)).toBeGreaterThan(0);
+  });
+
+  it("gives a slower time as a block, and the line of the check tells it too", () => {
+    const { status, output, records } = reportRun("layers", () => 1.3);
+    expect(status).toBe(0);
+    expect(output).toContain("collections bench");
+    expect(records[0]).toMatchObject({ outcome: "block", enforced: false });
+    expect(records[0]!.cases[0]!.low).toBeGreaterThan(1.2);
+  });
+
+  it("gives cases that go in two directions as a no read", () => {
+    const { status, records } = reportRun("layers", (index) => (index % 2 === 0 ? 1 : 1.12));
+    expect([status, records[0]!.outcome]).toEqual([0, "no read"]);
+  });
+
+  it("does not call a faster rival a fault", () => {
+    const { records } = reportRun("structures", () => 1.3);
+    expect(records[0]!.cases[0]).not.toHaveProperty("limit");
+    expect(records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-structures", "pass"]]);
+  });
+
+  it("gives a time that grows with the size as a block of the growth suite, and not of the other suites", () => {
+    // The two sizes of a case are next to each other: 10 and 100 times the time is a linear cost
+    const { status, output, records } = reportRun("growth", (index) => (index % 2 === 0 ? 10 : 100));
+    expect(status, output).toBe(0);
+    expect(records[0]).toMatchObject({ gate: "collections-growth", outcome: "block", enforced: false });
+    const beyond = records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case);
+    expect(beyond).toEqual(GROWTH_CASES.filter(({ law }) => law !== "linear").map(({ id, law }) => `${id} is ${law}`));
+    expect(output).toContain(`${beyond.length} of `);
+    expect(reportRun("growth", () => 1.2).records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-growth", "pass"]]);
+  });
+
+  it("writes no record without the folder", () => {
+    expect(reportRun("layers", () => 1, false)).toMatchObject({ status: 0, records: [] });
+  });
+});

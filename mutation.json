@@ -1,23 +1,148 @@
 {
   "packages": {
-    "collections": {
+    "collections-maps": {
       "dir": "packages/collections",
-      "mutate": ["src/**/*.ts", "!src/**/*.test.ts", "!src/index.ts"],
+      "mutate": ["src/impl/tree-map.ts", "src/impl/hash-map.ts", "src/impl/linked-hash-map.ts", "src/impl/hash-set.ts", "src/impl/tree-set.ts", "!src/**/*.test.ts"],
+      "gate": 90,
       "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "vitest": {
+          "configFile": "vitest.mutation.config.ts",
+          "related": false
+        },
+        "testRunnerNodeArgs": ["--max-old-space-size=1536"]
+      },
       "notRead": {
         "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
         "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
+        "bench/queue-heap.test.ts": "it starts processes of its own, and no mutant is active there. linked-list.test.ts holds the cut links",
         "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
         "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
-        "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file"
+        "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
+        "src/contracts/planted-faults.test.ts": "it plants faults in the classes, and structures.test.ts has the same laws. Its time counts for each mutant",
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
+        "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant"
+      }
+    },
+    "collections-sequences": {
+      "dir": "packages/collections",
+      "mutate": ["src/impl/array-list.ts", "src/impl/linked-list.ts", "src/impl/array-deque.ts", "src/impl/priority-queue.ts", "src/impl/summary-tree.ts", "!src/**/*.test.ts"],
+      "gate": 88,
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "vitest": {
+          "configFile": "vitest.mutation.config.ts",
+          "related": false
+        }
       },
-      "parts": {
-        "maps": ["src/impl/tree-map.ts", "src/impl/hash-map.ts", "src/impl/linked-hash-map.ts", "src/impl/hash-set.ts", "src/impl/tree-set.ts"],
-        "sequences": ["src/impl/array-list.ts", "src/impl/linked-list.ts", "src/impl/array-deque.ts", "src/impl/priority-queue.ts", "src/impl/summary-tree.ts"],
-        "behaviors": ["src/behaviors/**/*.ts"],
-        "core": ["src/core/**/*.ts", "src/interfaces/**/*.ts", "src/storage/**/*.ts"],
-        "fx": ["src/fx/**/*.ts", "src/utils/**/*.ts"],
-        "extras": ["src/async/**/*.ts", "src/dag/**/*.ts", "src/graph/**/*.ts", "src/order/**/*.ts", "src/ranges/**/*.ts", "src/summary-tree/**/*.ts", "src/testing/**/*.ts", "src/contracts/**/*.ts"]
+      "notRead": {
+        "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
+        "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
+        "bench/queue-heap.test.ts": "it starts processes of its own, and no mutant is active there. linked-list.test.ts holds the cut links",
+        "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
+        "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
+        "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
+        "src/contracts/planted-faults.test.ts": "it plants faults in the classes, and structures.test.ts has the same laws. Its time counts for each mutant",
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
+        "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant"
+      }
+    },
+    "collections-behaviors": {
+      "dir": "packages/collections",
+      "mutate": ["src/behaviors/**/*.ts", "!src/**/*.test.ts"],
+      "gate": 86,
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "vitest": {
+          "configFile": "vitest.mutation.config.ts",
+          "related": false
+        }
+      },
+      "notRead": {
+        "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
+        "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
+        "bench/queue-heap.test.ts": "it starts processes of its own, and no mutant is active there. linked-list.test.ts holds the cut links",
+        "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
+        "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
+        "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
+        "src/contracts/planted-faults.test.ts": "it plants faults in the classes, and structures.test.ts has the same laws. Its time counts for each mutant",
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
+        "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant"
+      }
+    },
+    "collections-core": {
+      "dir": "packages/collections",
+      "mutate": ["src/core/**/*.ts", "src/interfaces/**/*.ts", "src/storage/**/*.ts", "!src/**/*.test.ts"],
+      "gate": 93.29,
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "vitest": {
+          "configFile": "vitest.mutation.config.ts",
+          "related": false
+        }
+      },
+      "notRead": {
+        "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
+        "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
+        "bench/queue-heap.test.ts": "it starts processes of its own, and no mutant is active there. linked-list.test.ts holds the cut links",
+        "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
+        "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
+        "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
+        "src/contracts/planted-faults.test.ts": "it plants faults in the classes, and structures.test.ts has the same laws. Its time counts for each mutant",
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
+        "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant"
+      }
+    },
+    "collections-fx": {
+      "dir": "packages/collections",
+      "mutate": ["src/fx/**/*.ts", "src/utils/**/*.ts", "!src/**/*.test.ts"],
+      "gate": 89,
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "vitest": {
+          "configFile": "vitest.mutation.config.ts",
+          "related": false
+        }
+      },
+      "notRead": {
+        "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
+        "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
+        "bench/queue-heap.test.ts": "it starts processes of its own, and no mutant is active there. linked-list.test.ts holds the cut links",
+        "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
+        "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
+        "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
+        "src/contracts/planted-faults.test.ts": "it plants faults in the classes, and structures.test.ts has the same laws. Its time counts for each mutant",
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
+        "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant"
+      }
+    },
+    "collections-extras": {
+      "dir": "packages/collections",
+      "mutate": ["src/async/**/*.ts", "src/dag/**/*.ts", "src/graph/**/*.ts", "src/order/**/*.ts", "src/ranges/**/*.ts", "src/structure/**/*.ts", "src/summary-tree/**/*.ts", "src/testing/**/*.ts", "!src/**/*.test.ts"],
+      "gate": 84.92,
+      "vitestConfig": "vitest.mutation.config.ts",
+      "stryker": {
+        "vitest": {
+          "configFile": "vitest.mutation.config.ts",
+          "related": false
+        }
+      },
+      "notRead": {
+        "src/api-review.test.ts": "it reads docs/API-REVIEW.md at the repository root, which is not in the copy of Stryker",
+        "src/contracts/bench-structures.test.ts": "it checks the bench, and it reads the workflow at the repository root",
+        "bench/queue-heap.test.ts": "it starts processes of its own, and no mutant is active there. linked-list.test.ts holds the cut links",
+        "src/contracts/docs.test.ts": "it reads the guides at the repository root, and its examples import the source outside the copy",
+        "src/contracts/bundle-weight.test.ts": "it measures the bytes of the source, and Stryker adds code to each mutated file",
+        "src/core/layers-entry.test.ts": "it reads layers.ts as text, and Stryker adds code at the top level of a mutated file",
+        "src/contracts/planted-faults.test.ts": "it plants faults in the classes, and structures.test.ts has the same laws. Its time counts for each mutant",
+        "src/contracts/mutation-lane.test.ts": "it reads mutation.json at the repository root, which is not in the copy of Stryker",
+        "src/contracts/property-awaits.test.ts": "it reads the test files of each package, and the other package is not in the copy of Stryker",
+        "bench/steps.test.ts": "it plants faults in the classes and fills 1,000,000 elements. Its time counts for each mutant"
       }
     }
   }

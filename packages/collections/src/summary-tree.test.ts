@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { summaryTree, type SummarySpec, type SummaryTree } from "./index.js";
 import { summaryTreeFaults } from "./impl/summary-tree.js";
@@ -119,8 +119,8 @@ describe("summaryTree", () => {
     expect(() => summaryTree(text, ["a"]).concat(summaryTree(other, ["b"]))).toThrow(TypeError);
   });
 
-  it("reads and replaces a leaf at each index as Array.prototype.at and Array.prototype.with do", () => {
-    fc.assert(
+  it("reads and replaces a leaf at each index as Array.prototype.at and Array.prototype.with do", async () => {
+    await fc.assert(
       fc.property(leaves, fc.integer({ min: 0, max: 1000 }), leaf, (items, pick, item) => {
         const tree = summaryTree(text, items);
         const n = items.length;
@@ -155,8 +155,8 @@ describe("summaryTree", () => {
     expect(tree.summaryOf(1, 3)).toEqual({ count: 2, sum: 4 });
   });
 
-  it("gives the fold of the leaves as the summary after each edit of a sequence", () => {
-    fc.assert(
+  it("gives the fold of the leaves as the summary after each edit of a sequence", async () => {
+    await fc.assert(
       fc.property(leaves, fc.array(edit, { maxLength: 25 }), (initial, edits) => {
         let model = initial;
         let tree = summaryTree(text, initial);
@@ -173,8 +173,8 @@ describe("summaryTree", () => {
     );
   });
 
-  it("keeps each old tree unchanged after an edit", () => {
-    fc.assert(
+  it("keeps each old tree unchanged after an edit", async () => {
+    await fc.assert(
       fc.property(leaves, fc.array(edit, { minLength: 1, maxLength: 10 }), (initial, edits) => {
         const trees = [summaryTree(text, initial)];
         const snapshots = [initial];
@@ -191,8 +191,8 @@ describe("summaryTree", () => {
     );
   });
 
-  it("makes concat and splitAt inverse", () => {
-    fc.assert(
+  it("makes concat and splitAt inverse", async () => {
+    await fc.assert(
       fc.property(leaves, leaves, (a, b) => {
         const joined = summaryTree(text, a).concat(summaryTree(text, b));
         expectValid(joined);
@@ -204,7 +204,7 @@ describe("summaryTree", () => {
       }),
       runs(0x5e9d3),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(leaves, fc.integer({ min: 0, max: 70 }), (items, index) => {
         const tree = summaryTree(text, items);
         const [left, right] = tree.splitAt(index);
@@ -218,8 +218,8 @@ describe("summaryTree", () => {
     );
   });
 
-  it("splits before the first leaf whose prefix satisfies a monotone predicate", () => {
-    fc.assert(
+  it("splits before the first leaf whose prefix satisfies a monotone predicate", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 0, max: 9 }), { maxLength: 80 }), fc.integer({ min: -1, max: 400 }), (items, limit) => {
         const tree = summaryTree(total, items);
         const predicate = (p: Total) => p.sum > limit;
@@ -270,8 +270,8 @@ function counted(): { spec: SummarySpec<string, Total>; calls: () => number } {
 }
 
 describe("summaryTree locate", () => {
-  it("finds the leaf and the offset of a position of an additive key, as a scan of the leaves does", () => {
-    fc.assert(
+  it("finds the leaf and the offset of a position of an additive key, as a scan of the leaves does", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.string({ maxLength: 4 }), { maxLength: 60 }), fc.integer({ min: -3, max: 250 }), (items, target) => {
         const tree = summaryTree(total, items.map((item) => item.length));
         let index = -1;
@@ -320,8 +320,8 @@ describe("summaryTree small edits", () => {
     expectValid(tree);
   });
 
-  it("gives the same leaves for a small splice as an array, with each count of removed and inserted leaves", () => {
-    fc.assert(
+  it("gives the same leaves for a small splice as an array, with each count of removed and inserted leaves", async () => {
+    await fc.assert(
       fc.property(leaves, fc.integer({ min: -5, max: 70 }), fc.integer({ min: 0, max: 8 }), fc.array(leaf, { maxLength: 8 }), (items, start, count, inserted) => {
         const tree = summaryTree(text, items).splice(start, count, inserted);
         const expected = [...items];
@@ -349,8 +349,8 @@ describe("summaryTree merge", () => {
     expect(summaryTree(merged, ["abc"]).concat(["de"]).toArray()).toEqual(["abc", "de"]);
   });
 
-  it("keeps the text and the invariants after each edit of a sequence", () => {
-    fc.assert(
+  it("keeps the text and the invariants after each edit of a sequence", async () => {
+    await fc.assert(
       fc.property(leaves, fc.array(edit, { maxLength: 25 }), (initial, edits) => {
         let tree = summaryTree(merged, initial);
         for (const e of edits) {

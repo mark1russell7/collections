@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.13.11
+
+### Patch Changes
+
+- fcd1ef8: A `LinkedList` that is a long queue keeps the cost of a `push` and a `shift`. A removed node kept its links, so it held each later node in memory until V8 collected the old objects. With 100,000 elements, the heap grew by 50 to 70 MB, and some processes took approximately 4 times as long. Now a removed node has no links, and the heap grows by 17 MB. `pop`, `removeAt` and `remove` have the same repair. A loop that removes elements reads the same elements as before. While a loop over the list runs, the removed nodes keep their links. An iterator that starts and does not end counts as such a loop, so end it with `return()`.
+  
+  PATCH: a bug fix with no change to the public API.
+
+## 0.13.10
+
+### Patch Changes
+
+- bc37c57: A new entry `./structure` gives one home for the join, the empty value, the map and the fold of a list, an object, a set and a bag. `foldMap` folds any iterable with a monoid. `objectMonoid` merges two objects with a join of their values, and the keys `__proto__` and `constructor` are safe. `setLattice` gives the union and the intersection of each set type, and `bagOf` counts the items of a list. `SummaryMonoid` is a second name of the `Monoid` of that entry, with the same fields. `TYPES` lists the structures as data, with the laws that each one claims.
+  
+  The range of `@mark1russell7/optional` starts at 1.4.0, because the new entry reads `isPlainObject` from it.
+
+## 0.13.9
+
+### Patch Changes
+
+- e54603f: A take from `AsyncQueue` costs the same in a queue of any length. Before, `take`, `tryTake` and each hand-over to a waiting put or take moved all the entries that stayed. The queue uses the ring buffer of `ArrayDeque` now, and it gives a large storage back when it is empty. `close` also tells each waiting `waitTake` when the call of one of them withdraws that wait again. Before, it missed the next one.
+
+## 0.13.8
+
+### Patch Changes
+
+- 9150f20: The main entry loads the log entry of `@mark1russell7/otel-ts` only when an event listener gives an error. Before, each program that imported one name of the main entry, for example `priorityQueue`, also got the log entry and the OpenTelemetry API: approximately 7 KB after gzip.
+  
+  The first log record of such an error now comes after `emit` returns, when the log entry is loaded. The next records come at once, as before. The content of a record does not change. A context manager that follows promises, as the one of Node.js does, keeps the trace of the caller in the first record.
+  
+  When the log entry does not load, the error of the listener is an unhandled rejection, so it is not lost.
+
+## 0.13.7
+
+### Patch Changes
+
+- Release the files that the current dependencies build. The shipped files differed from npm at the same version, and no code of the package changed (a dependency or tool update).
+
+## 0.13.6
+
+### Patch Changes
+
+- fd1bb17: `addAll` of the `bounded` layer over a set adds each new element. Before, it stopped at the first element that the set had.
+  
+  `readWriteLock` over a layer that calls its own methods holds its lock for the full call. Before, `addAll` over an evented or a bounded list gave its result before the elements were in the list. `setIfAbsent` over an evented map waited for its own lock and did not end.
+  
+  The tests have one register of the laws: each structure and each layer has one line, and a test fails when an export has no line. The mutation lane has a gate for each part.
+
+## 0.13.5
+
+### Patch Changes
+
+- 90538a7: The entry `./graph` gets `directedCycles(nodes, successors)` and `cycleThrough(start, successors)`. They give a shortest way around for each component with a cycle, and for one node.
+  `cycleThrough` reads only the nodes that the start reaches. The level is PATCH: before 1.0.0, a new export raises PATCH.
+- 90538a7: `lruMemo(make, bound)` gives a pure function of one argument a memory of its results, in an `LRUCache` with a bound on the count or on the size.
+  A result of `undefined` is kept, and a call that throws keeps nothing. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
+## 0.13.4
+
+### Patch Changes
+
+- ae7d7b7: `uniqueKeys(keys, { separator, first })` makes the keys of a list unique. The first item of a key keeps it, and each next item gets a suffix.
+  A suffixed key is not the own key of a different item. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
+## 0.13.3
+
+### Patch Changes
+
+- 3ae847b: `partsOf(values, { count, bytes, bytesOf })` splits a list into parts, each under a limit of values, a limit of bytes, or the two. The order stays,
+  and no split in this order has fewer parts. A value over the limit is alone in its part. The level is PATCH: before 1.0.0, a new export raises PATCH.
+
 ## 0.13.2
 
 ### Patch Changes

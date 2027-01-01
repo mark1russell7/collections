@@ -1,44 +1,29 @@
 /**
- * The MapLike contract (HashMap, LinkedHashMap, TreeMap) against a JavaScript Map, the order of
- * each kind, and the red-black invariants of TreeMap.
+ * The parts of the MapLike contract that a random sequence does not show, the red-black invariants of TreeMap, and the
+ * access order of LinkedHashMap. The random sequences of the contract are in `structures.test.ts`.
  *
  * Regressions: BUGS-2026-07 C10 (LinkedHashMap corrupted on the first collision or resize) and
  * L10 (TreeMap's delete did not rebalance).
  */
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { hashMap } from "../impl/hash-map.js";
 import { linkedHashMap } from "../impl/linked-hash-map.js";
 import { treeMap } from "../impl/tree-map.js";
 import type { MapLike } from "../interfaces/map.js";
-import { checkEntries, mapSteps } from "./map-steps.js";
-import { runModel } from "./model.js";
-
-type S = MapLike<number, string>;
-type M = Map<number, string>;
 
 // Every key in one of four buckets: chains and collisions on every insert (C10)
 const colliding = { hash: (k: number) => Math.abs(k) % 4, eq: (a: number, b: number) => a === b };
 
-for (const [name, create, order] of [
-  ["HashMap", () => hashMap<number, string>(), "any"],
-  ["HashMap (colliding hash)", () => hashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 }), "any"],
-  ["LinkedHashMap", () => linkedHashMap<number, string>(), "insertion"],
-  ["LinkedHashMap (colliding hash)", () => linkedHashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 }), "insertion"],
-  ["TreeMap", () => treeMap<number, string>(), "sorted"],
+for (const [name, create] of [
+  ["HashMap", () => hashMap<number, string>()],
+  ["HashMap (colliding hash)", () => hashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 })],
+  ["LinkedHashMap", () => linkedHashMap<number, string>()],
+  ["LinkedHashMap (colliding hash)", () => linkedHashMap<number, string>({ hash: colliding.hash, eq: colliding.eq, initialCapacity: 2 })],
+  ["TreeMap", () => treeMap<number, string>()],
 ] as const) {
   describe(`${name} follows the MapLike contract`, () => {
-    it("matches a JavaScript Map for random operation sequences", () => {
-      runModel<S, M>({
-        create: () => ({ sut: create() as S, model: new Map() }),
-        steps: mapSteps,
-        check: (s, m) => checkEntries(s, m, order),
-        maxSteps: 150,
-      });
-      // The sequences have the size "medium" since 0.8.0: on a loaded machine the first base took 5.2 s of 5 s
-    }, 15_000);
-
     // C8: before the fix, HashMap.get threw "Key not found" for this key, and getOrDefault gave the default
     it("keeps a key whose value is undefined: get and getOrDefault give the value, not an error or the default", () => {
       const map = create() as unknown as MapLike<number, string | undefined>;
@@ -126,8 +111,8 @@ function rootOf(map: unknown): Node | null {
 }
 
 describe("TreeMap keeps the red-black invariants (L10)", () => {
-  it("after random inserts and deletes", () => {
-    fc.assert(
+  it("after random inserts and deletes", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(fc.boolean(), fc.integer({ min: 0, max: 60 })), { maxLength: 300 }), (ops) => {
         const map = treeMap<number, string>();
         for (const [insert, key] of ops) {
@@ -171,8 +156,8 @@ describe("TreeMap navigation against a sorted array", () => {
   const entry = (pair: Pair | undefined) => pair && { key: pair[0], value: pair[1] };
   const pairs = (map: Iterable<{ key: number; value: string }>): Pair[] => [...map].map((e) => [e.key, e.value]);
 
-  it.each([1, -1])("finds the neighbours, the ends and the ranges of each key, in the order of the comparator (%i)", (sign) => {
-    fc.assert(
+  it.each([1, -1])("finds the neighbours, the ends and the ranges of each key, in the order of the comparator (%i)", async (sign) => {
+    await fc.assert(
       fc.property(contents, numbers, numbers, (input, at, to) => {
         const compare = (a: number, b: number): number => sign * (a - b);
         const map = treeMap<number, string>({ compare });
@@ -223,13 +208,13 @@ describe("TreeMap navigation against a sorted array", () => {
 });
 
 describe("LinkedHashMap with access order against a JavaScript Map", () => {
-  it("keeps the order of the last use for each read and each write", () => {
+  it("keeps the order of the last use for each read and each write", async () => {
     const op = fc.tuple(
       fc.constantFrom("set", "get", "getOrUndefined", "getOrDefault", "setIfAbsent", "replace", "replaceEntry", "computeIfAbsent",
         "computeIfPresent", "compute", "merge", "has", "containsValue", "delete"),
       fc.integer({ min: 0, max: 5 }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 80, size: "medium" }), (ops) => {
         const map = linkedHashMap<number, string>({ accessOrder: true, initialCapacity: 2 });
         const model = new Map<number, string>();
@@ -265,12 +250,12 @@ describe("LinkedHashMap with access order against a JavaScript Map", () => {
 });
 
 describe("the table of HashMap", () => {
-  it("getStats describes the chains, and the capacity stays a power of two", () => {
+  it("getStats describes the chains, and the capacity stays a power of two", async () => {
     const chains = hashMap<number, string>({ hash: (k) => k % 2, initialCapacity: 8 });
     for (const k of [0, 2, 4, 1]) chains.set(k, "v");
     expect(chains.getStats()).toEqual({ size: 4, capacity: 8, loadFactor: 0.5, avgChainLength: 2, maxChainLength: 3, emptyBuckets: 6 });
     expect(hashMap().getStats()).toEqual({ size: 0, capacity: 16, loadFactor: 0, avgChainLength: 0, maxChainLength: 0, emptyBuckets: 16 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 200 }), (initialCapacity, n) => {
         const map = hashMap<number, number>({ initialCapacity });
         expect(map.capacity).toBeGreaterThanOrEqual(Math.max(4, initialCapacity));

@@ -14,7 +14,7 @@
 import Denque from "denque";
 import createTree from "functional-red-black-tree";
 import { LRUCache } from "lru-cache";
-import Yallist from "yallist";
+import { Yallist } from "yallist";
 import { random } from "@mark1russell7/rigor-generators";
 import { lruMap } from "../src/behaviors/lru.js";
 import { arrayDeque } from "../src/impl/array-deque.js";
@@ -77,7 +77,7 @@ function unordered(elements: Iterable<number>): number {
 }
 
 /** This function gives the hash of the reads of each key, in the order of the keys. */
-function reads<K>(keys: readonly K[], read: (key: K) => number | undefined): number {
+export function reads<K>(keys: readonly K[], read: (key: K) => number | undefined): number {
   let hash = 1;
   for (const key of keys) hash = next(hash, read(key) as number);
   return hash;
@@ -105,7 +105,7 @@ interface NumberMap<K> {
   get(key: K): number | undefined;
 }
 
-const filledMap = <K, M extends NumberMap<K>>(map: M, keys: readonly K[]): M => {
+export const filledMap = <K, M extends NumberMap<K>>(map: M, keys: readonly K[]): M => {
   for (let i = 0; i < keys.length; i++) map.set(keys[i]!, i);
   return map;
 };
@@ -370,7 +370,7 @@ export const STRUCTURE_CASES: readonly string[] = CONTESTS.flatMap(({ structure,
 );
 
 /** This function gives the numbers from 0 to the size in a random order. */
-function shuffled(size: number, seed: string): number[] {
+export function shuffled(size: number, seed: string): number[] {
   const draw = random(`collections structures bench ${seed}`);
   const numbers = Array.from({ length: size }, (_, i) => i);
   for (let i = size - 1; i > 0; i--) {

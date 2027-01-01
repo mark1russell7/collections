@@ -4,7 +4,7 @@
  * invariants. The class and the functions share their records.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as Tree from "./index.js";
 import { SummaryTree, summaryTreeFaults } from "../impl/summary-tree.js";
@@ -97,8 +97,8 @@ describe("the functions of ./summary-tree", () => {
   it.each([
     ["without merge", text],
     ["with merge", merging],
-  ] as const)("give the leaves, the summary and the invariants of the class after each edit (%s)", (_name, spec) => {
-    fc.assert(
+  ] as const)("give the leaves, the summary and the invariants of the class after each edit (%s)", async (_name, spec) => {
+    await fc.assert(
       fc.property(items(60), fc.array(edit, { maxLength: 12 }), (start, edits) => {
         let record = Tree.of(spec, start);
         let tree = SummaryTree.of(spec, start);

@@ -373,26 +373,55 @@ describe("defaultHash follows deepEq", () => {
     expect(defaultHash(layers(1))).toBe(defaultHash(layers(2)));
   });
 
-  it("makes no memo for a value of ordinary size, and one memo for a dense graph", () => {
-    // The count of the maps does not depend on the clock, so it holds the gain in each run
-    const mapsOf = (value: unknown): number => {
-      let made = 0;
+  // The counts of the next two tests do not depend on the clock, so they hold the gain in each run
+  it("makes no memo and examines no kind for a plain object of ordinary size", () => {
+    const workOf = (value: unknown): { memos: number; kinds: number; keyChecks: number } => {
+      const work = { memos: 0, kinds: 0, keyChecks: 0 };
       const RealMap = Map;
-      vi.stubGlobal("Map", class extends RealMap { constructor() { super(); made++; } });
+      class CountedMap extends RealMap {
+        constructor() {
+          super();
+          work.memos++;
+        }
+        static override [Symbol.hasInstance](candidate: unknown): boolean {
+          work.kinds++;
+          return Function.prototype[Symbol.hasInstance].call(RealMap, candidate);
+        }
+      }
+      const isEnumerable = Object.prototype.propertyIsEnumerable;
+      const spy = vi.spyOn(Object.prototype, "propertyIsEnumerable").mockImplementation(function (this: object, key) {
+        work.keyChecks++;
+        return isEnumerable.call(this, key);
+      });
+      vi.stubGlobal("Map", CountedMap);
       try {
         defaultHash(value);
       } finally {
         vi.unstubAllGlobals();
+        spy.mockRestore();
       }
-      return made;
+      return work;
     };
-    const record = (id: number): object => ({ id, at: { x: id, y: [id] }, [Symbol.for("tag")]: id });
-    expect(mapsOf(record(1))).toBe(0);
-    expect(mapsOf(Object.assign(Object.create(null), record(1)))).toBe(0);
-    expect(mapsOf(Array.from({ length: 1000 }, (_, id) => record(id)))).toBe(0);
-    let dense: unknown = { leaf: 1 };
-    for (let level = 0; level < 15; level++) dense = [dense, dense, dense];
-    expect(mapsOf(dense)).toBe(1);
+    const record = (id: number): object => ({ id, at: { x: id, y: [id] } });
+    const none = { memos: 0, kinds: 0, keyChecks: 0 };
+    expect(workOf(record(1))).toEqual(none);
+    expect(workOf(Object.assign(Object.create(null), record(1)))).toEqual(none);
+    expect(workOf(Array.from({ length: 10 }, (_, id) => record(id)))).toEqual(none);
+    expect(workOf({ [Symbol.for("tag")]: 1 })).toEqual({ ...none, keyChecks: 1 });
+    expect(workOf(new (class Point { x = 1; })()).kinds).toBeGreaterThan(0);
+    expect(workOf(Array.from({ length: 100 }, (_, id) => record(id))).memos).toBe(1);
+  });
+
+  it("visits the nodes of a small ring a small number of times", () => {
+    let visits = 0;
+    const nodes = Array.from({ length: 3 }, (_, id) => ({ get id() { visits++; return id; }, prev: {}, next: {} }));
+    nodes.forEach((node, i) => {
+      node.prev = nodes[(i + 2) % 3]!;
+      node.next = nodes[(i + 1) % 3]!;
+    });
+    defaultHash(nodes[0]);
+    // 3 nodes at 16 depths with the memo, and the 64 visits before it
+    expect(visits).toBeLessThanOrEqual(3 * 16 + 64);
   });
 
   it("does not exhaust the stack on a very deep value", () => {

@@ -216,8 +216,12 @@ function hashPrimitive(value: unknown): number {
 /** The levels of an object that `defaultHash` reads. A cyclic value unfolds to this depth and stops. */
 const HASH_DEPTH = 16;
 
-/** The visits of one call without the memo. A value of ordinary size does not pay for a memo. */
-const HASH_FREE_VISITS = 65_536;
+/**
+ * The visits of one call without the memo. A value of ordinary size does not pay for a memo.
+ * The count is small, because a cycle or a shared part unfolds in these visits. Such a value costs
+ * at most this count of visits more than with a memo from the start.
+ */
+const HASH_FREE_VISITS = 64;
 
 /** The state of one call. After the free visits, `memo` holds each hash by object and by remaining depth. */
 interface HashState {
@@ -318,7 +322,7 @@ function hashObject(value: object, depth: number, state: HashState): number {
  *   and of the entries of a `Map` or a `Set`, has no effect.
  * - The hash reads 16 levels, so a cyclic or very deep value ends. Two values that differ only
  *   below that depth have one hash, and `deepEq` then tells them apart.
- * - After 65536 visits, a shared part costs one visit per level, so a dense graph ends.
+ * - After 64 visits, a shared part costs one visit per level, so a dense graph ends.
  * - The hash of an object can change in a new version. Do not store it.
  */
 export const defaultHash: Hash<any> = (value: any): number =>

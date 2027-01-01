@@ -226,6 +226,11 @@ The next release adds the entry `./structure`. The type `SummaryMonoid` is a sec
 | `HASH_SETS`, `HASH_SET_JSON`, `HASH_SET_UNION`, `HASH_SET_INTERSECTION`, `HASH_SET_LATTICE`, `HASH_SET_ITEMS` | keep | The lattice of `HashSet` as data. |
 | `TREE_SETS`, `TREE_SET_JSON`, `TREE_SET_UNION`, `TREE_SET_INTERSECTION`, `TREE_SET_LATTICE`, `TREE_SET_ITEMS` | keep | The lattice of `TreeSet` as data. |
 | `RANGE_SETS`, `RANGE_SET_JSON`, `RANGE_SET_UNION`, `RANGE_SET_INTERSECTION`, `RANGE_SET_LATTICE` | keep | The lattice of `RangeSet` as data. |
+| `Tree`, `TreeNode`, `treeOf`, `foldTree`, `mapTree`, `TreeRow`, `treeRows`, `treeOfRows` | keep | A document, a page and a folder are trees. One fold gives a count, a height or a drawing, and deep trees cause no stack error. |
+| `TreePath`, `TreePlace`, `treePlaces`, `pathOf`, `treeAt` | keep | A place holds its parent, so the walk of a deep tree takes linear memory. A caller makes only the paths that it needs. |
+| `SummedTree`, `SummedTrees`, `summedTrees` | keep | `SummaryTree` keeps the summary of a list. This tree keeps one for each node, and an edit changes only the path to the root. |
+| `TreeChange`, `diffTree` | keep | A view that draws a tree again needs only the places that changed. |
+| `TREES`, `TREE_JSON`, `TREE_VALUES`, `FORESTS`, `FOREST_JSON`, `FOREST_JOIN`, `FOREST_TO_LIST` | keep | The structures of the tree and of a list of trees as data. |
 | `TEXTS`, `COUNTS`, `COUNT_ADD`, `LISTS`, `LIST_JSON`, `LIST_JOIN`, `LIST_MONAD`, `LIST_LENGTH`, `TYPES`, `Draw`, `Decoded` | keep | The structures as data. A tool reads `TYPES` and tests each law that a structure claims. |
 
 ## The decisions for Mark

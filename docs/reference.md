@@ -3752,15 +3752,19 @@ function compose<const L extends readonly Layer[]>(...layers: L & Chain<L>): Com
 ```ts
 import {
   BAGS, BAG_ITEMS, BAG_JOIN, BAG_JSON, BAG_TO_HASH_SET, BAG_TO_TREE_SET, type Bag, COUNTS,
-  COUNT_ADD, type Decoded, type Draw, HASH_SETS, HASH_SET_INTERSECTION, HASH_SET_ITEMS,
-  HASH_SET_JSON, HASH_SET_LATTICE, HASH_SET_UNION, LISTS, LIST_JOIN, LIST_JSON, LIST_LENGTH,
-  LIST_MONAD, LIST_TO_BAG, LIST_TO_HASH_SET, LIST_TO_TREE_SET, type Lattice, type ListMonad,
-  type ListMonoid, type Monoid, OBJECTS, OBJECT_JSON, OBJECT_MERGE, OBJECT_TO_PAIRS, OBJECT_VALUES,
-  PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN, type Pair, RANGE_SETS, RANGE_SET_INTERSECTION, RANGE_SET_JSON,
-  RANGE_SET_LATTICE, RANGE_SET_UNION, type Semigroup, TEXTS, TREE_SETS, TREE_SET_INTERSECTION,
-  TREE_SET_ITEMS, TREE_SET_JSON, TREE_SET_LATTICE, TREE_SET_UNION, TYPES, type Table, bagMonoid,
-  bagOf, countMonoid, foldMap, last, listMonad, listMonoid, mapBag, mapKeys, mapSet, mapValues,
-  objectMonoid, objectOf, pairsOf, rangeLattice, setLattice, setOf, setOfBag, unionMonoid, valueAt,
+  COUNT_ADD, type Decoded, type Draw, FORESTS, FOREST_JOIN, FOREST_JSON, FOREST_TO_LIST, HASH_SETS,
+  HASH_SET_INTERSECTION, HASH_SET_ITEMS, HASH_SET_JSON, HASH_SET_LATTICE, HASH_SET_UNION, LISTS,
+  LIST_JOIN, LIST_JSON, LIST_LENGTH, LIST_MONAD, LIST_TO_BAG, LIST_TO_HASH_SET, LIST_TO_TREE_SET,
+  type Lattice, type ListMonad, type ListMonoid, type Monoid, OBJECTS, OBJECT_JSON, OBJECT_MERGE,
+  OBJECT_TO_PAIRS, OBJECT_VALUES, PAIRS, PAIRS_TO_OBJECT, PAIR_JOIN, type Pair, RANGE_SETS,
+  RANGE_SET_INTERSECTION, RANGE_SET_JSON, RANGE_SET_LATTICE, RANGE_SET_UNION, type Semigroup,
+  type SummedTree, type SummedTrees, TEXTS, TREES, TREE_JSON, TREE_SETS, TREE_SET_INTERSECTION,
+  TREE_SET_ITEMS, TREE_SET_JSON, TREE_SET_LATTICE, TREE_SET_UNION, TREE_VALUES, TYPES, type Table,
+  type Tree, type TreeChange, type TreeNode, type TreePath, type TreePlace, type TreeRow, bagMonoid,
+  bagOf, countMonoid, diffTree, foldMap, foldTree, last, listMonad, listMonoid, mapBag, mapKeys,
+  mapSet, mapTree, mapValues, objectMonoid, objectOf, pairsOf, pathOf, rangeLattice, setLattice,
+  setOf, setOfBag, summedTrees, treeAt, treeOf, treeOfRows, treePlaces, treeRows, unionMonoid,
+  valueAt,
 } from "@mark1russell7/collections/structure";
 ```
 
@@ -3954,6 +3958,98 @@ interface Draw {
   pick<T>(values: readonly T[]): T;
   int(min: number, max: number): number;
 }
+
+/** The domain of the lists of trees. The children of a node are such a list. */
+const FORESTS: {
+  readonly name: "Forest";
+  readonly description: "the arrays of trees of texts, with their order";
+  readonly exact: true;
+  readonly equals: (a: Forest, b: Forest) => boolean;
+  readonly contains: (a: Forest) => boolean;
+  readonly sample: (random: Draw) => Forest;
+  readonly show: (a: Forest) => string;
+};
+
+/** The monoid of the lists of trees under the join. */
+const FOREST_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Forest (++)";
+  readonly carrier: typeof FORESTS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: Forest, b: Forest) => Forest;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: Forest;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly [{
+      readonly value: "a";
+      readonly children: readonly [];
+    }], readonly [{
+      readonly value: "b";
+      readonly children: readonly [];
+    }]];
+    readonly note: "the order of the trees stays";
+  }];
+};
+
+/** The lists of trees as arrays of JSON, with the rows of each tree. */
+const FOREST_JSON: {
+  readonly level: "codec";
+  readonly name: "Forest as JSON";
+  readonly carrier: typeof FORESTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Forest) => readonly (readonly TreeRow<string>[])[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Forest>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, readonly ["a"], readonly [readonly []], readonly [readonly ["a", 0]], readonly [readonly [readonly ["a", 1]]], readonly [readonly [readonly ["a", 0]], null]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+/** The values of a list of trees, in the order of `treePlaces`. They are the joined summaries of the trees, with the monoid of the lists. */
+const FOREST_TO_LIST: {
+  readonly level: "homomorphism";
+  readonly name: "Forest → List";
+  readonly carrier: typeof FORESTS;
+  readonly source: typeof FOREST_JOIN;
+  readonly target: typeof LIST_JOIN;
+  readonly map: {
+    readonly name: "values";
+    readonly symbol: "values";
+    readonly arity: 1;
+    readonly apply: (a: Forest) => readonly string[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
 
 /** The domain of the HashSets of texts. */
 const HASH_SETS: {
@@ -4639,6 +4735,20 @@ interface Semigroup<T> {
   readonly combine: (left: T, right: T) => T;
 }
 
+/** A tree whose nodes keep their summaries. It is a `Tree` too, so each function of a tree reads it. */
+interface SummedTree<T, S> extends Tree<T> {
+  readonly children: readonly SummedTree<T, S>[];
+  readonly own: S;
+  readonly summary: S;
+}
+
+/** The functions that make and edit the trees of one monoid. Use only trees that the same record made. */
+interface SummedTrees<T, S> {
+  readonly node: (value: T, children?: readonly SummedTree<T, S>[]) => SummedTree<T, S>;
+  readonly of: (tree: Tree<T>) => SummedTree<T, S>;
+  readonly edit: (tree: SummedTree<T, S>, path: TreePath, f: (node: SummedTree<T, S>) => SummedTree<T, S>) => SummedTree<T, S>;
+}
+
 /** The domain of the texts. A sample is an edge value or up to three letters, so two samples are frequently equal. */
 const TEXTS: {
   readonly name: "Text";
@@ -4648,6 +4758,42 @@ const TEXTS: {
   readonly contains: (a: string) => boolean;
   readonly sample: (random: Draw) => string;
   readonly show: (a: string) => string;
+};
+
+/** The domain of the trees of texts. A sample has up to four levels. */
+const TREES: {
+  readonly name: "Tree";
+  readonly description: "the trees with a text at each node, with the order of the children";
+  readonly exact: true;
+  readonly equals: (a: Tree<string>, b: Tree<string>) => boolean;
+  readonly contains: (a: Tree<string>) => boolean;
+  readonly sample: (random: Draw) => Tree<string>;
+  readonly show: (a: Tree<string>) => string;
+};
+
+/** The trees as their rows in JSON. Each tree has one array of rows, and the decoder refuses each other array. */
+const TREE_JSON: {
+  readonly level: "codec";
+  readonly name: "Tree as JSON";
+  readonly carrier: typeof TREES;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Tree<string>) => readonly TreeRow<string>[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Tree<string>>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, readonly [], readonly ["ab"], readonly [readonly ["a"]], readonly [readonly [1, 0]], readonly [readonly ["a", "0"]], readonly [readonly ["a", 0, 0]], readonly [readonly ["a", 1]], readonly [readonly ["a", -1]], readonly [readonly ["a", 0.5], readonly ["b", 0]], readonly [readonly ["a", 0], readonly ["b", 0]]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
 };
 
 /** The domain of the TreeSets of texts. Its order is by the code units of the texts. */
@@ -4775,6 +4921,24 @@ const TREE_SET_UNION: {
   };
 };
 
+/** The functor of the trees over their values. The shape stays. */
+const TREE_VALUES: {
+  readonly level: "functor";
+  readonly name: "Tree values";
+  readonly carrier: typeof TREES;
+  readonly map: {
+    readonly name: "mapTree";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Tree<string>, f: (value: string) => string) => Tree<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
 /** The types of this library, in the form that `checkPackage` of `@mark1russell7/structures/catalog` reads. The tests here check each law. */
 const TYPES: readonly [{
   readonly name: "List";
@@ -4812,6 +4976,18 @@ const TYPES: readonly [{
   readonly codecs: readonly [typeof RANGE_SET_JSON];
   readonly structures: readonly [typeof RANGE_SET_LATTICE];
   readonly maps: readonly [];
+}, {
+  readonly name: "Tree";
+  readonly domain: typeof TREES;
+  readonly codecs: readonly [typeof TREE_JSON];
+  readonly structures: readonly [typeof TREE_VALUES];
+  readonly maps: readonly [];
+}, {
+  readonly name: "Forest";
+  readonly domain: typeof FORESTS;
+  readonly codecs: readonly [typeof FOREST_JSON];
+  readonly structures: readonly [typeof FOREST_JOIN];
+  readonly maps: readonly [typeof FOREST_TO_LIST];
 }];
 
 /**
@@ -4821,6 +4997,45 @@ const TYPES: readonly [{
 interface Table<V> {
   readonly [key: string]: V;
 }
+
+/** A tree: a value and a list of smaller trees. A node does not change, so two trees can share it. A tree has no cycle. */
+interface Tree<T> {
+  readonly value: T;
+  readonly children: readonly Tree<T>[];
+}
+
+/** One change between two trees. `pathOf(change.place)` gives its path. */
+type TreeChange<N> =
+{
+  readonly kind: "value";
+  readonly place: TreePlace<N>;
+  readonly before: N;
+} |   {
+  readonly kind: "added";
+  readonly place: TreePlace<N>;
+} |   {
+  readonly kind: "removed";
+  readonly place: TreePlace<N>;
+};
+
+/** The shape that a function reads when it keeps the type of the nodes, for example the type of a `SummedTree`. */
+interface TreeNode<N> {
+  readonly value: unknown;
+  readonly children: readonly N[];
+}
+
+/** The path to a node: the index of a child at each level, from the root. The path of the root has no index. */
+type TreePath = readonly number[];
+
+/** A node and its place in a tree. Each place holds the place of its parent, so the places of a tree take linear memory. */
+interface TreePlace<N> {
+  readonly node: N;
+  readonly parent: TreePlace<N> | undefined;
+  readonly index: number;
+}
+
+/** One row of the flat form of a tree: the value of a node and the count of its children. */
+type TreeRow<T> = readonly [value: T, children: number];
 
 /** The monoid of the bags. The join is the merge of two objects with the sum of the counts, and it commutes. */
 const bagMonoid: Monoid<Bag>;
@@ -4840,6 +5055,24 @@ function bagOf(items: Iterable<string>): Bag;
 const countMonoid: Monoid<number>;
 
 /**
+ * This function gives the changes from one tree to a different one, in the order of `treePlaces`. Two equal trees give an
+ * empty list. A node that the two trees share has no change, so the diff does not read its children. Thus the diff after
+ * an edit of a `SummedTree` reads only the nodes on the path of the edit and their children.
+ *
+ * The function compares the children by their index. An added or a removed tree is one change, at its root. A new child
+ * before other children thus gives changes for the children after it too, and not one insert.
+ *
+ * @param before - The old tree.
+ * @param after - The new tree.
+ * @param equals - The equality of two values. The default is the default equality of the collections.
+ *
+ * @example
+ * const changes = diffTree(treeOf("a", [treeOf("b")]), treeOf("a", [treeOf("c"), treeOf("d")]));
+ * changes.map(({ kind, place }) => [kind, pathOf(place)]); // [["value", [0]], ["added", [1]]]
+ */
+function diffTree<N extends TreeNode<N>>(before: N, after: N, equals?: (a: N["value"], b: N["value"]) => boolean): readonly TreeChange<N>[];
+
+/**
  * This function changes each item to a summary and joins the summaries, the first item first. It reads any iterable: an
  * array, a list of this package, a summary tree or a set.
  *
@@ -4856,6 +5089,18 @@ const countMonoid: Monoid<number>;
  * foldMap(sum, ["one", "three"], (word) => word.length); // 8
  */
 function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
+
+/**
+ * This function gives one result for a tree. It starts `f` one time for each node, with the value of the node and the
+ * results of its children in order. The call for a node comes after the calls for its children. The order of the calls
+ * for two children can change in a later version, so `f` must not depend on it.
+ *
+ * @example
+ * const tree = treeOf("a", [treeOf("b", [treeOf("c")]), treeOf("d")]);
+ * foldTree<string, number>(tree, (_value, sizes) => sizes.reduce((a, b) => a + b, 1)); // 4, the count of the nodes
+ * foldTree<string, number>(tree, (_value, heights) => 1 + heights.reduce((a, b) => Math.max(a, b), 0)); // 3, the height
+ */
+function foldTree<T, R>(tree: Tree<T>, f: (value: T, children: readonly R[]) => R): R;
 
 /**
  * The join that keeps the last value. The merge of two objects with it is the spread `{ ...left, ...right }`.
@@ -4912,6 +5157,14 @@ function mapKeys<V>(object: Table<V>, f: (key: string) => string, values: Semigr
 function mapSet<A, B, S extends Set<B>>(make: () => S & Set<B>, items: ReadonlySet<A>, f: (item: A) => NoInfer<B>): S;
 
 /**
+ * This function changes each value of a tree, and keeps the shape. The function `f` gets the value only.
+ *
+ * @example
+ * mapTree(treeOf(1, [treeOf(2)]), (n) => n * 10); // the tree 10 with the child 20
+ */
+function mapTree<A, B>(tree: Tree<A>, f: (value: A) => B): Tree<B>;
+
+/**
  * This function changes each value of an object, and keeps the keys. The function `f` gets the value only.
  *
  * @example
@@ -4953,6 +5206,9 @@ function objectOf<V>(pairs: Iterable<Pair<V>>, values?: Semigroup<V>): Table<V>;
  */
 function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
 
+/** This function gives the path of a place. Its time grows with the level of the node. */
+function pathOf(place: TreePlace<unknown>): TreePath;
+
 /** The lattice of the range sets: `join` is `unionRanges`, and `meet` is `intersectRanges`. */
 const rangeLattice: Lattice<RangeSet>;
 
@@ -4978,6 +5234,58 @@ function setOf<T, S extends Set<T>>(make: () => S & Set<T>, items: Iterable<NoIn
 
 /** This function makes the set of the items of a bag. It loses the counts. */
 function setOfBag<S extends Set<string>>(make: () => S, bag: Bag): S;
+
+/**
+ * This function gives the trees that keep a summary at each node. The summary joins the value of a node and its children,
+ * in the order of `treePlaces`, so the monoid can be non-commutative. A summary tree takes the same record, and it keeps
+ * the summary of a list.
+ *
+ * @param spec - The monoid of the summaries, and the summary of one value.
+ *
+ * @example
+ * const sizes = summedTrees({ monoid: countMonoid, measure: (size: number) => size });
+ * const folder = sizes.of(treeOf(0, [treeOf(3), treeOf(4)]));
+ * folder.summary; // 7
+ * sizes.edit(folder, [1], ({ children }) => sizes.node(10, children)).summary; // 13
+ */
+function summedTrees<T, S>({ monoid, measure }: Pick<SummarySpec<T, S>, "monoid" | "measure">): SummedTrees<T, S>;
+
+/**
+ * This function gives the node at a path, or `undefined` when the tree has no such node.
+ *
+ * @example
+ * treeAt(treeOf("a", [treeOf("b")]), [0])?.value; // "b"
+ */
+function treeAt<N extends TreeNode<N>>(tree: N, path: TreePath): N | undefined;
+
+/**
+ * This function makes a tree from a value and its children. With no children, the tree is a leaf.
+ *
+ * @example
+ * treeOf("docs", [treeOf("guide.md"), treeOf("api.md")]);
+ */
+function treeOf<T>(value: T, children?: readonly Tree<T>[]): Tree<T>;
+
+/** This function gives the tree of its rows, or `undefined` when the counts do not make one tree. */
+function treeOfRows<T>(rows: readonly TreeRow<T>[]): Tree<T> | undefined;
+
+/**
+ * This function gives the place of each node. A node comes before its children, and the children keep their order.
+ * `pathOf` gives the path of a place.
+ *
+ * @example
+ * [...treePlaces(treeOf("a", [treeOf("b")]))].map(pathOf); // [[], [0]]
+ */
+function treePlaces<N extends TreeNode<N>>(tree: N): Generator<TreePlace<N>>;
+
+/**
+ * This function gives the flat form of a tree: one row for each node, in the order of `treePlaces`. `treeOfRows` is the
+ * way back. The rows have one level at each size of the tree, so a writer that is recursive can write them.
+ *
+ * @example
+ * treeRows(treeOf("a", [treeOf("b"), treeOf("c")])); // [["a", 2], ["b", 0], ["c", 0]]
+ */
+function treeRows<T>(tree: Tree<T>): readonly TreeRow<T>[];
 
 /** This function gives the monoid of a set type under the union. Each read of `empty` gives a new set, because a set can change. */
 function unionMonoid<S extends Set<any>>(make: () => S): Monoid<S>;

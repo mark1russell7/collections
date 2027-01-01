@@ -2,19 +2,19 @@
  * One job of a bench: `--suite hash|layers|structures|growth --job <n> --rounds <n> --out <file>`. Each arm of each case and round
  * runs in a fresh process. The job writes the records of the pair (old, new) and of its A/A pair. The suite `growth` has
  * one arm for each size, so it writes a record of each larger size against the first size. It also has one arm for each form
- * of a map with an order, and it writes a record of each form against the native one.
+ * of a map with an order, and it writes a record of each form against the native one. A suite can have a limit of its rounds.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { benchEnv, freshRun, type FreshRecord } from "@mark1russell7/rigor-bench/fresh";
-import { suiteOf } from "./suites.js";
+import { roundsOf, suiteOf } from "./suites.js";
 
 const { values } = parseArgs({ options: { suite: { type: "string" }, job: { type: "string" }, rounds: { type: "string" }, out: { type: "string" } } });
 const job = Number(values.job);
-const rounds = Number(values.rounds);
 const suite = suiteOf(values.suite);
+const rounds = roundsOf(suite, Number(values.rounds));
 if (!Number.isInteger(job) || !Number.isInteger(rounds) || values.out === undefined) throw new RangeError("this job needs --suite, --job, --rounds and --out");
 
 const arm = (id: string): { id: string; command: string[] } => ({

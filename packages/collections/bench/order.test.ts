@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { STEP_SIZES } from "./growth-cases.js";
 import { BYTE_SIZES, ORDER_CASES, ORDER_OPERATIONS, orderPass, type EntryBytes } from "./order-cases.js";
 import { ORDER_FORMS, type OrderFormName } from "./order-forms.js";
-import { MAX_ORDER_RATIO, orderReads, ORDER_RECORD_CASES } from "./order-law.js";
+import { maxOrderRatio, orderReads, ORDER_RECORD_CASES, PREDICTED_SLOWER } from "./order-law.js";
 import { walkedBy, withTableMaps } from "./table-map.js";
 
 const FORMS = Object.keys(ORDER_FORMS) as OrderFormName[];
@@ -132,15 +132,24 @@ describe("the verdict on the times", () => {
     const reads = orderReads(jobsOf(() => 1));
     expect(reads.filter(({ outcome }) => outcome !== "within")).toEqual([]);
     expect(reads).toHaveLength(ORDER_CASES.length);
-    expect(reads.every(({ limit }) => limit === MAX_ORDER_RATIO)).toBe(true);
+    expect(reads.map(({ limit }) => limit)).toEqual(ORDER_CASES.map(maxOrderRatio));
   });
 
   it("finds one operation that is 10 percent slower, and does not read the other forms", () => {
-    expect(outcomes(jobsOf((id) => (id === "get/1000/marks" ? 1.1 : id.endsWith("/marks") ? 1 : 3)))).toEqual([["get/1000", "beyond"]]);
+    expect(outcomes(jobsOf((id) => (id === "set/1000/marks" ? 1.1 : id.endsWith("/marks") ? 1 : 3)))).toEqual([["set/1000", "beyond"]]);
+  });
+
+  it("accepts each loss that the prediction gives, and finds one that is 10 percent larger", () => {
+    const predicted = (id: string): number => PREDICTED_SLOWER[id.slice(0, -"/marks".length)] ?? 1;
+    expect(outcomes(jobsOf(predicted))).toEqual([]);
+    for (const slower of Object.keys(PREDICTED_SLOWER)) {
+      expect(outcomes(jobsOf((id) => predicted(id) * (id === `${slower}/marks` ? 1.1 : 1)))).toEqual([[slower, "beyond"]]);
+    }
+    expect(Object.keys(PREDICTED_SLOWER).filter((id) => !ORDER_CASES.includes(id))).toEqual([]);
   });
 
   it("does not decide an operation near the limit, or one with no records", () => {
-    expect(outcomes(jobsOf((id) => (id === "set/100000/marks" ? MAX_ORDER_RATIO : 1)))).toEqual([["set/100000", "cannot decide"]]);
+    expect(outcomes(jobsOf((id) => (id === "set/100000/marks" ? maxOrderRatio("set/100000") : 1)))).toEqual([["set/100000", "cannot decide"]]);
     const jobs = jobsOf(() => 1);
     const without = (keep: (id: string) => boolean): JobRecords[] => jobs.map(({ job, candidate, aa }) => ({ job, candidate: candidate.filter((x) => keep(x.case)), aa: aa.filter((x) => keep(x.case)) }));
     expect(outcomes(without((id) => id !== "get/1000/marks"))).toEqual([["get/1000", "cannot decide"]]);

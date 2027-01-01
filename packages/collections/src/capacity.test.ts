@@ -68,6 +68,21 @@ describe("the capacity check", () => {
   });
 });
 
+describe("the iteration of LRUCache", () => {
+  it.each([3, 40])("ends when a clear comes in the loop, with %i entries", (size) => {
+    for (const read of ["keys", "entries"] as const) {
+      const cache = lruCache<number, string>(size);
+      for (let key = 0; key < size; key++) cache.set(key, "value");
+      let steps = 0;
+      for (const _ of cache[read]()) {
+        steps++;
+        cache.clear();
+      }
+      expect([steps, cache.size]).toEqual([1, 0]);
+    }
+  });
+});
+
 describe("LRUCache.deleteWhere", () => {
   it("deletes the matched entries and gives their number", () => {
     const cache = lruCache<string, number>(10);

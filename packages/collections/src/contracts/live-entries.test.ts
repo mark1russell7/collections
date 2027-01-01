@@ -5,8 +5,9 @@ import { queryObjects } from "node:v8";
 import { fakeClock } from "@mark1russell7/algebra/clock";
 import { describe, expect, it } from "vitest";
 import { lruCache, lruMap } from "../behaviors/lru.js";
-import { ttlCache, ttlMap } from "../behaviors/ttl.js";
+import { ttlCache, ttlCollection, ttlMap } from "../behaviors/ttl.js";
 import { hashMap } from "../impl/hash-map.js";
+import { hashSet } from "../impl/hash-set.js";
 
 /** A time limit that no test reaches. */
 const LIMIT = 1_000;
@@ -29,7 +30,8 @@ describe("the memory after 1,000,000 sets and deletes", () => {
     ["TTLCache", () => ttlCache<HeldKey, HeldValue>(LIMIT, { checkInterval: never, clock: fakeClock() })],
     ["lruMap", () => lruMap<HeldKey, HeldValue>({ capacity: 2 * LIVE, clock: fakeClock() })(hashMap<HeldKey, HeldValue>({ hash: hashOfHeld }))],
     ["LRUCache", () => lruCache<HeldKey, HeldValue>(2 * LIVE)],
-  ] as const)("%s holds only its live entries, and at most one deleted key for each 16 of them", (_, make) => {
+    ["ttlCollection", collection],
+  ] as const)("%s holds only its live entries, and at most one deleted key for each 16 of them", (name, make) => {
     const count = (): number[] => [queryObjects(HeldKey, { format: "count" }), queryObjects(HeldValue, { format: "count" })];
     const before = count();
     const map: { set(key: HeldKey, value: HeldValue): unknown; delete(key: HeldKey): unknown; readonly size: number; dispose?(): void } = make();
@@ -49,11 +51,25 @@ describe("the memory after 1,000,000 sets and deletes", () => {
     keys.length = 0;
     expect(map.size).toBe(LIVE);
     const [heldKeys, heldValues] = count().map((objects, i) => objects - before[i]!);
-    expect(heldValues).toBe(LIVE);
+    // A collection has no values
+    expect(heldValues).toBe(name === "ttlCollection" ? 0 : LIVE);
     expect(heldKeys).toBeGreaterThanOrEqual(LIVE);
     expect(heldKeys).toBeLessThanOrEqual(LIVE + MARKS);
     map.dispose?.();
   }, 60_000);
+
+  /** A set under `ttlCollection`, with the methods of a map. */
+  function collection(): { set(key: HeldKey): unknown; delete(key: HeldKey): unknown; readonly size: number; dispose(): void } {
+    const set = ttlCollection<HeldKey>({ ttl: LIMIT, checkInterval: never, clock: fakeClock() })(hashSet<HeldKey>({ hash: hashOfHeld }));
+    return {
+      set: (key) => set.add(key),
+      delete: (key) => set.remove(key),
+      get size() {
+        return set.size;
+      },
+      dispose: () => set.dispose(),
+    };
+  }
 
   /** The hash map of the package reads the fields of a key for its hash, and all these keys have the same fields. */
   const hashes = new WeakMap<HeldKey, number>();

@@ -18,6 +18,8 @@ export interface Suite {
   readonly flags: readonly string[];
   /** The value is `true` when `old` is an earlier form of this package. Only then a slower time is a fault, and the report warns of it. */
   readonly regression: boolean;
+  /** The most rounds of a job. A job writes its file at its end, so a job that the workflow stops at its time limit gives no record. */
+  readonly maxRounds?: number;
   /**
    * The runs of a suite with one arm for each size of a structure or for each form of a map, and the cases that each child of
    * a run knows. The first arm is the base. A record has the id of the case and the name of its other arm. A suite with no
@@ -36,6 +38,7 @@ export const SUITES: Readonly<Record<string, Suite>> = {
     new: "the same structure with 10, 100 or 1,000 times the elements, or another form of the map",
     flags: [],
     regression: false,
+    maxRounds: 6,
     runs: [
       { arms: SIZES, cases: GROWTH_CASES.map(({ id }) => id) },
       // A structure of the largest size takes seconds to fill, so only the cases that have this size start it
@@ -50,3 +53,6 @@ export function suiteOf(name: string | undefined): Suite & { readonly name: stri
   if (name === undefined || !Object.hasOwn(SUITES, name)) throw new RangeError(`--suite is one of ${Object.keys(SUITES).join(", ")}, not ${name}`);
   return { name, ...SUITES[name]! };
 }
+
+/** This function gives the rounds of a job: the input of the workflow, or the limit of the suite when the input is larger. */
+export const roundsOf = ({ maxRounds = Infinity }: Suite, rounds: number): number => Math.min(rounds, maxRounds);

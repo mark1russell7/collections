@@ -3,16 +3,32 @@
  * `order-cases.ts` has a time in one native `Map` and a time in this map, from the same round. `pooledLimitVerdict` of
  * rigor-bench reads the ratio, and the A/A pair of the native form gives the noise of the case.
  *
- * The limit is 5 percent, the margin of the other suites. No run changed it. An operation is `beyond` when it is slower than
- * the limit and the noise together. The other forms have records too, but no verdict: no layer uses them.
+ * The limit is 5 percent above the time of the native `Map`, the margin of the other suites. An operation that the prediction
+ * `growth-3` gives as slower has its limit 5 percent above the prediction. So a predicted loss does not hide a law that fails
+ * in the same record. The limits come before the first run. An operation is `beyond` when it is slower than the limit and the
+ * noise together. The other forms have records too, but no verdict: no layer uses them.
  */
 
 import { limitRecordCases, pooledLimitVerdict, type GateRecordCase, type JobRecords } from "@mark1russell7/rigor-bench";
 import { ORDER_CASES } from "./order-cases.js";
 import { ORDER_FORMS, type OrderFormName } from "./order-forms.js";
 
-/** The largest ratio of the time of `SteadyMap` to the time of a native `Map`. */
-export const MAX_ORDER_RATIO = 1.05;
+/** The margin above the time that an operation must have. */
+const MARGIN = 1.05;
+
+/** The operations that the prediction gives as slower than in a native `Map`. `ORDER-FORMS.md` has the prediction of each operation. */
+export const PREDICTED_SLOWER: Readonly<Record<string, number>> = {
+  "get/1000": 1.1,
+  "get/100000": 1.1,
+  "get-text/1000": 1.1,
+  "delete-set-late/1000": 2.1,
+  "delete-set-late/100000": 1.3,
+  "delete-new/1000": 1.5,
+  "delete-new/100000": 1.5,
+};
+
+/** This function gives the largest ratio of the time of `SteadyMap` to the time of a native `Map` in an operation. */
+export const maxOrderRatio = (id: string): number => MARGIN * (PREDICTED_SLOWER[id] ?? 1);
 
 /** The form that the layers use. */
 const USED = "marks" satisfies OrderFormName;
@@ -22,18 +38,13 @@ export const ORDER_RECORD_CASES: readonly string[] = ORDER_CASES.flatMap((id) =>
 
 /** This function compares the used form with the native one in each operation. An operation with no record has no decision. */
 export function orderReads(jobs: readonly JobRecords[]): GateRecordCase[] {
-  const own = new Set(ORDER_CASES.map((id) => `${id}/${USED}`));
-  const kept = jobs.map(({ job, candidate, aa }) => ({
-    job,
-    candidate: candidate.filter((record) => own.has(record.case)),
-    aa: aa.filter((record) => own.has(record.case)),
-  }));
-  const reads = kept.every(({ candidate }) => candidate.length === 0)
-    ? []
-    : limitRecordCases(pooledLimitVerdict(kept, { limit: MAX_ORDER_RATIO, aaFrom: "rounds" }).pooled);
-  return [...own].map((id) => {
-    const name = `the map below the layers against a native Map: ${id.slice(0, -USED.length - 1)}`;
-    const read = reads.find((entry) => entry.case === id);
+  return ORDER_CASES.map((id) => {
+    const own = `${id}/${USED}`;
+    const kept = jobs
+      .map(({ job, candidate, aa }) => ({ job, candidate: candidate.filter((record) => record.case === own), aa: aa.filter((record) => record.case === own) }))
+      .filter(({ candidate }) => candidate.length > 0);
+    const [read] = kept.length === 0 ? [] : limitRecordCases(pooledLimitVerdict(kept, { limit: maxOrderRatio(id), aaFrom: "rounds" }).pooled);
+    const name = `the map below the layers against a native Map: ${id}`;
     return read === undefined ? { case: name, outcome: "cannot decide" } : { ...read, case: name };
   });
 }

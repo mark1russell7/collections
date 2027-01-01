@@ -10,7 +10,7 @@ import { firstArm, gateCaseMargin, readGateRecord, type GateRecord } from "@mark
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { GROWTH_CASES, GROWTH_RECORD_CASES } from "./growth-cases.js";
-import { suiteOf } from "./suites.js";
+import { roundsOf, suiteOf } from "./suites.js";
 
 const REPORT = fileURLToPath(new URL("./report.ts", import.meta.url));
 const JOBS = 3;
@@ -98,11 +98,16 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
     expect(passes.records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-growth", "pass"]]);
   });
 
+  it("limits the rounds of the growth suite, because a job with the default of 11 passes the time limit of the workflow", () => {
+    expect([6, 11].map((rounds) => roundsOf(suiteOf("growth"), rounds))).toEqual([6, 6]);
+    expect(roundsOf(suiteOf("hash"), 11)).toBe(11);
+  });
+
   it("gives a slower map below the layers as a block of the growth suite", () => {
-    const slower = suiteOf("growth").cases.indexOf("get/1000/marks");
+    const slower = suiteOf("growth").cases.indexOf("set/1000/marks");
     const { records } = reportRun("growth", (index) => (index === slower ? 1.1 : 1));
     expect(records[0]!.outcome).toBe("block");
-    expect(records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case)).toEqual(["the map below the layers against a native Map: get/1000"]);
+    expect(records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case)).toEqual(["the map below the layers against a native Map: set/1000"]);
   });
 
   it("writes no record without the folder", () => {

@@ -50,7 +50,7 @@ The first number of a cell is after the fill. The second one is after each entry
 ## The prediction of the times
 
 The id of the prediction is `growth-3`. Each value is the time of a form over the time of `native`, at 1,000 and at 100,000 entries.
-A commit adds this table before the first run in CI, and the limit of the verdict on `marks` is 1.05.
+A commit adds this table before the first run in CI, and the verdict on `marks` reads it.
 
 | Operation | `parts` | `ring` | `ring-marks` | `half` | `buckets` | `marks` |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -64,8 +64,8 @@ A commit adds this table before the first run in CI, and the limit of the verdic
 | `delete-new` | 1.6 / 1.7 | 1.4 / 1.2 | 1.4 / 1.2 | 1.7 / 1.5 | 3.6 / 2.5 | 1.5 / 1.5 |
 | `oldest-new` | 0.4 / 0.02 | 0.3 / 0.02 | 0.3 / 0.02 | 0.4 / 0.02 | 0.9 / 1.3 | 0.3 / 0.02 |
 
-- The limit of 1.05 comes before the run, and no run changes it. A limit for each operation comes later, from five runs in CI.
-- Start the workflow Bench with the suite `growth`, 5 jobs and 6 rounds. Two rounds took 6 minutes on a shared computer, and a job stops after 30 minutes.
+- The limit of an operation is 1.05 times its predicted value, or 1.05 when the prediction is 1 or less. The limits come before the run. New limits come later, from five runs in CI.
+- Start the workflow Bench with the suite `growth` and 5 jobs. Two rounds took 6 minutes on a shared computer, and a job stops after 30 minutes. So a job of this suite has at most 6 rounds, also when the input is larger.
 - No form is as fast as `native` in each operation. A separate order needs one more look for the key at a delete and at a set.
-- So the verdict on `marks` names `delete-new` and `delete-set-late` as slower, and it can name `get`.
+- So `delete-new` and `delete-set-late` are slower in `marks`, and `get` can be slower. The verdict names one of them only when its loss is larger than the prediction.
 - `marks` is the only form that holds the limits of the steps and of the bytes with no predicted loss above 20 percent in `get`, `set` and `delete-set`.

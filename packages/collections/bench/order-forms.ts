@@ -2,7 +2,7 @@
  * The forms of a map with a limit in time or in count, side by side. Each form holds a value and one number (a time) for each
  * key, and it knows the oldest key. The bench and the tests compare their steps, their bytes and their times:
  *
- * - `native` is one native `Map` with an object for each entry, the form of the versions up to 0.13.10.
+ * - `native` is one native `Map` with an object for each entry, the form of the versions up to 0.13.11.
  * - `parts` is a linked list with an index of small native maps.
  * - `ring` is one native `Map` with the order in typed arrays. A deleted key leaves the native `Map` at once.
  * - `ring-marks` is `ring`, and a deleted key stays in the native `Map` for some time, as in `marks`.

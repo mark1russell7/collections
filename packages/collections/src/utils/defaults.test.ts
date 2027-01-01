@@ -3,7 +3,7 @@
  */
 
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { combineHashes, deepEq, defaultHash, eqBy, hashBy, hashNumber, hashString, shallowEq } from "./defaults.js";
 
 /** Values of each kind that `deepEq` compares by value. Small domains, so that equal pairs occur. */
@@ -325,6 +325,9 @@ describe("defaultHash follows deepEq", () => {
       [Object.assign(new Date(1), { a: 1 }), Object.assign(new Date(1), { a: 1 })],
       [Object.assign([1], { extra: 1 }), [1]],
       [Object.assign(Uint8Array.of(1), { extra: 1 }), Uint8Array.of(1)],
+      // Binary data with the prototype of a plain object is still binary data
+      [Object.setPrototypeOf(Object.assign(Uint8Array.of(1), { extra: 1 }), null), Object.setPrototypeOf(Uint8Array.of(1), null)],
+      [Object.setPrototypeOf(Object.assign(Uint8Array.of(1), { extra: 1 }), Object.prototype), Object.setPrototypeOf(Uint8Array.of(1), Object.prototype)],
     ];
     for (const [a, b] of pairs) {
       expect(deepEq(a, b)).toBe(true);
@@ -368,6 +371,28 @@ describe("defaultHash follows deepEq", () => {
     };
     expect(deepEq(layers(1), layers(2))).toBe(true);
     expect(defaultHash(layers(1))).toBe(defaultHash(layers(2)));
+  });
+
+  it("makes no memo for a value of ordinary size, and one memo for a dense graph", () => {
+    // The count of the maps does not depend on the clock, so it holds the gain in each run
+    const mapsOf = (value: unknown): number => {
+      let made = 0;
+      const RealMap = Map;
+      vi.stubGlobal("Map", class extends RealMap { constructor() { super(); made++; } });
+      try {
+        defaultHash(value);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      return made;
+    };
+    const record = (id: number): object => ({ id, at: { x: id, y: [id] }, [Symbol.for("tag")]: id });
+    expect(mapsOf(record(1))).toBe(0);
+    expect(mapsOf(Object.assign(Object.create(null), record(1)))).toBe(0);
+    expect(mapsOf(Array.from({ length: 1000 }, (_, id) => record(id)))).toBe(0);
+    let dense: unknown = { leaf: 1 };
+    for (let level = 0; level < 15; level++) dense = [dense, dense, dense];
+    expect(mapsOf(dense)).toBe(1);
   });
 
   it("does not exhaust the stack on a very deep value", () => {

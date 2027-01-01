@@ -273,8 +273,9 @@ function hashFields(value: any, depth: number, state: HashState): number {
     for (let i = 0; i < value.length; i++) hash = mix(hash, hashAt(value[i], depth, state));
     return hash;
   }
+  // The fast path of a plain object. Only a view needs a check here, because `isView` does not read the prototype.
   const prototype: unknown = Object.getPrototypeOf(value);
-  if (prototype === Object.prototype || prototype === null) return mix(KIND.record, hashKeys(value, depth, state));
+  if ((prototype === Object.prototype || prototype === null) && !ArrayBuffer.isView(value)) return mix(KIND.record, hashKeys(value, depth, state));
   if (isBinary(value)) return hashElements(KIND.binary, bytesOf(value));
   if (ArrayBuffer.isView(value)) return hashElements(KIND.elements, value as unknown as ArrayLike<unknown>);
   if (isOpaque(value)) return KIND.opaque;

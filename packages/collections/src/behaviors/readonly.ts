@@ -99,6 +99,7 @@ const MUTATING_METHODS = new Set([
   "resize",
   "removeAtOffset",
   "unlinkNode",
+  "cutLinks",
   "heapify",
   "bubbleUp",
   "bubbleDown",

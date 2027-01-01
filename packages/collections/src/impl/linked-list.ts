@@ -34,6 +34,9 @@ class Node<T> {
   }
 }
 
+/** This function counts a loop that starts or ends. A frozen count does not change, and it gives no error. */
+const countLoop = (loops: { running: number }, change: 1 | -1): boolean => Reflect.set(loops, "running", loops.running + change);
+
 /**
  * Options for making a LinkedList.
  */
@@ -63,11 +66,14 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   private _head: Node<T> | null = null;
   private _tail: Node<T> | null = null;
   private _size: number = 0;
+  /** The count of the loops of the caller that run at this time. It is not enumerable, so `deepEq` and `defaultHash` do not read it. */
+  private declare readonly _loops: { running: number };
   private readonly _eq: Eq<T>;
 
   constructor(options: LinkedListOptions<T> = {}) {
     const { eq = defaultEq } = options;
     this._eq = eq;
+    Object.defineProperty(this, "_loops", { value: { running: 0 }, writable: true, configurable: true });
   }
 
   // ========================================================================
@@ -131,33 +137,35 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   pollFirst(): T | undefined {
     if (!this._head) return undefined;
 
-    const value = this._head.value;
-    this._head = this._head.next;
+    const removed = this._head;
+    this._head = removed.next;
 
     if (this._head) {
       this._head.prev = null;
     } else {
       this._tail = null;
     }
+    this.cutLinks(removed);
 
     this._size--;
-    return value;
+    return removed.value;
   }
 
   pollLast(): T | undefined {
     if (!this._tail) return undefined;
 
-    const value = this._tail.value;
-    this._tail = this._tail.prev;
+    const removed = this._tail;
+    this._tail = removed.prev;
 
     if (this._tail) {
       this._tail.next = null;
     } else {
       this._head = null;
     }
+    this.cutLinks(removed);
 
     this._size--;
-    return value;
+    return removed.value;
   }
 
   peekFirst(): T {
@@ -506,22 +514,21 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   // ========================================================================
 
   *[Symbol.iterator](): Iterator<T> {
-    let node = this._head;
-    while (node) {
-      yield node.value;
-      node = node.next;
+    countLoop(this._loops, 1);
+    try {
+      let node = this._head;
+      while (node) {
+        yield node.value;
+        node = node.next;
+      }
+    } finally {
+      countLoop(this._loops, -1);
     }
   }
 
   forEach(action: (element: T, index: number) => void): void {
     let index = 0;
-    let node = this._head;
-
-    while (node) {
-      action(node.value, index);
-      node = node.next;
-      index++;
-    }
+    for (const element of this) action(element, index++);
   }
 
   toArray(): T[] {
@@ -578,8 +585,21 @@ export class LinkedList<T> implements List<T>, Deque<T> {
       this._tail = node.prev;
     }
 
+    this.cutLinks(node);
     this._size--;
     return value;
+  }
+
+  /**
+   * This method cuts the links of a removed node. V8 collects the young objects more often than the old ones. With its
+   * links, a removed old node keeps each later node alive until V8 collects the old objects, and a queue fills the heap.
+   * A loop can stand on the removed node, so the node keeps its links while a loop runs.
+   * An iterator that starts and does not end counts as a loop, so the nodes of that list keep their links from then on.
+   */
+  private cutLinks(node: Node<T>): void {
+    if (this._loops.running > 0) return;
+    node.next = null;
+    node.prev = null;
   }
 
   // ========================================================================

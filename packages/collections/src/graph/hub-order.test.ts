@@ -71,7 +71,7 @@ describe("hubBreadthFirstOrder", () => {
 });
 
 describe("the entry ./graph", () => {
-  it("imports no other package, also through the modules of the package that it imports", () => {
+  it("imports only the core of pathSetReliability from another package, also through the modules of the package that it imports", () => {
     const folder = new URL("./", import.meta.url);
     const queue = readdirSync(folder)
       .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
@@ -89,7 +89,7 @@ describe("the entry ./graph", () => {
         else outside.push(`${file.pathname.split("/src/")[1]}: ${specifier}`);
       }
     }
-    expect(outside).toEqual([]);
+    expect(outside).toEqual(["graph/reliability.ts: @mark1russell7/rigor-statistics"]);
     // The walk reads the modules of the package that the entry uses, for example the heap of the scheduler.
     expect([...seen].some((href) => href.endsWith("/impl/priority-queue.ts"))).toBe(true);
   });

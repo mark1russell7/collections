@@ -1,6 +1,7 @@
 /**
- * The entry `@mark1russell7/collections/graph` holds pure graph functions. It imports no other package: the scheduler uses the
- * heap of this package, `PriorityQueue`.
+ * The entry `@mark1russell7/collections/graph` holds pure graph functions. The scheduler uses the heap of this
+ * package, `PriorityQueue`. The one import from another package is `setsReliability` of `@mark1russell7/rigor-statistics`:
+ * `pathSetReliability` calls it.
  */
 
 export { maxWeightAntichain, type Antichain } from "./antichain.js";

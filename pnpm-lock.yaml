@@ -247,7 +247,7 @@ importers:
         specifier: ^0.16.1
         version: 0.16.9
       '@mark1russell7/rigor-statistics':
-        specifier: ^0.2.0
+        specifier: ^0.2.46
         version: 0.2.51
     devDependencies:
       '@mark1russell7/cue':

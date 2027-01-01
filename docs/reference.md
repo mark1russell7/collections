@@ -3533,8 +3533,9 @@ function minimumHittingSet<T>(sets: Iterable<Iterable<T>>, options?: HittingSetO
  * This function gives the chance that each edge of one path or more of `paths` works. Each edge works or fails alone,
  * with its chance in `chances`. A path is a list of the indices of its edges, in any order.
  *
- * - The value is exact in the arithmetic of `ring`. The function factors the paths on their shared parts before it
- *   expands an edge. Each step below keeps the value. The function applies the first step that changes the paths.
+ * - The value is exact in the arithmetic of `ring`. The function calls `setsReliability` of
+ *   `@mark1russell7/rigor-statistics`, which factors the paths on their shared parts before it expands an edge. Each
+ *   step below keeps the value. The first step that changes the paths applies.
  *   1. An edge in each path is a factor of the value.
  *   2. Edges in the same paths are one edge in series: their chance is the product.
  *   3. Paths that are equal but for one edge of their own are one path, with one edge in parallel for those edges.

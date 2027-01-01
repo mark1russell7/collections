@@ -1,6 +1,6 @@
 # Graph orders
 
-The entry `@mark1russell7/collections/graph` has pure functions on graphs. It imports no other package. It has `hubBreadthFirstOrder`, a search of the strongly connected components, a search of the minimum hitting set and the two-terminal reliability. For a directed graph, it gives the heights and the cycles of the components, the nodes that a set reaches, and the postorder. It also gives a shortest cycle through a node. It also has three schedules of tasks with dependencies, the shortest path, different alternative paths and the antichain with the largest weight.
+The entry `@mark1russell7/collections/graph` has pure functions on graphs. It imports one function from another package: `pathSetReliability` calls `setsReliability` of `@mark1russell7/rigor-statistics`. The entry has `hubBreadthFirstOrder`, a search of the strongly connected components, a search of the minimum hitting set and the two-terminal reliability. For a directed graph, it gives the heights and the cycles of the components, the nodes that a set reaches, and the postorder. It also gives a shortest cycle through a node. It also has three schedules of tasks with dependencies, the shortest path, different alternative paths and the antichain with the largest weight.
 
 ## The order from the hubs
 

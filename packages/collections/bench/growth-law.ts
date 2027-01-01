@@ -7,6 +7,8 @@
  * - A logarithmic cost grows 1.3 times, and it has the same limit. Time alone cannot tell it from a constant cost, because
  *   a larger structure also misses the caches of the processor. The count of the calls in the unit test can.
  * - A linear cost grows 10 times and a quadratic cost 100 times, so the limit is the square root of 1,000.
+ * - A linearithmic cost grows at most 13.4 times, and time alone cannot tell it from a linear cost. So it has the limit of a
+ *   linear cost, which is below the middle to a quadratic cost.
  *
  * The limits come from the laws, and no run changed them. A limit for the time of an operation comes later, from 5 runs in CI.
  */
@@ -15,7 +17,7 @@ import { growthVerdict, type GateRecordCase, type GrowthRound } from "@mark1russ
 import { GROWTH_CASES, type Law } from "./growth-cases.js";
 
 /** The largest growth of the time for 10 times the elements. */
-export const MAX_GROWTH: Readonly<Record<Law, number>> = { constant: Math.sqrt(10), logarithmic: Math.sqrt(10), linear: Math.sqrt(1_000) };
+export const MAX_GROWTH: Readonly<Record<Law, number>> = { constant: Math.sqrt(10), logarithmic: Math.sqrt(10), linear: Math.sqrt(1_000), linearithmic: Math.sqrt(1_000) };
 
 /** A record of one round: the time `a` at the first size and the time `b` at the size at the end of the id. */
 interface GrowthRecord {

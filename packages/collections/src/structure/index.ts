@@ -56,4 +56,20 @@ export {
   unionMonoid,
 } from "./set.js";
 export { RANGE_SET_INTERSECTION, RANGE_SET_JSON, RANGE_SET_LATTICE, RANGE_SET_UNION, RANGE_SETS, rangeLattice } from "./range.js";
+export type { GroupTotal, JoinedLeft, JoinedRight, JoinKind, JoinOn, KeyCell, RowGroup, RowKey, RowOrder } from "./rows.js";
+export {
+  groupRows,
+  groupTotals,
+  joinRows,
+  projectRows,
+  ROWS,
+  ROWS_APPEND,
+  ROWS_JOIN,
+  ROWS_JSON,
+  ROWS_PROJECT,
+  ROWS_SELECT,
+  ROWS_TO_BAG,
+  selectRows,
+  sortRows,
+} from "./rows.js";
 export { TYPES } from "./types.js";

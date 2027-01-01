@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { firstArm, gateCaseMargin, readGateRecord, type GateRecord } from "@mark1russell7/rigor-bench";
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { GROWTH_CASES, GROWTH_RECORD_CASES } from "./growth-cases.js";
+import { GROWTH_CASES, GROWTH_RECORD_CASES, readsAll } from "./growth-cases.js";
 import { roundsOf, suiteOf } from "./suites.js";
 
 const REPORT = fileURLToPath(new URL("./report.ts", import.meta.url));
@@ -92,7 +92,7 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
     expect(status, output).toBe(0);
     expect(records[0]).toMatchObject({ gate: "collections-growth", outcome: "block", enforced: false });
     const beyond = records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case);
-    expect(beyond).toEqual(GROWTH_CASES.filter(({ law }) => law !== "linear").map(({ id, law }) => `${id} is ${law}`));
+    expect(beyond).toEqual(GROWTH_CASES.filter(({ law }) => !readsAll(law)).map(({ id, law }) => `${id} is ${law}`));
     expect(output).toContain(`${beyond.length} of `);
     const passes = reportRun("growth", (index) => (index < GROWTH_RECORD_CASES.length ? 1.2 : 1));
     expect(passes.records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-growth", "pass"]]);

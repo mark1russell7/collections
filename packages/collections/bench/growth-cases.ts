@@ -25,11 +25,15 @@ import { treeMap } from "../src/impl/tree-map.js";
 import { treeSet } from "../src/impl/tree-set.js";
 import type { MapLike } from "../src/interfaces/map.js";
 import { defaultHash, numberCompare } from "../src/utils/defaults.js";
+import { RowTable } from "./row-table.js";
 import { watchSteps } from "./steps.js";
 import { filledMap, reads, shuffled } from "./structures-cases.js";
 
-/** The law of the cost of one operation, in the count of the elements. */
-export type Law = "constant" | "logarithmic" | "linear";
+/** The law of the cost of one operation, in the count of the elements. A linearithmic cost is the cost of a sort: `n * log2(n)`. */
+export type Law = "constant" | "logarithmic" | "linear" | "linearithmic";
+
+/** This function tells if an operation reads each element. */
+export const readsAll = (law: Law): boolean => law === "linear" || law === "linearithmic";
 
 /** The sizes of a structure. The first one is the base of each ratio. */
 export const SIZES = [1_000, 10_000, 100_000] as const;
@@ -37,8 +41,8 @@ export const SIZES = [1_000, 10_000, 100_000] as const;
 /** The sizes of the layers on `SteadyMap`, and of the count of the steps for a constant operation. The count has no noise, so one more size costs little. */
 export const STEP_SIZES = [...SIZES, 1_000_000] as const;
 
-/** The count of the operations of one pass. A pass of a linear operation has fewer of them. */
-export const operationsOf = (law: Law): number => (law === "linear" ? 10 : 1_000);
+/** The count of the operations of one pass. A pass of an operation that reads each element has fewer of them. */
+export const operationsOf = (law: Law): number => (readsAll(law) ? 10 : 1_000);
 
 /** The functions that a structure gets from its user. Without a value, the structure uses its default. */
 export interface Callbacks {
@@ -213,6 +217,15 @@ export const GROWTH_CASES: readonly GrowthCase[] = [
       set: ["logarithmic", true, (tree, x) => tree.set(x, 0).summary],
     },
   ),
+  ...growth("row-table", ({ numbers }, callbacks) => new RowTable(numbers, compareOf(callbacks).compare), {
+    select: ["linear", false, (table) => table.select()],
+    project: ["linear", false, (table) => table.project()],
+    join: ["linear", false, (table) => table.join()],
+    group: ["linear", false, (table) => table.group()],
+    "group-all": ["linear", false, (table) => table.groupAll()],
+    total: ["linear", false, (table) => table.total()],
+    sort: ["linearithmic", true, (table) => table.sort()],
+  }),
 ];
 
 /** The ids of the cases in a record: one for each operation and each size after the first one. */

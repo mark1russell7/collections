@@ -72,4 +72,10 @@ export {
   selectRows,
   sortRows,
 } from "./rows.js";
+export type { Tree, TreeNode, TreePath, TreePlace, TreeRow } from "./tree.js";
+export { foldTree, mapTree, pathOf, TREE_JSON, TREE_VALUES, treeAt, treeOf, treeOfRows, treePlaces, treeRows, TREES } from "./tree.js";
+export type { SummedTree, SummedTrees } from "./summed-tree.js";
+export { FOREST_JOIN, FOREST_JSON, FOREST_TO_LIST, FORESTS, summedTrees } from "./summed-tree.js";
+export type { TreeChange } from "./tree-diff.js";
+export { diffTree } from "./tree-diff.js";
 export { TYPES } from "./types.js";

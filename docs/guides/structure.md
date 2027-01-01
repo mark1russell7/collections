@@ -164,6 +164,82 @@ assert.deepEqual(rangeLattice.join([{ start: 0, end: 4 }], [{ start: 2, end: 6 }
 
 The maps from a list to its bag and from a bag to its set keep the join. The bag of two joined lists is the join of the two bags, and its set is the union of the two sets.
 
+## The tree
+
+A `Tree<T>` is a value and a list of children. A document, a page of components and a folder are trees. A node does not change, so two trees can share it.
+
+| Function | Result |
+| --- | --- |
+| `treeOf(value, children)` | a tree. With no children, it is a leaf |
+| `foldTree(tree, f)` | one result. The function `f` gets a value and the results of its children |
+| `mapTree(tree, f)` | the same shape with new values |
+| `treePlaces(tree)` | each node with its place, a parent before its children |
+| `pathOf(place)` | the path of a place: the index of a child at each level |
+| `treeAt(tree, path)` | the node at a path, or `undefined` |
+| `treeRows(tree)`, `treeOfRows(rows)` | a flat list with the value and the count of children of each node, and the way back |
+
+One fold gives a count, a height or a drawing:
+
+```ts
+import assert from "node:assert/strict";
+import { foldTree, mapTree, pathOf, treeAt, treeOf, treeOfRows, treePlaces, treeRows } from "@mark1russell7/collections/structure";
+
+const docs = treeOf("docs", [treeOf("guides", [treeOf("lists"), treeOf("maps")]), treeOf("api")]);
+assert.equal(foldTree<string, number>(docs, (_name, counts) => counts.reduce((a, b) => a + b, 1)), 5);
+assert.equal(foldTree<string, number>(docs, (_name, heights) => 1 + Math.max(0, ...heights)), 3);
+assert.equal(foldTree<string, string>(docs, (name, parts) => `${name}(${parts.join(" ")})`), "docs(guides(lists() maps()) api())");
+
+assert.deepEqual([...treePlaces(docs)].map(pathOf), [[], [0], [0, 0], [0, 1], [1]]);
+assert.equal(treeAt(docs, [0, 1])?.value, "maps");
+assert.equal(mapTree(docs, (name) => name.length).value, 4);
+
+assert.deepEqual(treeRows(docs), [["docs", 2], ["guides", 2], ["lists", 0], ["maps", 0], ["api", 0]]);
+assert.deepEqual(treeOfRows(treeRows(docs)), docs);
+```
+
+These functions are not recursive. A tree with 100,000 levels causes no stack error. `structuredClone` of such a tree does cause one, so copy or write its rows.
+
+### A summary at each node
+
+`summedTrees(spec)` makes trees that keep a summary at each node. The spec has a monoid and a measure, as the spec of a [summary tree](summary-tree.md) has. A summary tree keeps the summary of a list, and this tree keeps the summary of each node of a tree.
+
+- `of(tree)` makes the summaries of a tree.
+- `node(value, children)` makes one node.
+- `edit(tree, path, f)` replaces the node at a path. It makes new nodes only from the edit to the root, and the new tree shares the other nodes.
+
+A `SummedTree` is a `Tree` too, so each function of a tree reads it.
+
+```ts
+import assert from "node:assert/strict";
+import { countMonoid, diffTree, pathOf, summedTrees, treeOf } from "@mark1russell7/collections/structure";
+
+const sizes = summedTrees({ monoid: countMonoid, measure: (size: number) => size });
+const folder = sizes.of(treeOf(0, [treeOf(0, [treeOf(3), treeOf(4)]), treeOf(5)]));
+assert.equal(folder.summary, 12);
+
+const edited = sizes.edit(folder, [0, 1], ({ children }) => sizes.node(10, children));
+assert.equal(edited.summary, 18);
+assert.equal(edited.children[1], folder.children[1]);
+
+const grown = sizes.edit(folder, [0], ({ value, children }) => sizes.node(value, [...children, sizes.node(1)]));
+assert.equal(grown.summary, 13);
+
+// The diff does not read the nodes that the two trees share
+assert.deepEqual(diffTree(folder, edited).map(({ kind, place }) => [kind, pathOf(place)]), [["value", [0, 1]]]);
+```
+
+The summary joins the value of a node and then its children in order. A height is not such a summary, so use `foldTree` for it. An edit joins the summaries of all the children of each parent again.
+
+### The diff
+
+`diffTree(before, after)` gives the changes between two trees. Each change has a `kind` and a `place`, and `pathOf(change.place)` is its path.
+
+- `"value"`: the value of a node changed. The field `before` has the old node.
+- `"added"`: the new tree has one more tree at this path.
+- `"removed"`: the old tree has one more tree at this path.
+
+The diff compares the children by their index. Thus a new first child gives changes for the children after it too. The third argument is the equality of two values.
+
 ## The rows of a table
 
 A table is a list of records, and each record is a row. These functions read any iterable of rows, give a new list and change no row. Equal rows stay, as in a list.
@@ -235,6 +311,9 @@ The names in capital letters describe the same operations as plain data. Each st
 | `HashSet` | `HASH_SETS` | `HASH_SET_JSON` | `HASH_SET_LATTICE` of `HASH_SET_INTERSECTION` and `HASH_SET_UNION`, `HASH_SET_ITEMS` | |
 | `TreeSet` | `TREE_SETS` | `TREE_SET_JSON` | `TREE_SET_LATTICE` of `TREE_SET_INTERSECTION` and `TREE_SET_UNION`, `TREE_SET_ITEMS` | |
 | `RangeSet` | `RANGE_SETS` | `RANGE_SET_JSON` | `RANGE_SET_LATTICE` of `RANGE_SET_INTERSECTION` and `RANGE_SET_UNION` | |
+| tree | `TREES` | `TREE_JSON` | `TREE_VALUES` | |
+| list of trees | `FORESTS` | `FOREST_JSON` | `FOREST_JOIN` | `FOREST_TO_LIST` |
+
 | rows | `ROWS` | `ROWS_JSON` | `ROWS_APPEND` | `ROWS_SELECT`, `ROWS_PROJECT`, `ROWS_JOIN`, `ROWS_TO_BAG` |
 
 `TEXTS` is the domain of the items. `COUNTS` is the domain of the counts.

@@ -385,6 +385,10 @@ COUNTS: ./structure#COUNTS
 COUNT_ADD: ./structure#COUNT_ADD
 type Decoded: ./structure#Decoded
 type Draw: ./structure#Draw
+FORESTS: ./structure#FORESTS
+FOREST_JOIN: ./structure#FOREST_JOIN
+FOREST_JSON: ./structure#FOREST_JSON
+FOREST_TO_LIST: ./structure#FOREST_TO_LIST
 type GroupTotal: ./structure#GroupTotal
 HASH_SETS: ./structure#HASH_SETS
 HASH_SET_INTERSECTION: ./structure#HASH_SET_INTERSECTION
@@ -434,19 +438,32 @@ type RowGroup: ./structure#RowGroup
 type RowKey: ./structure#RowKey
 type RowOrder: ./structure#RowOrder
 type Semigroup: ./structure#Semigroup
+type SummedTree: ./structure#SummedTree
+type SummedTrees: ./structure#SummedTrees
 TEXTS: ./structure#TEXTS
+TREES: ./structure#TREES
+TREE_JSON: ./structure#TREE_JSON
 TREE_SETS: ./structure#TREE_SETS
 TREE_SET_INTERSECTION: ./structure#TREE_SET_INTERSECTION
 TREE_SET_ITEMS: ./structure#TREE_SET_ITEMS
 TREE_SET_JSON: ./structure#TREE_SET_JSON
 TREE_SET_LATTICE: ./structure#TREE_SET_LATTICE
 TREE_SET_UNION: ./structure#TREE_SET_UNION
+TREE_VALUES: ./structure#TREE_VALUES
 TYPES: ./structure#TYPES
 type Table: ./structure#Table
+type Tree: ./structure#Tree
+type TreeChange: ./structure#TreeChange
+type TreeNode: ./structure#TreeNode
+type TreePath: ./structure#TreePath
+type TreePlace: ./structure#TreePlace
+type TreeRow: ./structure#TreeRow
 bagMonoid: ./structure#bagMonoid
 bagOf: ./structure#bagOf
 countMonoid: ./structure#countMonoid
+diffTree: ./structure#diffTree
 foldMap: ./structure#foldMap
+foldTree: ./structure#foldTree
 groupRows: ./structure#groupRows
 groupTotals: ./structure#groupTotals
 joinRows: ./structure#joinRows
@@ -456,10 +473,12 @@ listMonoid: ./structure#listMonoid
 mapBag: ./structure#mapBag
 mapKeys: ./structure#mapKeys
 mapSet: ./structure#mapSet
+mapTree: ./structure#mapTree
 mapValues: ./structure#mapValues
 objectMonoid: ./structure#objectMonoid
 objectOf: ./structure#objectOf
 pairsOf: ./structure#pairsOf
+pathOf: ./structure#pathOf
 projectRows: ./structure#projectRows
 rangeLattice: ./structure#rangeLattice
 selectRows: ./structure#selectRows
@@ -467,6 +486,12 @@ setLattice: ./structure#setLattice
 setOf: ./structure#setOf
 setOfBag: ./structure#setOfBag
 sortRows: ./structure#sortRows
+summedTrees: ./structure#summedTrees
+treeAt: ./structure#treeAt
+treeOf: ./structure#treeOf
+treeOfRows: ./structure#treeOfRows
+treePlaces: ./structure#treePlaces
+treeRows: ./structure#treeRows
 unionMonoid: ./structure#unionMonoid
 valueAt: ./structure#valueAt
 
@@ -532,6 +557,9 @@ interface BoundedCollection$1 {
 
 ### ~#FOREIGN
 declare const FOREIGN: readonly unknown[];
+
+### ~#Forest
+type Forest = readonly Tree<string>[];
 
 ### ~#TEXT_FUNCTIONS
 declare const TEXT_FUNCTIONS: readonly [{
@@ -2893,6 +2921,98 @@ export interface Draw {
   int(min: number, max: number): number;
 }
 
+### ./structure#FORESTS
+export declare const FORESTS: {
+  readonly name: "Forest";
+  readonly description: "the arrays of trees of texts, with their order";
+  readonly exact: true;
+  readonly equals: (a: Forest, b: Forest) => boolean;
+  readonly contains: (a: Forest) => boolean;
+  readonly sample: (random: Draw) => Forest;
+  readonly show: (a: Forest) => string;
+};
+
+### ./structure#FOREST_JOIN
+export declare const FOREST_JOIN: {
+  readonly level: "monoid";
+  readonly name: "Forest (++)";
+  readonly carrier: typeof FORESTS;
+  readonly op: {
+    readonly name: "join";
+    readonly symbol: "++";
+    readonly arity: 2;
+    readonly apply: (a: Forest, b: Forest) => Forest;
+  };
+  readonly identity: {
+    readonly name: "empty";
+    readonly symbol: "[]";
+    readonly arity: 0;
+    readonly value: Forest;
+  };
+  readonly claims: {
+    readonly closed: true;
+    readonly associative: true;
+    readonly leftIdentity: true;
+    readonly rightIdentity: true;
+  };
+  readonly refuted: readonly [{
+    readonly law: "commutative";
+    readonly arguments: readonly [readonly [{
+      readonly value: "a";
+      readonly children: readonly [];
+    }], readonly [{
+      readonly value: "b";
+      readonly children: readonly [];
+    }]];
+    readonly note: "the order of the trees stays";
+  }];
+};
+
+### ./structure#FOREST_JSON
+export declare const FOREST_JSON: {
+  readonly level: "codec";
+  readonly name: "Forest as JSON";
+  readonly carrier: typeof FORESTS;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Forest) => readonly (readonly TreeRow<string>[])[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Forest>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, readonly ["a"], readonly [readonly []], readonly [readonly ["a", 0]], readonly [readonly [readonly ["a", 1]]], readonly [readonly [readonly ["a", 0]], null]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
+};
+
+### ./structure#FOREST_TO_LIST
+export declare const FOREST_TO_LIST: {
+  readonly level: "homomorphism";
+  readonly name: "Forest → List";
+  readonly carrier: typeof FORESTS;
+  readonly source: typeof FOREST_JOIN;
+  readonly target: typeof LIST_JOIN;
+  readonly map: {
+    readonly name: "values";
+    readonly symbol: "values";
+    readonly arity: 1;
+    readonly apply: (a: Forest) => readonly string[];
+  };
+  readonly claims: {
+    readonly mapClosed: true;
+    readonly keepsOperations: true;
+    readonly keepsIdentities: true;
+  };
+};
+
 ### ./structure#GroupTotal
 interface GroupTotal<K, S> {
   readonly key: K;
@@ -3782,6 +3902,20 @@ export interface Semigroup<T> {
   readonly combine: (left: T, right: T) => T;
 }
 
+### ./structure#SummedTree
+interface SummedTree<T, S> extends Tree<T> {
+  readonly children: readonly SummedTree<T, S>[];
+  readonly own: S;
+  readonly summary: S;
+}
+
+### ./structure#SummedTrees
+interface SummedTrees<T, S> {
+  readonly node: (value: T, children?: readonly SummedTree<T, S>[]) => SummedTree<T, S>;
+  readonly of: (tree: Tree<T>) => SummedTree<T, S>;
+  readonly edit: (tree: SummedTree<T, S>, path: TreePath, f: (node: SummedTree<T, S>) => SummedTree<T, S>) => SummedTree<T, S>;
+}
+
 ### ./structure#TEXTS
 export declare const TEXTS: {
   readonly name: "Text";
@@ -3791,6 +3925,42 @@ export declare const TEXTS: {
   readonly contains: (a: string) => boolean;
   readonly sample: (random: Draw) => string;
   readonly show: (a: string) => string;
+};
+
+### ./structure#TREES
+export declare const TREES: {
+  readonly name: "Tree";
+  readonly description: "the trees with a text at each node, with the order of the children";
+  readonly exact: true;
+  readonly equals: (a: Tree<string>, b: Tree<string>) => boolean;
+  readonly contains: (a: Tree<string>) => boolean;
+  readonly sample: (random: Draw) => Tree<string>;
+  readonly show: (a: Tree<string>) => string;
+};
+
+### ./structure#TREE_JSON
+export declare const TREE_JSON: {
+  readonly level: "codec";
+  readonly name: "Tree as JSON";
+  readonly carrier: typeof TREES;
+  readonly encode: {
+    readonly name: "encode";
+    readonly symbol: "encode";
+    readonly arity: 1;
+    readonly apply: (a: Tree<string>) => readonly TreeRow<string>[];
+  };
+  readonly decode: {
+    readonly name: "decode";
+    readonly symbol: "decode";
+    readonly arity: 1;
+    readonly apply: (json: unknown) => Decoded<Tree<string>>;
+  };
+  readonly foreign: readonly [null, "a", 1, {}, readonly [], readonly ["ab"], readonly [readonly ["a"]], readonly [readonly [1, 0]], readonly [readonly ["a", "0"]], readonly [readonly ["a", 0, 0]], readonly [readonly ["a", 1]], readonly [readonly ["a", -1]], readonly [readonly ["a", 0.5], readonly ["b", 0]], readonly [readonly ["a", 0], readonly ["b", 0]]];
+  readonly claims: {
+    readonly encodesToJson: true;
+    readonly decodesBack: true;
+    readonly refusesForeign: true;
+  };
 };
 
 ### ./structure#TREE_SETS
@@ -3918,6 +4088,24 @@ export declare const TREE_SET_UNION: {
   };
 };
 
+### ./structure#TREE_VALUES
+export declare const TREE_VALUES: {
+  readonly level: "functor";
+  readonly name: "Tree values";
+  readonly carrier: typeof TREES;
+  readonly map: {
+    readonly name: "mapTree";
+    readonly symbol: "map";
+    readonly arity: 2;
+    readonly apply: (a: Tree<string>, f: (value: string) => string) => Tree<string>;
+  };
+  readonly functions: typeof TEXT_FUNCTIONS;
+  readonly claims: {
+    readonly mapIdentity: true;
+    readonly mapComposition: true;
+  };
+};
+
 ### ./structure#TYPES
 export declare const TYPES: readonly [{
   readonly name: "List";
@@ -3956,6 +4144,18 @@ export declare const TYPES: readonly [{
   readonly structures: readonly [typeof RANGE_SET_LATTICE];
   readonly maps: readonly [];
 }, {
+  readonly name: "Tree";
+  readonly domain: typeof TREES;
+  readonly codecs: readonly [typeof TREE_JSON];
+  readonly structures: readonly [typeof TREE_VALUES];
+  readonly maps: readonly [];
+}, {
+  readonly name: "Forest";
+  readonly domain: typeof FORESTS;
+  readonly codecs: readonly [typeof FOREST_JSON];
+  readonly structures: readonly [typeof FOREST_JOIN];
+  readonly maps: readonly [typeof FOREST_TO_LIST];
+}, {
   readonly name: "Rows";
   readonly domain: typeof ROWS;
   readonly codecs: readonly [typeof ROWS_JSON];
@@ -3968,6 +4168,45 @@ interface Table<V> {
   readonly [key: string]: V;
 }
 
+### ./structure#Tree
+interface Tree<T> {
+  readonly value: T;
+  readonly children: readonly Tree<T>[];
+}
+
+### ./structure#TreeChange
+type TreeChange<N> =
+{
+  readonly kind: "value";
+  readonly place: TreePlace<N>;
+  readonly before: N;
+} |   {
+  readonly kind: "added";
+  readonly place: TreePlace<N>;
+} |   {
+  readonly kind: "removed";
+  readonly place: TreePlace<N>;
+};
+
+### ./structure#TreeNode
+interface TreeNode<N> {
+  readonly value: unknown;
+  readonly children: readonly N[];
+}
+
+### ./structure#TreePath
+type TreePath = readonly number[];
+
+### ./structure#TreePlace
+interface TreePlace<N> {
+  readonly node: N;
+  readonly parent: TreePlace<N> | undefined;
+  readonly index: number;
+}
+
+### ./structure#TreeRow
+type TreeRow<T> = readonly [value: T, children: number];
+
 ### ./structure#bagMonoid
 export declare const bagMonoid: Monoid<Bag>;
 
@@ -3977,8 +4216,14 @@ export declare function bagOf(items: Iterable<string>): Bag;
 ### ./structure#countMonoid
 export declare const countMonoid: Monoid<number>;
 
+### ./structure#diffTree
+export declare function diffTree<N extends TreeNode<N>>(before: N, after: N, equals?: (a: N["value"], b: N["value"]) => boolean): readonly TreeChange<N>[];
+
 ### ./structure#foldMap
 export declare function foldMap<A, S>(monoid: Monoid<S>, items: Iterable<A>, f: (item: A) => S): S;
+
+### ./structure#foldTree
+export declare function foldTree<T, R>(tree: Tree<T>, f: (value: T, children: readonly R[]) => R): R;
 
 ### ./structure#groupRows
 export declare function groupRows<R, const K extends RowKey>(rows: Iterable<R>, key: (row: R) => K): readonly RowGroup<K, R>[];
@@ -4007,6 +4252,9 @@ export declare function mapKeys<V>(object: Table<V>, f: (key: string) => string,
 ### ./structure#mapSet
 export declare function mapSet<A, B, S extends Set<B>>(make: () => S & Set<B>, items: ReadonlySet<A>, f: (item: A) => NoInfer<B>): S;
 
+### ./structure#mapTree
+export declare function mapTree<A, B>(tree: Tree<A>, f: (value: A) => B): Tree<B>;
+
 ### ./structure#mapValues
 export declare function mapValues<A, B>(object: Table<A>, f: (value: A) => B): Table<B>;
 
@@ -4018,6 +4266,9 @@ export declare function objectOf<V>(pairs: Iterable<Pair<V>>, values?: Semigroup
 
 ### ./structure#pairsOf
 export declare function pairsOf<V>(object: Table<V>): readonly Pair<V>[];
+
+### ./structure#pathOf
+export declare function pathOf(place: TreePlace<unknown>): TreePath;
 
 ### ./structure#projectRows
 export declare function projectRows<R extends object, F extends keyof R>(rows: Iterable<R>, fields: readonly F[]): readonly Pick<R, F>[];
@@ -4040,6 +4291,24 @@ export declare function setOfBag<S extends Set<string>>(make: () => S, bag: Bag)
 
 ### ./structure#sortRows
 export declare function sortRows<R>(rows: Iterable<R>, ...by: readonly RowOrder<R>[]): readonly R[];
+
+### ./structure#summedTrees
+export declare function summedTrees<T, S>({ monoid, measure }: Pick<SummarySpec<T, S>, "monoid" | "measure">): SummedTrees<T, S>;
+
+### ./structure#treeAt
+export declare function treeAt<N extends TreeNode<N>>(tree: N, path: TreePath): N | undefined;
+
+### ./structure#treeOf
+export declare function treeOf<T>(value: T, children?: readonly Tree<T>[]): Tree<T>;
+
+### ./structure#treeOfRows
+export declare function treeOfRows<T>(rows: readonly TreeRow<T>[]): Tree<T> | undefined;
+
+### ./structure#treePlaces
+export declare function treePlaces<N extends TreeNode<N>>(tree: N): Generator<TreePlace<N>>;
+
+### ./structure#treeRows
+export declare function treeRows<T>(tree: Tree<T>): readonly TreeRow<T>[];
 
 ### ./structure#unionMonoid
 export declare function unionMonoid<S extends Set<any>>(make: () => S): Monoid<S>;

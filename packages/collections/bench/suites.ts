@@ -31,7 +31,7 @@ export interface Suite {
 export const SUITES: Readonly<Record<string, Suite>> = {
   hash: { cases: HASH_CASES, old: "the hash of version 0.2.0", new: "defaultHash", flags: [], regression: true },
   layers: { cases: LAYER_CASES, old: "the compose of version 0.3.0", new: "compose", flags: [], regression: true },
-  structures: { cases: STRUCTURE_CASES, old: "the native type or the library", new: "this package", flags: ["--expose-gc"], regression: false },
+  structures: { cases: STRUCTURE_CASES, old: "the native type or the library", new: "this package", flags: ["--expose-gc"], regression: false, maxRounds: 16 },
   growth: {
     cases: [...GROWTH_RECORD_CASES, ...ORDER_RECORD_CASES],
     old: `a structure of ${SIZES[0].toLocaleString("en-US")} elements, or the native form of a map with an order`,

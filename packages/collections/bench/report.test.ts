@@ -40,7 +40,7 @@ function reportRun(
   ratioOf: (index: number) => number,
   keep = true,
   earlier: readonly object[] = [],
-): { status: number | null; output: string; records: GateRecord[]; report: { beyond?: string[]; cases: { case: string; jobRatios: number[] }[] } } {
+): { status: number | null; output: string; records: GateRecord[]; report: { missed?: string[]; cases: { case: string; jobRatios: number[] }[] } } {
   const root = mkdtempSync(join(tmpdir(), "collections-report-"));
   try {
     const [jobs, kept, old] = [join(root, "jobs"), join(root, "gate-records"), join(root, "old")];
@@ -95,17 +95,18 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
 
   it("holds the speed of each structure after the first record, and the exit code tells it", () => {
     const first = reportRun("structures", () => 1.3);
-    expect([first.status, first.records[0]!.enforced, first.report.beyond]).toEqual([0, false, undefined]);
+    expect([first.status, first.records[0]!.enforced, first.report.missed]).toEqual([0, false, undefined]);
     expect(first.report.cases.every(({ jobRatios }) => jobRatios.length === JOBS)).toBe(true);
     // The record of five jobs has the ratios of a run of today
     const earlier = [{ suite: "structures", date: "2027-01-02", run: "1", cases: suiteOf("structures").cases.map((id) => ({ case: id, jobRatios: [1.25, 1.3, 1.3, 1.3, 1.35] })) }];
     const same = reportRun("structures", () => 1.3, true, earlier);
-    expect([same.status, same.records[0]!.outcome, same.records[0]!.enforced, same.report.beyond], same.output).toEqual([0, "pass", true, []]);
+    expect([same.status, same.records[0]!.outcome, same.records[0]!.enforced, same.report.missed], same.output).toEqual([0, "pass", true, []]);
     const slower = reportRun("structures", (index) => (index === 4 ? 2 : 1.3), true, earlier);
     const id = suiteOf("structures").cases[4]!;
-    expect([slower.status, slower.records[0]!.outcome, slower.report.beyond], slower.output).toEqual([1, "block", [id]]);
+    expect([slower.status, slower.records[0]!.outcome, slower.report.missed], slower.output).toEqual([1, "block", [id]]);
     expect(slower.output).toContain(`::error`);
-    expect(slower.output).toContain(id);
+    // The log has the report, so a person can accept the slower time also when the workflow keeps no file
+    expect(slower.output).toContain(JSON.stringify(slower.report));
   });
 
   it("gives a time that grows with the size as a block of the growth suite, and not of the other suites", () => {

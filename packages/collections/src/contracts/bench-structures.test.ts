@@ -76,11 +76,30 @@ describe("the structures bench", () => {
       "dag/executor": "the run of a DAG",
       "dag/types": "types only",
       "dag/index": "the entry of the folder",
+      "core/capacity": "a check of a number",
+      "core/events": "the emitter of the events",
+      "core/layers": "the chain of the layers, and the suite layers has its cases",
+      "core/listener-error": "the error of a listener",
+      "core/middleware": "the types and the functions of a layer",
+      "core/policies": "the types of the policies",
+      "core/removals": "the channel of the removals",
+      "core/steady-map": "the map below the layers with a limit. They have cases, and the suite growth compares the map with a native one",
+      "core/system-clock": "a clock",
+      "core/traits": "types only",
+      "fx/collectors": "functions over an iterable",
+      "fx/iter": "functions over an iterable",
+      "fx/lru-memo": "a function that keeps its results in an LRU cache, and the cache has cases",
+      "fx/parts": "a function over an iterable",
+      "fx/unique-keys": "a function over an iterable",
     };
+    // No file of these folders has a structure. A new folder needs a line here or above
+    const noStructures = ["contracts", "graph", "interfaces", "order", "storage", "summary-tree", "testing", "utils"];
     const folders = [...new Set(Object.keys(decided).map((name) => name.split("/")[0]!))];
     const files = folders.flatMap((folder) =>
       readdirSync(new URL(`../${folder}`, import.meta.url)).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts")).map((name) => `${folder}/${name.replace(".ts", "")}`),
     );
+    const all = readdirSync(new URL("..", import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
+    expect(all.sort()).toEqual([...folders, ...noStructures, "impl"].sort());
     expect(files.sort()).toEqual(Object.keys(decided).sort());
     const cased = Object.values(decided).flatMap((entry) => (typeof entry === "string" ? [] : entry));
     expect(cased.filter((name) => !structures.has(name))).toEqual([]);

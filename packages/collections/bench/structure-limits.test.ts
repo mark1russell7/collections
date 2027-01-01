@@ -5,11 +5,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { firstArm, type JobRecords } from "@mark1russell7/rigor-bench";
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { MINIMUM_JOBS, structureLimits, structureReads, type RatioRecord } from "./structure-limits.js";
+import { failsGate, MINIMUM_JOBS, structureLimits, structureReads, type RatioRecord } from "./structure-limits.js";
 import { STRUCTURE_CASES } from "./structures-cases.js";
 
 const ROUNDS = 11;
-const IDS = STRUCTURE_CASES.slice(0, 12);
+/** All the cases, because more cases give more chances of a false failure. */
+const IDS = STRUCTURE_CASES;
 
 /** The jobs of one run. Each job has its own shift of each ratio, up to 8 percent, because its runner has another CPU. A round has a noise of 2 percent. */
 function jobsOf(seed: string, factorOf: (id: string) => number = () => 1, count = MINIMUM_JOBS): JobRecords[] {
@@ -53,44 +54,52 @@ describe("the limits of the structures bench", () => {
     expect([...structureLimits(records).values()]).toEqual([3]);
   });
 
-  it("do not come from a record with a case beyond its limit, before a person accepts it", () => {
-    const old = recordOf([2, 2, 2, 2, 2]);
-    const slow = (accepted?: string): RatioRecord => recordOf([9, 9, 9, 9, 9], { date: "2027-02-01", beyond: [IDS[0]!], ...(accepted === undefined ? {} : { accepted }) });
-    expect([undefined, " ", "the map now keeps its order"].map((reason) => [...structureLimits([old, slow(reason)]).values()])).toEqual([[2], [2], [9]]);
+  it("do not come from a case that missed its limit, before a person accepts it", () => {
+    const five = (value: number): number[] => Array<number>(5).fill(value);
+    const both = (value: number): RatioRecord["cases"] => [IDS[0]!, IDS[1]!].map((id) => ({ case: id, jobRatios: five(value) }));
+    const old = recordOf([], { cases: both(2) });
+    const slow = (accepted?: string): RatioRecord => recordOf([], { cases: both(9), date: "2027-02-01", missed: [IDS[0]!], ...(accepted === undefined ? {} : { accepted }) });
+    // The other case of the same record gives its new limit
+    expect([undefined, " ", "the map now keeps its order"].map((reason) => IDS.slice(0, 2).map((id) => structureLimits([old, slow(reason)]).get(id)))).toEqual([[2, 9], [2, 9], [9, 9]]);
   });
 
   it("each record of the suite gives a limit for each case", () => {
     const folder = new URL("./records/", import.meta.url);
     const records = readdirSync(folder).map((name) => JSON.parse(readFileSync(new URL(name, folder), "utf8")) as RatioRecord);
-    for (const { beyond: _, ...record } of records.filter(({ suite }) => suite === "structures")) expect([...structureLimits([record]).keys()], record.date).toEqual(STRUCTURE_CASES);
+    for (const { missed: _, ...record } of records.filter(({ suite }) => suite === "structures")) expect([...structureLimits([record]).keys()], record.date).toEqual(STRUCTURE_CASES);
   });
 });
 
 describe("the read against the limits", () => {
-  it("passes the same code on other runners, with the limits of its own rule", () => {
-    const outcomes = Array.from({ length: 8 }, (_, run) => {
+  it("does not fail on the same code on other runners, with the limits of its own rule", () => {
+    const runs = Array.from({ length: 8 }, (_, run) => {
       const ratios = jobsOf(`limits ${run}`).map(({ candidate }) => new Map(IDS.map((id) => [id, candidate.filter((record) => record.case === id).reduce((sum, { a, b }) => sum + b / a, 0) / ROUNDS])));
       const limits = structureLimits([{ ...recordOf([]), cases: IDS.map((id) => ({ case: id, jobRatios: ratios.map((own) => own.get(id)!) })) }]);
       expect(limits.size).toBe(IDS.length);
-      return structureReads(jobsOf(`later ${run}`), limits).map(({ outcome }) => outcome);
-    }).flat();
-    expect(outcomes).not.toContain("beyond");
-    expect(outcomes.filter((outcome) => outcome === "within").length / outcomes.length).toBeGreaterThan(0.95);
+      return structureReads(jobsOf(`later ${run}`), limits);
+    });
+    expect(runs.map(failsGate)).toEqual(runs.map(() => false));
+    const outcomes = runs.flat().map(({ outcome }) => outcome);
+    expect(outcomes.filter((outcome) => outcome === "within").length / outcomes.length).toBeGreaterThan(0.9);
   });
 
   it("gives a slower structure as beyond, and only that one", () => {
     const reads = structureReads(jobsOf("slower", (id) => (id === IDS[3] ? 1.5 : 1)), LIMITS);
     expect(reads.filter(({ outcome }) => outcome !== "within")).toEqual([expect.objectContaining({ case: IDS[3], outcome: "beyond", limit: 2.4 })]);
+    expect(failsGate(reads)).toBe(true);
   });
 
   it("has no decision for a case with no record, and no read for a case with no limit", () => {
     const jobs = jobsOf("absent").map((job) => ({ ...job, candidate: job.candidate.filter((record) => record.case !== IDS[1]) }));
     const reads = structureReads(jobs, new Map([...LIMITS].slice(0, 2)));
     expect(reads.map((read) => [read.case, read.outcome])).toEqual([[IDS[0], "within"], [IDS[1], "cannot decide"]]);
+    expect([failsGate(reads), failsGate(reads.slice(0, 1))]).toEqual([true, false]);
   });
 
-  it("has no decision when one job has the opposite outcome", () => {
+  it("does not fail when only one job of seven is slower, and fails when four of five are", () => {
     const jobs = jobsOf("one slow job", undefined, 7).map((job, index) => (index < 6 ? job : { ...job, candidate: job.candidate.map((record) => ({ ...record, b: record.b * 1.6 })) }));
-    expect(new Set(structureReads(jobs, LIMITS).map(({ outcome }) => outcome))).toEqual(new Set(["cannot decide"]));
+    expect(failsGate(structureReads(jobs, LIMITS))).toBe(false);
+    const four = jobsOf("four slow jobs").map((job, index) => (index === 0 ? job : { ...job, candidate: job.candidate.map((record) => ({ ...record, b: record.b * 1.6 })) }));
+    expect(new Set(structureReads(four, LIMITS).map(({ outcome }) => outcome))).toEqual(new Set(["beyond"]));
   });
 });

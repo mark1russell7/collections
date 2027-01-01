@@ -11,7 +11,7 @@
  * other libraries has no such line for its verdict, because a faster rival is not a fault of a change.
  *
  * The suite `structures` is a speed gate after the folder `records` has its first record of 5 jobs (`structure-limits.ts`).
- * Then a case beyond its limit, or a case with no decision, is an error, and the exit code is 1. The report file exists also then.
+ * Then a case beyond its limit, or a case with no time, is an error, and the exit code is 1. The log then has the whole report.
  *
  * The suite `growth` compares the sizes of one structure. Its line tells each operation whose time does not follow its law.
  * It also compares the map below the layers with a native `Map`, and the line tells each operation that is slower.
@@ -45,7 +45,7 @@ import { median } from "@mark1russell7/rigor-statistics";
 import manifest from "../package.json" with { type: "json" };
 import { growthReads } from "./growth-law.js";
 import { orderReads } from "./order-law.js";
-import { structureLimits, structureReads, type RatioRecord } from "./structure-limits.js";
+import { failsGate, structureLimits, structureReads, type RatioRecord } from "./structure-limits.js";
 import { suiteOf } from "./suites.js";
 
 interface JobFile {
@@ -77,8 +77,9 @@ const band = aaBand(pool.aa);
 
 /** The limits of the structures suite. Another suite has none, and the suite has none before its first record. */
 const limits = suite.name === "structures" ? structureLimits(valuesIn<RatioRecord>(values.records ?? fileURLToPath(new URL("./records", import.meta.url)))) : new Map<string, number>();
-/** A case that a job skipped has no decision, also when the other jobs have its times. */
-const limitReads = structureReads(records, limits).filter((read) => !verdict.dropped.includes(read.case));
+/** A case that a job skipped has no value, also when the other jobs have its times. */
+const limitReads = structureReads(records, limits).map((read): GateRecordCase => (verdict.dropped.includes(read.case) ? { case: read.case, outcome: "cannot decide" } : read));
+const fails = failsGate(limitReads);
 
 const round = (value: number, digits: number): number => Number(value.toFixed(digits));
 
@@ -125,7 +126,7 @@ const report = {
   run: values.run ?? "",
   aa: { noise: round(band.noise, 4), high: round(band.high, 3), median: round(band.median, 3), cases: band.cases },
   verdict: { outcome: verdict.outcome, reason: verdict.reason },
-  ...(limits.size === 0 ? {} : { beyond: limitReads.filter(({ outcome }) => outcome === "beyond").map((read) => read.case) }),
+  ...(limits.size === 0 ? {} : { missed: limitReads.filter(({ outcome }) => outcome !== "within").map((read) => read.case) }),
   cases,
   env: jobs.map(({ job, env }) => ({ job, env })),
 };
@@ -140,7 +141,7 @@ const reads: GateRecordCase[] = [
     // A suite against other libraries makes no claim, so it has no limit.
     ...(suite.regression ? { limit: Math.exp(MARGIN) } : {}),
   },
-  ...verdict.dropped.map((id): GateRecordCase => ({ case: id, outcome: "cannot decide" })),
+  ...verdict.dropped.filter((id) => !limits.has(id)).map((id): GateRecordCase => ({ case: id, outcome: "cannot decide" })),
   ...limitReads,
   ...(suite.name === "growth" ? [...growthReads(records), ...orderReads(records)] : []),
 ];
@@ -149,15 +150,17 @@ const skipped =
   verdict.dropped.length === 0 ? "" : ` A job skipped ${verdict.dropped.length} cases, and the verdict uses no record of them.`;
 /** The cases that the record of the limits does not have. They get a limit with the next record. */
 const unlimited = limits.size === 0 ? 0 : cases.filter((item) => !limits.has(item.case)).length;
-const enforced = limits.size > 0;
 writeGateLine(
   gateLine(reads, {
     title: TITLE,
-    enforced,
+    enforced: fails,
     reason: `${verdict.reason}${skipped}${unlimited === 0 ? "" : ` ${unlimited} cases have no limit.`}`,
     models: jobModels(jobs.map(({ env }) => env), { cores: true }),
   }),
 );
-const record = gateRecord({ gate: `collections-${suite.name}`, title: `${TITLE}, suite ${suite.name}`, enforced, at: new Date(), ...gateRunPlace(process.env), cases: reads });
-writeGateRecord(record);
-if (enforced && record.outcome !== "pass") process.exitCode = 1;
+writeGateRecord(gateRecord({ gate: `collections-${suite.name}`, title: `${TITLE}, suite ${suite.name}`, enforced: limits.size > 0, at: new Date(), ...gateRunPlace(process.env), cases: reads }));
+if (fails) {
+  // A workflow that stops at this exit code keeps no report file, and a person needs the report to accept a slower time
+  console.log(JSON.stringify(report));
+  process.exitCode = 1;
+}

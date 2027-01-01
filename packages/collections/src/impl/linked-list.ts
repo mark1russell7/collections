@@ -66,13 +66,14 @@ export class LinkedList<T> implements List<T>, Deque<T> {
   private _head: Node<T> | null = null;
   private _tail: Node<T> | null = null;
   private _size: number = 0;
-  /** The count of the loops of the caller that run at this time. A removed node keeps its links for them. */
-  private readonly _loops = { running: 0 };
+  /** The count of the loops of the caller that run at this time. It is not enumerable, so `deepEq` and `defaultHash` do not read it. */
+  private declare readonly _loops: { running: number };
   private readonly _eq: Eq<T>;
 
   constructor(options: LinkedListOptions<T> = {}) {
     const { eq = defaultEq } = options;
     this._eq = eq;
+    Object.defineProperty(this, "_loops", { value: { running: 0 }, writable: true, configurable: true });
   }
 
   // ========================================================================
@@ -593,6 +594,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
    * This method cuts the links of a removed node. V8 collects the young objects more often than the old ones. With its
    * links, a removed old node keeps each later node alive until V8 collects the old objects, and a queue fills the heap.
    * A loop can stand on the removed node, so the node keeps its links while a loop runs.
+   * An iterator that starts and never ends counts as a loop, so the nodes of that list keep their links from then on.
    */
   private cutLinks(node: Node<T>): void {
     if (this._loops.running > 0) return;

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { readonly } from "../behaviors/readonly.js";
 import { compose } from "../core/middleware.js";
+import { deepEq, defaultHash } from "../utils/defaults.js";
 import { linkedList, type LinkedList } from "./linked-list.js";
 
 interface Links {
@@ -62,6 +63,33 @@ describe("a removed node of a LinkedList", () => {
       list.forEach((x) => read.push(x));
       expect(read).toEqual([1, 2]);
     }
+  });
+
+  it("a loop does not change the equality or the hash of the list", () => {
+    const list = linkedList([1, 2]);
+    const hash = defaultHash(list);
+    let turns = 0;
+    for (const _ of list) {
+      turns++;
+      expect(deepEq(list, linkedList([1, 2]))).toBe(true);
+      expect(defaultHash(list)).toBe(hash);
+    }
+    expect(turns).toBe(2);
+  });
+
+  it("keeps its links for an iterator that stopped in the middle, and that iterator can go on", () => {
+    const list = linkedList([0, 1, 2, 3]);
+    const iterator = list[Symbol.iterator]();
+    expect(iterator.next().value).toBe(0);
+    const node = nodesOf(list)[0]!;
+    list.shift();
+    list.shift();
+    expect(node.next).not.toBeNull();
+    expect([iterator.next().value, iterator.next().value, iterator.next().value]).toEqual([1, 2, 3]);
+    expect(iterator.next().done).toBe(true);
+    const last = nodesOf(list)[0]!;
+    list.shift();
+    expect(last.next).toBeNull();
   });
 
   it("cuts its links again after a loop ends early or throws", () => {

@@ -87,7 +87,7 @@ const nodes = new Map([
 assert.deepEqual(getTopologicalOrder(buildLeveledDAG(nodes)).map((node) => node.id), ["lib", "app"]);
 ```
 
-The entry `./graph` gives `hubBreadthFirstOrder`: the order of a weighted graph, from its largest hub, with no other imports.
+The entry `./graph` gives `hubBreadthFirstOrder`: the order of a weighted graph, from its largest hub. The entry imports one other package, `@mark1russell7/rigor-statistics`.
 
 ```ts
 import assert from "node:assert/strict";

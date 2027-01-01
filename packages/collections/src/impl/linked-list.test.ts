@@ -56,7 +56,7 @@ describe("a removed node of a LinkedList", () => {
 
   it("a loop reads a frozen list and a readonly view", () => {
     const deep = linkedList([1, 2]);
-    for (const part of Object.values(deep)) Object.freeze(part);
+    for (const key of Reflect.ownKeys(deep)) Object.freeze(Reflect.get(deep, key));
     for (const list of [Object.freeze(linkedList([1, 2])), Object.freeze(deep), compose(readonly<LinkedList<number>>())(linkedList([1, 2]))]) {
       expect([...list]).toEqual([1, 2]);
       const read: number[] = [];

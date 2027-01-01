@@ -1,10 +1,11 @@
 /** The tree with a summary at each node, and the list of trees as data. The summary changes a join of lists to a join of summaries. */
 
+import { map } from "../fx/iter.js";
 import type { SummarySpec } from "../summary-tree/functions.js";
-import { type Decoded, type Draw, foldMap } from "./form.js";
-import { LIST_JOIN, listMonoid } from "./list.js";
+import type { Decoded, Draw } from "./form.js";
+import { LIST_JOIN, listMonad, listMonoid } from "./list.js";
 import { drawMany } from "./text.js";
-import { decodeTree, foldTree, isTextTree, sampleTree, type Tree, type TreePath, type TreeRow, TREES, treeRows } from "./tree.js";
+import { decodeTree, foldTree, isTextTree, sampleTree, type Tree, type TreePath, treePlaces, type TreeRow, TREES, treeRows } from "./tree.js";
 
 /** A tree whose nodes keep their summaries. It is a `Tree` too, so each function of a tree reads it. */
 export interface SummedTree<T, S> extends Tree<T> {
@@ -116,7 +117,7 @@ export const FOREST_JOIN = {
   refuted: [{ law: "commutative", arguments: [[{ value: "a", children: [] }], [{ value: "b", children: [] }]], note: "the order of the trees stays" }],
 } as const;
 
-/** The values of a list of trees, in the order of `treePlaces`. They are the joined summaries of the trees, with the monoid of the lists. */
+/** The values of a list of trees, in the order of `treePlaces`. The summary of a tree with the monoid of the lists is the same list. */
 export const FOREST_TO_LIST = {
   level: "homomorphism",
   name: "Forest → List",
@@ -127,11 +128,7 @@ export const FOREST_TO_LIST = {
     name: "values",
     symbol: "values",
     arity: 1,
-    apply: (a: Forest): readonly string[] => {
-      const monoid = listMonoid<string>();
-      const lists = summedTrees<string, readonly string[]>({ monoid, measure: (value) => [value] });
-      return foldMap(monoid, a, (tree) => lists.of(tree).summary);
-    },
+    apply: (a: Forest): readonly string[] => listMonad.flatMap(a, (tree) => map(treePlaces(tree), ({ node }) => node.value)),
   },
   claims: { mapClosed: true, keepsOperations: true, keepsIdentities: true },
 } as const;

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   countMonoid,
   diffTree,
+  FOREST_JSON,
+  FOREST_TO_LIST,
   FORESTS,
   foldMap,
   foldTree,
@@ -290,6 +292,10 @@ describe("a tree with 100,000 levels causes no stack error", () => {
     expect(back.tag === "ok" && TREES.equals(back.value, deep)).toBe(true);
     expect(TREES.contains(deep) && FORESTS.contains([deep])).toBe(true);
     expect(FORESTS.show([deep])).toBe(`[${TREES.show(deep)}]`);
+    const forest = FOREST_JSON.decode.apply(FOREST_JSON.encode.apply([deep, deep]));
+    expect(forest.tag === "ok" && FORESTS.equals(forest.value, [deep, deep])).toBe(true);
+    const values = FOREST_TO_LIST.map.apply([deep, deep]);
+    expect([values.length, values.at(-1)]).toEqual([2 * LEVELS, "last"]);
   });
 
   it("in the summary, an edit of the last node and the diff", () => {
@@ -316,4 +322,5 @@ it("the same monoid serves a list and a tree", () => {
   const monoid = listMonoid<string>();
   const lists = summedTrees<string, readonly string[]>({ monoid, measure: (value) => [value] });
   expect(lists.of(menu).summary).toEqual(valuesOf(menu));
+  expect(FOREST_TO_LIST.map.apply([menu])).toEqual(valuesOf(menu));
 });

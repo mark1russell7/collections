@@ -4031,7 +4031,7 @@ const FOREST_JSON: {
   };
 };
 
-/** The values of a list of trees, in the order of `treePlaces`. They are the joined summaries of the trees, with the monoid of the lists. */
+/** The values of a list of trees, in the order of `treePlaces`. The summary of a tree with the monoid of the lists is the same list. */
 const FOREST_TO_LIST: {
   readonly level: "homomorphism";
   readonly name: "Forest → List";

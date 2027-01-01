@@ -18,6 +18,8 @@ import {
   TREE_SET_LATTICE,
   TREE_SETS,
 } from "./set.js";
+import { FOREST_JOIN, FOREST_JSON, FOREST_TO_LIST, FORESTS } from "./summed-tree.js";
+import { TREE_JSON, TREE_VALUES, TREES } from "./tree.js";
 
 /** The types of this library, in the form that `checkPackage` of `@mark1russell7/structures/catalog` reads. The tests here check each law. */
 export const TYPES = [
@@ -62,5 +64,19 @@ export const TYPES = [
     codecs: [RANGE_SET_JSON as typeof RANGE_SET_JSON],
     structures: [RANGE_SET_LATTICE as typeof RANGE_SET_LATTICE],
     maps: [],
+  },
+  {
+    name: "Tree",
+    domain: TREES as typeof TREES,
+    codecs: [TREE_JSON as typeof TREE_JSON],
+    structures: [TREE_VALUES as typeof TREE_VALUES],
+    maps: [],
+  },
+  {
+    name: "Forest",
+    domain: FORESTS as typeof FORESTS,
+    codecs: [FOREST_JSON as typeof FOREST_JSON],
+    structures: [FOREST_JOIN as typeof FOREST_JOIN],
+    maps: [FOREST_TO_LIST as typeof FOREST_TO_LIST],
   },
 ] as const;

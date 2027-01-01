@@ -13,7 +13,7 @@ import { follows, plantScan, type ScanFault } from "./scans.js";
 const COST: Readonly<Record<Law, (size: number) => number>> = { constant: () => 1, logarithmic: (size) => Math.log2(size), linear: (size) => size };
 
 const counted = GROWTH_CASES.filter((entry) => entry.counted);
-const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get", "lru-map/set"];
+const HASHED = ["hash-map/get", "hash-map/delete-set", "hash-set/contains", "hash-set/remove-add", "linked-hash-map/get", "linked-hash-map/delete-set", "lru-map/get", "lru-map/set", "lru-map/delete-set", "lru-map/delete-set-one-key", "ttl-map/delete-set", "ttl-map/delete-set-one-key", "ttl-map/delete-set-oldest", "ttl-collection/remove-add", "ttl-collection/remove-add-one-key"];
 
 /** One fault for each counted operation that no hash can break. The faulty method does its work, and it scans too. */
 const SCANS: Readonly<Record<string, ScanFault>> = {
@@ -90,7 +90,7 @@ const jobsOf = (costOf: (entry: GrowthCase, size: number) => number): Parameters
     return {
       job: String(job + 1),
       candidate: GROWTH_CASES.flatMap((entry) =>
-        SIZES.slice(1).flatMap((size) => Array.from({ length: 6 }, () => ({ case: `${entry.id}/${size}`, a: time(entry, SIZES[0]), b: time(entry, size) }))),
+        entry.sizes.slice(1).flatMap((size) => Array.from({ length: 6 }, () => ({ case: `${entry.id}/${size}`, a: time(entry, SIZES[0]), b: time(entry, size) }))),
       ),
     };
   });
@@ -110,6 +110,14 @@ describe("the verdict on the times", () => {
   it("finds a fault that only the largest size shows", () => {
     const reads = growthReads(jobsOf(({ id, law }, size) => COST[law](size) * (id === "tree-map/get" && size === SIZES[2] ? 10 : 1)));
     expect(reads.filter(({ outcome }) => outcome === "beyond").map((read) => read.case)).toEqual(["tree-map/get is logarithmic"]);
+  });
+
+  it("finds a fault that only 1,000,000 entries show, and does not decide without their records", () => {
+    const jobs = jobsOf(({ id, law }, size) => COST[law](size) * (id === "ttl-cache/delete-set" && size === 1_000_000 ? 10 : 1));
+    const others = (reads: ReturnType<typeof growthReads>): unknown[] => reads.filter(({ outcome }) => outcome !== "within").map((read) => [read.case, read.outcome]);
+    expect(others(growthReads(jobs))).toEqual([["ttl-cache/delete-set is constant", "beyond"]]);
+    const without = jobs.map(({ job, candidate }) => ({ job, candidate: candidate.filter((record) => record.case !== "ttl-cache/delete-set/1000000") }));
+    expect(others(growthReads(without))).toEqual([["ttl-cache/delete-set is constant", "cannot decide"]]);
   });
 
   it("does not decide a case that has no record of a size", () => {

@@ -11,6 +11,7 @@
  * other libraries has no such line for its verdict, because a faster rival is not a fault of a change.
  *
  * The suite `growth` compares the sizes of one structure. Its line tells each operation whose time does not follow its law.
+ * It also compares the map below the layers with a native `Map`, and the line tells each operation that is slower.
  *
  * The report writes the same reads into a gate record (`gate-run/1`), also when the line has nothing to tell. Each suite has a
  * record of its own. The variable `GATE_RECORD_DIR` names the folder. Without it, the report writes no record.
@@ -39,6 +40,7 @@ import type { FreshRecord } from "@mark1russell7/rigor-bench/fresh";
 import { median } from "@mark1russell7/rigor-statistics";
 import manifest from "../package.json" with { type: "json" };
 import { growthReads } from "./growth-law.js";
+import { orderReads } from "./order-law.js";
 import { suiteOf } from "./suites.js";
 
 interface JobFile {
@@ -126,7 +128,7 @@ const reads: GateRecordCase[] = [
     ...(suite.regression ? { limit: Math.exp(MARGIN) } : {}),
   },
   ...verdict.dropped.map((id): GateRecordCase => ({ case: id, outcome: "cannot decide" })),
-  ...(suite.sizes === undefined ? [] : growthReads(records)),
+  ...(suite.name === "growth" ? [...growthReads(records), ...orderReads(records)] : []),
 ];
 const TITLE = "collections bench";
 const skipped =

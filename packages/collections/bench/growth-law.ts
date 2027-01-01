@@ -12,7 +12,7 @@
  */
 
 import { growthVerdict, type GateRecordCase, type GrowthRound } from "@mark1russell7/rigor-bench";
-import { GROWTH_CASES, SIZES, type Law } from "./growth-cases.js";
+import { GROWTH_CASES, type Law } from "./growth-cases.js";
 
 /** The largest growth of the time for 10 times the elements. */
 export const MAX_GROWTH: Readonly<Record<Law, number>> = { constant: Math.sqrt(10), logarithmic: Math.sqrt(10), linear: Math.sqrt(1_000) };
@@ -25,9 +25,9 @@ interface GrowthRecord {
 }
 
 /** This function tells if some job has the two sizes of each step. `growthVerdict` throws when a step has no such job. */
-const hasEachStep = (rounds: readonly GrowthRound[]): boolean => {
+const hasEachStep = (rounds: readonly GrowthRound[], steps: readonly number[]): boolean => {
   const sizes = [...Map.groupBy(rounds, ({ job }) => job).values()].map((own) => new Set(own.map(({ size }) => size)));
-  return SIZES.slice(1).every((size, i) => sizes.some((own) => own.has(SIZES[i]!) && own.has(size)));
+  return steps.slice(1).every((size, i) => sizes.some((own) => own.has(steps[i]!) && own.has(size)));
 };
 
 /**
@@ -35,20 +35,20 @@ const hasEachStep = (rounds: readonly GrowthRound[]): boolean => {
  * does not count. A case with no complete step has no decision, and the other cases keep their decisions.
  */
 export function growthReads(jobs: readonly { readonly job: string; readonly candidate: readonly GrowthRecord[] }[]): GateRecordCase[] {
-  return GROWTH_CASES.map(({ id, law }) => {
+  return GROWTH_CASES.map(({ id, law, sizes }) => {
     const rounds = jobs.flatMap(({ job, candidate }) =>
-      SIZES.slice(1).flatMap((size) =>
+      sizes.slice(1).flatMap((size) =>
         candidate
           .filter((record) => record.case === `${id}/${size}`)
           .flatMap(({ a, b }): GrowthRound[] => [
-            { job, size: SIZES[0], value: a },
+            { job, size: sizes[0]!, value: a },
             { job, size, value: b },
           ])
           .filter(({ value }) => Number.isFinite(value) && value > 0),
       ),
     );
     const name = `${id} is ${law}`;
-    if (!hasEachStep(rounds)) return { case: name, outcome: "cannot decide" };
+    if (!hasEachStep(rounds, sizes)) return { case: name, outcome: "cannot decide" };
     const limit = MAX_GROWTH[law];
     const { outcome, steps } = growthVerdict(rounds, { maxGrowth: limit });
     const worst = steps.reduce((a, b) => (b.median > a.median ? b : a));

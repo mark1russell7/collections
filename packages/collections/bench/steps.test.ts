@@ -4,9 +4,10 @@
 
 import { describe, expect, it } from "vitest";
 import * as impl from "../src/index.js";
-import { GROWTH_CASES, growthCase, SIZES, STEP_SIZES, stepsOf, type Law } from "./growth-cases.js";
+import { GROWTH_CASES, growthCase, growthPass, SIZES, STEP_SIZES, stepsOf, type Law } from "./growth-cases.js";
 import { follows, plantScan, type ScanFault } from "./scans.js";
 import { watchSteps } from "./steps.js";
+import { TableMap, walkedBy, withTableMaps } from "./table-map.js";
 
 /** One fault for each operation with a count of its steps. A linear operation gets a quadratic fault: each read of the scan is a walk. */
 const STEP_SCANS: Readonly<Record<string, ScanFault>> = {
@@ -17,10 +18,13 @@ const STEP_SCANS: Readonly<Record<string, ScanFault>> = {
   "linked-list/push-shift": [impl.LinkedList, "shift", (list) => list._head.next],
   "array-deque/addLast-pollFirst": [impl.ArrayDeque, "pollFirst", (deque, x) => deque._elements[x]],
   "array-deque/addFirst-pollLast": [impl.ArrayDeque, "pollLast", (deque, x) => deque._elements[x]],
-  "lru-cache/get": [impl.LRUCache, "get", (cache, x) => cache.map.has(x)],
-  "lru-cache/set": [impl.LRUCache, "set", (cache, x) => cache.map.has(x)],
-  "ttl-cache/get": [impl.TTLCache, "get", (cache, x) => cache.map.has(x)],
-  "ttl-cache/delete-set": [impl.TTLCache, "delete", (cache, x) => cache.map.has(x)],
+  "lru-cache/get": [impl.LRUCache, "get", (cache) => cache.map.count],
+  "lru-cache/set": [impl.LRUCache, "set", (cache) => cache.map.count],
+  "lru-cache/delete-set": [impl.LRUCache, "delete", (cache) => cache.map.count],
+  "lru-cache/delete-set-one-key": [impl.LRUCache, "delete", (cache) => cache.map.count],
+  "ttl-cache/get": [impl.TTLCache, "get", (cache) => cache.map.count],
+  "ttl-cache/delete-set": [impl.TTLCache, "delete", (cache) => cache.map.count],
+  "ttl-cache/delete-set-one-key": [impl.TTLCache, "delete", (cache) => cache.map.count],
   "async-queue/tryPut-tryTake": [impl.AsyncQueue, "tryTake", (queue, x) => queue.buffer._elements[x]],
 };
 
@@ -71,5 +75,56 @@ describe("the steps of each operation in the storage", () => {
     const values = [...structure.set("b", structure.get("a")!).values()];
     expect(map.steps() - before).toBe(5); // three calls and two entries
     expect(values).toEqual([value, value]);
+  });
+});
+
+describe("the deleted entries that a delete and a set walk over", () => {
+  const replaced = GROWTH_CASES.filter(({ id }) => /^(ttl|lru)-.*\/(delete-set|remove-add)/.test(id));
+
+  /** The steps of one operation: itself, and the deleted entries. Before the count, as many operations as entries leave deleted ones. */
+  const costAfter = (size: number, pass: () => void): number => {
+    for (let done = 0; done < size; done += 1_000) pass();
+    return 1 + walkedBy(pass) / 1_000;
+  };
+
+  it("has each case of the layers with a time limit and of the LRU ones", () => {
+    const maps = ["lru-map", "lru-cache", "ttl-cache", "ttl-map"].flatMap((map) => ["delete-set", "delete-set-one-key"].map((operation) => `${map}/${operation}`));
+    expect(replaced.map(({ id }) => id)).toEqual([...maps, "ttl-map/delete-set-oldest", "ttl-collection/remove-add", "ttl-collection/remove-add-one-key"]);
+  });
+
+  it.each(replaced)("$id walks over a count that does not grow", (entry) => {
+    const costs: number[] = [];
+    for (const size of STEP_SIZES) {
+      costs.push(withTableMaps(() => costAfter(size, growthPass(entry, size))));
+      // A table of `n` live entries has place for `3n` deleted ones, and a key gets one after `n / 16` other keys left. So a bucket has at most 48 of one key
+      expect(Math.max(...costs), `the steps at each size: ${costs.join(", ")}`).toBeLessThan(64);
+    }
+  }, 60_000);
+
+  it.each([
+    ["one key", (map: TableMap<number, number>) => map.set(0, map.delete(0) ? 1 : 0)],
+    ["the oldest key", (map: TableMap<number, number>) => {
+      const [key] = map[Symbol.iterator]().next().value!;
+      map.delete(key);
+      map.set(key, 1);
+    }],
+  ])("finds the walk in one native map for %s", (_, replace) => {
+    // The real table below the counting map has the same walk, so a larger size takes seconds
+    const costs = SIZES.slice(0, 2).map((size) => {
+      const map = new TableMap<number, number>();
+      for (let key = 0; key < size; key++) map.set(key, 1);
+      return costAfter(size, () => { for (let i = 0; i < 1_000; i++) replace(map); });
+    });
+    expect(follows("constant", costs), `the steps at each size: ${costs.join(", ")}`).toBe(false);
+    expect(costs[0]).toBeGreaterThan(64);
+  }, 30_000);
+
+  it("the counting map keeps the behavior of a native map", () => {
+    const [counting, native] = [new TableMap<number, number>(), new Map<number, number>()];
+    for (let i = 0; i < 2_000; i++) {
+      const key = (i * 7) % 50;
+      expect(i % 3 === 0 ? counting.delete(key) : counting.set(key, i).size).toBe(i % 3 === 0 ? native.delete(key) : native.set(key, i).size);
+    }
+    expect([...counting]).toEqual([...native]);
   });
 });

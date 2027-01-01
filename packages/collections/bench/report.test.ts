@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import { firstArm, gateCaseMargin, readGateRecord, type GateRecord } from "@mark1russell7/rigor-bench";
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
-import { GROWTH_CASES } from "./growth-cases.js";
-import { suiteOf } from "./suites.js";
+import { GROWTH_CASES, GROWTH_RECORD_CASES } from "./growth-cases.js";
+import { roundsOf, suiteOf } from "./suites.js";
 
 const REPORT = fileURLToPath(new URL("./report.ts", import.meta.url));
 const JOBS = 3;
@@ -86,14 +86,28 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
   });
 
   it("gives a time that grows with the size as a block of the growth suite, and not of the other suites", () => {
-    // The two sizes of a case are next to each other: 10 and 100 times the time is a linear cost
-    const { status, output, records } = reportRun("growth", (index) => (index % 2 === 0 ? 10 : 100));
+    // The id of a record ends with its size, and the first size is 1,000. So this ratio is a linear cost
+    const linear = GROWTH_RECORD_CASES.map((id) => Number(id.split("/").at(-1)) / 1_000);
+    const { status, output, records } = reportRun("growth", (index) => linear[index] ?? 1);
     expect(status, output).toBe(0);
     expect(records[0]).toMatchObject({ gate: "collections-growth", outcome: "block", enforced: false });
     const beyond = records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case);
     expect(beyond).toEqual(GROWTH_CASES.filter(({ law }) => law !== "linear").map(({ id, law }) => `${id} is ${law}`));
     expect(output).toContain(`${beyond.length} of `);
-    expect(reportRun("growth", () => 1.2).records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-growth", "pass"]]);
+    const passes = reportRun("growth", (index) => (index < GROWTH_RECORD_CASES.length ? 1.2 : 1));
+    expect(passes.records.map(({ gate, outcome }) => [gate, outcome])).toEqual([["collections-growth", "pass"]]);
+  });
+
+  it("limits the rounds of the growth suite, because a job with the default of 11 passes the time limit of the workflow", () => {
+    expect([6, 11].map((rounds) => roundsOf(suiteOf("growth"), rounds))).toEqual([6, 6]);
+    expect(roundsOf(suiteOf("hash"), 11)).toBe(11);
+  });
+
+  it("gives a slower map below the layers as a block of the growth suite", () => {
+    const slower = suiteOf("growth").cases.indexOf("set/1000/marks");
+    const { records } = reportRun("growth", (index) => (index === slower ? 1.1 : 1));
+    expect(records[0]!.outcome).toBe("block");
+    expect(records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case)).toEqual(["the map below the layers against a native Map: set/1000"]);
   });
 
   it("writes no record without the folder", () => {

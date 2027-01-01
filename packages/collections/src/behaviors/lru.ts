@@ -22,6 +22,7 @@ import { removals, removalSource, type MapRemoval } from "../core/removals.js";
 import { hasMembers } from "./members.js";
 import type { Clock } from "@mark1russell7/algebra/clock";
 import { systemClock } from "../core/system-clock.js";
+import { isMark, SteadyMap, type Link } from "../core/steady-map.js";
 
 /**
  * Options for LRU behavior.
@@ -46,28 +47,10 @@ export interface LRUOptions {
 }
 
 /**
- * This type is a node of the list of the access order. The most recent entry is at the head.
- */
-interface LRUNode<K, V> {
-  key: K;
-  value: V;
-  prev: this | null;
-  next: this | null;
-}
-
-/**
- * This type is a node of `lruMap`. It keeps the last access time of its entry for `onEvict`.
- */
-interface TimedNode<K, V> extends LRUNode<K, V> {
-  lastAccessed: number;
-}
-
-/**
  * This function makes an LRU Map middleware.
  *
- * This function maintains a doubly-linked list to track access order.
- * Most recently accessed items are at the head.
- * When capacity is exceeded, items at the tail are evicted.
+ * This function keeps the entries in the order of their last access.
+ * When capacity is exceeded, the entry with the oldest access is evicted.
  *
  * @throws RangeError when `options.capacity` is not a positive whole number.
  */
@@ -79,112 +62,42 @@ export function lruMap<K, V>(
   const capacity = checkCapacity(options.capacity, "lruMap");
 
   return (next: MapLike<K, V>): MapLike<K, V> & { readonly isFull: boolean } => {
-    // Doubly-linked list for LRU tracking
-    let head: TimedNode<K, V> | null = null;
-    let tail: TimedNode<K, V> | null = null;
-    const nodeMap = new Map<K, TimedNode<K, V>>();
+    // The entries from the least recent one to the most recent one, each with its last access time for `onEvict`
+    const order = new SteadyMap<K, V>();
 
-    const moveToHead = (node: TimedNode<K, V>): void => {
-      // Remove from current position
-      if (node.prev) {
-        node.prev.next = node.next;
-      } else {
-        head = node.next;
-      }
-
-      if (node.next) {
-        node.next.prev = node.prev;
-      } else {
-        tail = node.prev;
-      }
-
-      // Add to head
-      node.prev = null;
-      node.next = head;
-      if (head) {
-        head.prev = node;
-      }
-      head = node;
-
-      if (!tail) {
-        tail = node;
-      }
-
-      node.lastAccessed = clock.now();
+    const touch = (link: Link<K, V>): void => {
+      order.toEnd(link);
+      link.at = clock.now();
     };
 
-    const addNode = (key: K, value: V): void => {
-      const node: TimedNode<K, V> = {
-        key,
-        value,
-        lastAccessed: clock.now(),
-        prev: null,
-        next: head,
-      };
+    // A removal below (for example an expiry of ttlMap, in compose(lruMap, ttlMap)) removes the link of its key
+    const source = removalSource<MapRemoval<K, V>>(next, ({ key }) => void order.delete(key));
 
-      if (head) {
-        head.prev = node;
-      }
-      head = node;
-
-      if (!tail) {
-        tail = node;
-      }
-
-      nodeMap.set(key, node);
-    };
-
-    const removeNode = (node: TimedNode<K, V>): void => {
-      if (node.prev) {
-        node.prev.next = node.next;
-      } else {
-        head = node.next;
-      }
-
-      if (node.next) {
-        node.next.prev = node.prev;
-      } else {
-        tail = node.prev;
-      }
-
-      nodeMap.delete(node.key);
-    };
-
-    // A removal below (for example an expiry of ttlMap, in compose(lruMap, ttlMap)) removes the node of its key
-    const source = removalSource<MapRemoval<K, V>>(next, ({ key }) => {
-      const node = nodeMap.get(key);
-      if (node) removeNode(node);
-    });
-
-    // A layer below with no removal channel can remove an entry without this layer seeing it. Its node is
-    // then stale: the list must not keep it (it holds the value, and it would grow without bound) and evicting
-    // it is not an eviction. With the channel, no node is stale and these checks find nothing.
-    const dropStaleNodes = (): void => {
-      for (const node of [...nodeMap.values()]) {
-        if (!next.has(node.key)) {
-          removeNode(node);
+    // A layer below with no removal channel can remove an entry without this layer seeing it. Its link is
+    // then stale: the order must not keep it (it holds the value, and it would grow without bound) and evicting
+    // it is not an eviction. With the channel, no link is stale and these checks find nothing.
+    const dropStaleLinks = (): void => {
+      for (const { key } of [...order.fromOldest()]) {
+        if (!next.has(key)) {
+          order.delete(key);
         }
       }
     };
 
     const evictLRU = (): void => {
-      while (tail) {
-        const candidate = tail;
-        removeNode(candidate);
-        if (!next.has(candidate.key)) {
+      for (let candidate = order.oldest; candidate; candidate = order.oldest) {
+        const { key, value, at: timestamp } = candidate;
+        order.remove(candidate);
+        if (!next.has(key)) {
           // Already removed below: skip it and evict the next least recently used entry
           continue;
         }
-        next.delete(candidate.key);
+        next.delete(key);
 
         if (onEvict) {
-          onEvict({
-            key: candidate.key,
-            value: candidate.value,
-            timestamp: candidate.lastAccessed,
-          });
+          onEvict({ key, value, timestamp });
         }
-        source.emit({ key: candidate.key, value: candidate.value, reason: "evict" });
+        source.emit({ key, value, reason: "evict" });
         return;
       }
     };
@@ -215,9 +128,9 @@ export function lruMap<K, V>(
               return function (key: K): V {
                 const result: V = (value as Function).call(target, key);
                 // Update access time
-                const node = nodeMap.get(key);
-                if (node) {
-                  moveToHead(node);
+                const link = order.find(key);
+                if (link) {
+                  touch(link);
                 }
                 return result;
               };
@@ -225,10 +138,10 @@ export function lruMap<K, V>(
             case "has":
               return function (key: K): boolean {
                 const result = (value as Function).call(target, key);
-                const node = nodeMap.get(key);
-                if (node && result) {
+                const link = order.find(key);
+                if (link && result) {
                   // Update access time
-                  moveToHead(node);
+                  touch(link);
                 }
                 return result;
               };
@@ -240,30 +153,27 @@ export function lruMap<K, V>(
                 if (hadKey) {
                   // Update existing
                   const oldValue = (value as Function).call(target, key, val);
-                  const node = nodeMap.get(key);
-                  if (node) {
-                    node.value = val;
-                    moveToHead(node);
+                  const link = order.find(key);
+                  if (link) {
+                    link.value = val;
+                    touch(link);
                   }
                   return oldValue;
                 } else {
-                  // Add new. A stale node for this key (its entry was removed below) must not
-                  // stay in the list: evicting it later would delete the new node's map entry.
-                  const stale = nodeMap.get(key);
-                  if (stale) {
-                    removeNode(stale);
-                  }
-                  // Keep the node list bounded. At most `capacity` nodes are live, so at twice the capacity a scan
-                  // removes at least `capacity` stale nodes: the cost of a set is amortized O(1). A scan at the
-                  // capacity read each node at each set into a full map (C10). evictLRU skips the other stale nodes.
-                  if (nodeMap.size >= 2 * capacity) {
-                    dropStaleNodes();
+                  // Add new. A stale link for this key (its entry was removed below) must not
+                  // keep its place in the order: the new entry is the most recent one.
+                  order.delete(key);
+                  // Keep the order bounded. At most `capacity` links are live, so at twice the capacity a scan
+                  // removes at least `capacity` stale links: the cost of a set is amortized O(1). A scan at the
+                  // capacity read each link at each set into a full map (C10). evictLRU skips the other stale links.
+                  if (order.size >= 2 * capacity) {
+                    dropStaleLinks();
                   }
                   if (target.size >= capacity) {
                     evictLRU();
                   }
                   const result = (value as Function).call(target, key, val);
-                  addNode(key, val);
+                  order.set(key, val, clock.now());
                   return result;
                 }
               };
@@ -271,19 +181,14 @@ export function lruMap<K, V>(
             case "delete":
               return function (key: K): V | undefined {
                 const result = (value as Function).call(target, key);
-                const node = nodeMap.get(key);
-                if (node) {
-                  removeNode(node);
-                }
+                order.delete(key);
                 return result;
               };
 
             case "clear":
               return function (): void {
                 (value as Function).call(target);
-                head = null;
-                tail = null;
-                nodeMap.clear();
+                order.clear();
               };
           }
         }
@@ -347,9 +252,8 @@ export class LRUCache<K, V> {
   private readonly capacity: number;
   private readonly bound: LRUSizeBound<K, V> | undefined;
   private readonly onEvict: ((key: K, value: V) => void) | undefined;
-  private map: Map<K, { value: V; size: number; node: LRUNode<K, V> }> = new Map();
-  private head: LRUNode<K, V> | null = null;
-  private tail: LRUNode<K, V> | null = null;
+  /** The entries from the least recent one to the most recent one, each with its size. */
+  private map = new SteadyMap<K, V>();
   private total: number = 0;
 
   /**
@@ -380,10 +284,10 @@ export class LRUCache<K, V> {
   }
 
   get(key: K): V | undefined {
-    const entry = this.map.get(key);
+    const entry = this.map.find(key);
     if (!entry) return undefined;
 
-    this.moveToHead(entry.node);
+    this.map.toEnd(entry);
     return entry.value;
   }
 
@@ -396,7 +300,8 @@ export class LRUCache<K, V> {
    */
   set(key: K, value: V): void {
     const size = this.sizeOf(value, key);
-    const entry = this.map.get(key);
+    const known = this.map.peek(key);
+    const entry = known === undefined || isMark(known) ? undefined : known;
 
     if (this.bound && size > this.bound.max) {
       this.delete(key);
@@ -405,52 +310,36 @@ export class LRUCache<K, V> {
 
     if (entry) {
       // Update existing
-      this.total += size - entry.size;
+      this.total += size - entry.at;
       entry.value = value;
-      entry.size = size;
-      entry.node.value = value;
-      this.moveToHead(entry.node);
-      // The entry is at the head and in the bound by itself, so the loop stops before it
-      while (this.bound && this.total > this.bound.max && this.tail !== entry.node) {
+      entry.at = size;
+      this.map.toEnd(entry);
+      // The entry is the most recent one and in the bound by itself, so the loop stops before it
+      while (this.bound && this.total > this.bound.max && this.map.oldest !== entry) {
         this.evictLRU();
       }
     } else {
       // Add new
-      while (this.tail && (this.map.size >= this.capacity || (this.bound && this.total + size > this.bound.max))) {
+      while (this.map.size > 0 && (this.map.size >= this.capacity || (this.bound && this.total + size > this.bound.max))) {
         this.evictLRU();
       }
 
-      const node: LRUNode<K, V> = {
-        key,
-        value,
-        prev: null,
-        next: this.head,
-      };
-
-      if (this.head) {
-        this.head.prev = node;
-      }
-      this.head = node;
-
-      if (!this.tail) {
-        this.tail = node;
-      }
-
-      this.map.set(key, { value, size, node });
+      // The function `onEvict` can add the key, so only a cache without it can go on with the first look
+      if (known === undefined && !this.onEvict) this.map.insert(key, value, size);
+      else this.map.set(key, value, size);
       this.total += size;
     }
   }
 
   has(key: K): boolean {
-    return this.map.has(key);
+    return this.map.find(key) !== undefined;
   }
 
   delete(key: K): boolean {
-    const entry = this.map.get(key);
+    const entry = this.map.find(key);
     if (!entry) return false;
 
-    this.removeNode(entry.node);
-    this.forget(key);
+    this.forget(entry);
     return true;
   }
 
@@ -464,26 +353,24 @@ export class LRUCache<K, V> {
    * @returns The number of deleted entries.
    */
   deleteWhere(matches: (value: V, key: K) => boolean): number {
-    const nodes: LRUNode<K, V>[] = [];
-    for (let node = this.head; node; node = node.next) nodes.push(node);
     let deleted = 0;
-    for (const node of nodes) {
-      // The function `matches` can change the cache. Skip each node that is not in it now.
-      if (this.map.get(node.key)?.node !== node) continue;
-      if (!matches(node.value, node.key)) continue;
-      // The function `matches` can delete this node itself, so check again.
-      if (this.map.get(node.key)?.node !== node) continue;
-      this.removeNode(node);
-      this.forget(node.key);
-      deleted++;
-    }
+    // The function `matches` can change the cache. A key that leaves and comes back gets another entry then
+    this.map.whileKept(() => {
+      for (const entry of [...this.map.fromNewest()]) {
+        // Skip each entry that is not in the cache now.
+        if (this.map.find(entry.key) !== entry) continue;
+        if (!matches(entry.value, entry.key)) continue;
+        // The function `matches` can delete this entry itself, so check again.
+        if (this.map.find(entry.key) !== entry) continue;
+        this.forget(entry);
+        deleted++;
+      }
+    });
     return deleted;
   }
 
   clear(): void {
     this.map.clear();
-    this.head = null;
-    this.tail = null;
     this.total = 0;
   }
 
@@ -497,57 +384,21 @@ export class LRUCache<K, V> {
     return size;
   }
 
-  /** This method removes a key from the map and its size from the sum. */
-  private forget(key: K): void {
-    this.total -= this.map.get(key)?.size ?? 0;
-    this.map.delete(key);
-  }
-
-  private moveToHead(node: LRUNode<K, V>): void {
-    if (node === this.head) return;
-
-    // Remove from current position
-    if (node.prev) {
-      node.prev.next = node.next;
-    }
-    if (node.next) {
-      node.next.prev = node.prev;
-    } else {
-      this.tail = node.prev;
-    }
-
-    // Add to head
-    node.prev = null;
-    node.next = this.head;
-    if (this.head) {
-      this.head.prev = node;
-    }
-    this.head = node;
-  }
-
-  private removeNode(node: LRUNode<K, V>): void {
-    if (node.prev) {
-      node.prev.next = node.next;
-    } else {
-      this.head = node.next;
-    }
-
-    if (node.next) {
-      node.next.prev = node.prev;
-    } else {
-      this.tail = node.prev;
-    }
+  /** This method removes an entry from the map and its size from the sum. */
+  private forget(entry: Link<K, V>): void {
+    this.total -= entry.at;
+    this.map.remove(entry);
   }
 
   private evictLRU(): void {
-    if (!this.tail) return;
+    const evicted = this.map.oldest;
+    if (!evicted) return;
 
-    const evicted = this.tail;
-    this.removeNode(evicted);
-    this.forget(evicted.key);
+    const { key, value } = evicted;
+    this.forget(evicted);
 
     if (this.onEvict) {
-      this.onEvict(evicted.key, evicted.value);
+      this.onEvict(key, value);
     }
   }
 
@@ -555,22 +406,14 @@ export class LRUCache<K, V> {
    * This method gives keys in LRU order (most recent first).
    */
   *keys(): IterableIterator<K> {
-    let node = this.head;
-    while (node) {
-      yield node.key;
-      node = node.next;
-    }
+    for (const { key } of this.map.fromNewest()) yield key;
   }
 
   /**
    * This method gives entries in LRU order (most recent first).
    */
   *entries(): IterableIterator<[K, V]> {
-    let node = this.head;
-    while (node) {
-      yield [node.key, node.value];
-      node = node.next;
-    }
+    for (const { key, value } of this.map.fromNewest()) yield [key, value];
   }
 }
 

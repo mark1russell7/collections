@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { firstArm, type JobRecords } from "@mark1russell7/rigor-bench";
 import { mulberry32, seedOf } from "@mark1russell7/rigor-generators";
+import { median } from "@mark1russell7/rigor-statistics";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { STEP_SIZES } from "./growth-cases.js";
@@ -93,8 +94,16 @@ describe("the memory of one entry", () => {
   const [MAX_RATIO, MAX_BYTES] = [1.1, 200];
   const CHILD = fileURLToPath(new URL("./order-bytes.ts", import.meta.url));
 
-  const bytesOf = (name: OrderFormName, size: number): EntryBytes =>
+  const readOf = (name: OrderFormName, size: number): EntryBytes =>
     JSON.parse(execFileSync(process.execPath, ["--expose-gc", "--import", "tsx", CHILD, "--arm", name, "--size", String(size)], { encoding: "utf8", timeout: 60_000 })) as EntryBytes;
+  /**
+   * The median of three fresh processes. Other memory of a process can go between two reads, and that makes one read too low.
+   * A CI run gave 70.1 bytes for an entry of a native `Map` with 10,000 entries, and four local runs gave 123 to 125.
+   */
+  const bytesOf = (name: OrderFormName, size: number): EntryBytes => {
+    const reads = Array.from({ length: 3 }, () => readOf(name, size));
+    return { filled: median(reads.map(({ filled }) => filled)), replaced: median(reads.map(({ replaced }) => replaced)) };
+  };
   /** The reads of a form that are above a limit. */
   const above = (name: OrderFormName, size: number): string[] => {
     const [own, native] = [bytesOf(name, size), bytesOf("native", size)];

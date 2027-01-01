@@ -75,8 +75,12 @@ const MARGIN = 0.05;
 const verdict = pooledVerdict(records, { margin: MARGIN });
 const band = aaBand(pool.aa);
 
-/** The limits of the structures suite. Another suite has none, and the suite has none before its first record. */
-const limits = suite.name === "structures" ? structureLimits(valuesIn<RatioRecord>(values.records ?? fileURLToPath(new URL("./records", import.meta.url)))) : new Map<string, number>();
+/** The limits of the structures suite. Another suite has none, and the suite has none before its first record. A case that left the suite has none. */
+const limits = new Map(
+  suite.name === "structures"
+    ? [...structureLimits(valuesIn<RatioRecord>(values.records ?? fileURLToPath(new URL("./records", import.meta.url))))].filter(([id]) => suite.cases.includes(id))
+    : [],
+);
 /** A case that a job skipped has no value, also when the other jobs have its times. */
 const limitReads = structureReads(records, limits).map((read): GateRecordCase => (verdict.dropped.includes(read.case) ? { case: read.case, outcome: "cannot decide" } : read));
 const fails = failsGate(limitReads);
@@ -126,7 +130,6 @@ const report = {
   run: values.run ?? "",
   aa: { noise: round(band.noise, 4), high: round(band.high, 3), median: round(band.median, 3), cases: band.cases },
   verdict: { outcome: verdict.outcome, reason: verdict.reason },
-  ...(limits.size === 0 ? {} : { missed: limitReads.filter(({ outcome }) => outcome !== "within").map((read) => read.case) }),
   cases,
   env: jobs.map(({ job, env }) => ({ job, env })),
 };

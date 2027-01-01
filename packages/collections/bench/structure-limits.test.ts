@@ -48,25 +48,25 @@ describe("the limits of the structures bench", () => {
     expect(structureLimits([]).size).toBe(0);
   });
 
-  it("come from the newest record, by the date and then by the run", () => {
+  it("come from the first record, by the date and then by the run, so a row of small slowdowns does not raise them", () => {
     const five = (value: number): number[] => Array<number>(5).fill(value);
-    const records = [benchRecord(five(3), { run: "10" }), benchRecord(five(4), { date: "2027-01-01", run: "99" }), benchRecord(five(2), { run: "9" })];
-    expect([...structureLimits(records).values()]).toEqual([3]);
+    const records = [benchRecord(five(2.4), { date: "2027-02-01" }), benchRecord(five(2.2), { run: "10" }), benchRecord(five(2), { run: "9" })];
+    expect([...structureLimits(records).values()]).toEqual([2]);
   });
 
-  it("do not come from a case that missed its limit, before a person accepts it", () => {
-    const five = (value: number): number[] => Array<number>(5).fill(value);
-    const both = (value: number): RatioRecord["cases"] => [IDS[0]!, IDS[1]!].map((id) => ({ case: id, jobRatios: five(value) }));
-    const old = benchRecord([], { cases: both(2) });
-    const slow = (accepted?: string): RatioRecord => benchRecord([], { cases: both(9), date: "2027-02-01", missed: [IDS[0]!], ...(accepted === undefined ? {} : { accepted }) });
-    // The other case of the same record gives its new limit
-    expect([undefined, " ", "the map now keeps its order"].map((reason) => IDS.slice(0, 2).map((id) => structureLimits([old, slow(reason)]).get(id)))).toEqual([[2, 9], [2, 9], [9, 9]]);
+  it("come from a later record after a person accepts it, and a new case starts with its first record", () => {
+    const both = (value: number, ids = [IDS[0]!, IDS[1]!]): RatioRecord["cases"] => ids.map((id) => ({ case: id, jobRatios: Array<number>(5).fill(value) }));
+    const limitsWith = (accepted: string): (number | undefined)[] => {
+      const limits = structureLimits([benchRecord([], { cases: both(2, [IDS[0]!]) }), benchRecord([], { cases: both(9), date: "2027-02-01", accepted }), benchRecord([], { cases: both(10), date: "2027-03-01" })]);
+      return [IDS[0]!, IDS[1]!].map((id) => limits.get(id));
+    };
+    expect(["", " ", "the map now keeps its order"].map(limitsWith)).toEqual([[2, 9], [2, 9], [9, 9]]);
   });
 
-  it("each record of the suite gives a limit for each case", () => {
+  it("each record of the suite gives limits, also a record from before a new case", () => {
     const folder = new URL("./records/", import.meta.url);
     const records = readdirSync(folder).map((name) => JSON.parse(readFileSync(new URL(name, folder), "utf8")) as RatioRecord);
-    for (const { missed: _, ...record } of records.filter(({ suite }) => suite === "structures")) expect([...structureLimits([record]).keys()], record.date).toEqual(STRUCTURE_CASES);
+    for (const record of records.filter(({ suite }) => suite === "structures")) expect(structureLimits([record]).size, record.date).toBeGreaterThan(0);
   });
 });
 

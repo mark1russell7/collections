@@ -40,7 +40,7 @@ function reportRun(
   ratioOf: (index: number) => number,
   keep = true,
   earlier: readonly object[] = [],
-): { status: number | null; output: string; records: GateRecord[]; report: { missed?: string[]; cases: { case: string; jobRatios: number[] }[] } } {
+): { status: number | null; output: string; records: GateRecord[]; report: { cases: { case: string; jobRatios: number[] }[] } } {
   const root = mkdtempSync(join(tmpdir(), "collections-report-"));
   try {
     const [jobs, kept, old] = [join(root, "jobs"), join(root, "gate-records"), join(root, "old")];
@@ -95,15 +95,15 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
 
   it("holds the speed of each structure after the first record, and the exit code tells it", () => {
     const first = reportRun("structures", () => 1.3);
-    expect([first.status, first.records[0]!.enforced, first.report.missed]).toEqual([0, false, undefined]);
+    expect([first.status, first.records[0]!.enforced]).toEqual([0, false]);
     expect(first.report.cases.every(({ jobRatios }) => jobRatios.length === JOBS)).toBe(true);
     // The record of five jobs has the ratios of a run of today
-    const earlier = [{ suite: "structures", date: "2027-01-02", run: "1", cases: suiteOf("structures").cases.map((id) => ({ case: id, jobRatios: [1.25, 1.3, 1.3, 1.3, 1.35] })) }];
+    const earlier = [{ suite: "structures", date: "2027-01-02", run: "1", cases: [...suiteOf("structures").cases, "a case that left the suite"].map((id) => ({ case: id, jobRatios: [1.25, 1.3, 1.3, 1.3, 1.35] })) }];
     const same = reportRun("structures", () => 1.3, true, earlier);
-    expect([same.status, same.records[0]!.outcome, same.records[0]!.enforced, same.report.missed], same.output).toEqual([0, "pass", true, []]);
+    expect([same.status, same.records[0]!.outcome, same.records[0]!.enforced], same.output).toEqual([0, "pass", true]);
     const slower = reportRun("structures", (index) => (index === 4 ? 2 : 1.3), true, earlier);
     const id = suiteOf("structures").cases[4]!;
-    expect([slower.status, slower.records[0]!.outcome, slower.report.missed], slower.output).toEqual([1, "block", [id]]);
+    expect([slower.status, slower.records[0]!.outcome, slower.records[0]!.cases.filter(({ outcome }) => outcome === "beyond").map((item) => item.case)], slower.output).toEqual([1, "block", [id]]);
     expect(slower.output).toContain(`::error`);
     // The log has the report, so a person can accept the slower time also when the workflow keeps no file
     expect(slower.output).toContain(JSON.stringify(slower.report));
@@ -125,6 +125,13 @@ describe("the gate record of the report", { timeout: 70_000 }, () => {
   it("limits the rounds of the growth suite, because a job with the default of 11 passes the time limit of the workflow", () => {
     expect([6, 11].map((rounds) => roundsOf(suiteOf("growth"), rounds))).toEqual([6, 6]);
     expect(roundsOf(suiteOf("hash"), 11)).toBe(11);
+  });
+
+  it("limits the rounds of the structures suite, so its children end before the time limit of the workflow", () => {
+    const suite = suiteOf("structures");
+    expect(roundsOf(suite, 11)).toBe(11);
+    // Three children for each case and round, at 0.48 seconds each. The install takes a part of the 30 minutes
+    expect((roundsOf(suite, 1_000) * suite.cases.length * 3 * 0.48) / 60).toBeLessThan(25);
   });
 
   it("gives a slower map below the layers as a block of the growth suite", () => {

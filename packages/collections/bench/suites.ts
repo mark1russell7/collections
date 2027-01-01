@@ -18,7 +18,11 @@ export interface Suite {
   readonly flags: readonly string[];
   /** The value is `true` when `old` is an earlier form of this package. Only then a slower time is a fault, and the report warns of it. */
   readonly regression: boolean;
-  /** The most rounds of a job. A job writes its file at its end, so a job that the workflow stops at its time limit gives no record. */
+  /**
+   * The most rounds of a job. A job writes its file at its end, so a job that the workflow stops at its time limit gives no record.
+   * The suite `structures` starts three children for each case and round, and a child took 0.48 seconds. So 16 rounds take
+   * approximately 21 minutes, and the limit is 30.
+   */
   readonly maxRounds?: number;
   /**
    * The runs of a suite with one arm for each size of a structure or for each form of a map, and the cases that each child of

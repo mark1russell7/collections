@@ -26,7 +26,7 @@ function jobsOf(seed: string, factorOf: (id: string) => number = () => 1, count 
   });
 }
 
-const recordOf = (ratios: readonly number[], more: Partial<RatioRecord> = {}): RatioRecord => ({
+const benchRecord = (ratios: readonly number[], more: Partial<RatioRecord> = {}): RatioRecord => ({
   suite: "structures",
   date: "2027-01-02",
   run: "1",
@@ -39,26 +39,26 @@ const LIMITS = new Map(IDS.map((id) => [id, 2.4]));
 
 describe("the limits of the structures bench", () => {
   it("are the worst job plus the spread of the jobs", () => {
-    expect([...structureLimits([recordOf([2, 2.1, 1.9, 2, 2.2])])]).toEqual([[IDS[0], 2.5]]);
+    expect([...structureLimits([benchRecord([2, 2.1, 1.9, 2, 2.2])])]).toEqual([[IDS[0], 2.5]]);
   });
 
   it("need five jobs, and a record of this suite", () => {
-    expect(structureLimits([recordOf([2, 2, 2, 2])]).size).toBe(0);
-    expect(structureLimits([recordOf([2, 2, 2, 2, 2], { suite: "layers" })]).size).toBe(0);
+    expect(structureLimits([benchRecord([2, 2, 2, 2])]).size).toBe(0);
+    expect(structureLimits([benchRecord([2, 2, 2, 2, 2], { suite: "layers" })]).size).toBe(0);
     expect(structureLimits([]).size).toBe(0);
   });
 
   it("come from the newest record, by the date and then by the run", () => {
     const five = (value: number): number[] => Array<number>(5).fill(value);
-    const records = [recordOf(five(3), { run: "10" }), recordOf(five(4), { date: "2027-01-01", run: "99" }), recordOf(five(2), { run: "9" })];
+    const records = [benchRecord(five(3), { run: "10" }), benchRecord(five(4), { date: "2027-01-01", run: "99" }), benchRecord(five(2), { run: "9" })];
     expect([...structureLimits(records).values()]).toEqual([3]);
   });
 
   it("do not come from a case that missed its limit, before a person accepts it", () => {
     const five = (value: number): number[] => Array<number>(5).fill(value);
     const both = (value: number): RatioRecord["cases"] => [IDS[0]!, IDS[1]!].map((id) => ({ case: id, jobRatios: five(value) }));
-    const old = recordOf([], { cases: both(2) });
-    const slow = (accepted?: string): RatioRecord => recordOf([], { cases: both(9), date: "2027-02-01", missed: [IDS[0]!], ...(accepted === undefined ? {} : { accepted }) });
+    const old = benchRecord([], { cases: both(2) });
+    const slow = (accepted?: string): RatioRecord => benchRecord([], { cases: both(9), date: "2027-02-01", missed: [IDS[0]!], ...(accepted === undefined ? {} : { accepted }) });
     // The other case of the same record gives its new limit
     expect([undefined, " ", "the map now keeps its order"].map((reason) => IDS.slice(0, 2).map((id) => structureLimits([old, slow(reason)]).get(id)))).toEqual([[2, 9], [2, 9], [9, 9]]);
   });
@@ -74,7 +74,7 @@ describe("the read against the limits", () => {
   it("does not fail on the same code on other runners, with the limits of its own rule", () => {
     const runs = Array.from({ length: 8 }, (_, run) => {
       const ratios = jobsOf(`limits ${run}`).map(({ candidate }) => new Map(IDS.map((id) => [id, candidate.filter((record) => record.case === id).reduce((sum, { a, b }) => sum + b / a, 0) / ROUNDS])));
-      const limits = structureLimits([{ ...recordOf([]), cases: IDS.map((id) => ({ case: id, jobRatios: ratios.map((own) => own.get(id)!) })) }]);
+      const limits = structureLimits([{ ...benchRecord([]), cases: IDS.map((id) => ({ case: id, jobRatios: ratios.map((own) => own.get(id)!) })) }]);
       expect(limits.size).toBe(IDS.length);
       return structureReads(jobsOf(`later ${run}`), limits);
     });

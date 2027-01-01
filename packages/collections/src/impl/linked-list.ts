@@ -594,7 +594,7 @@ export class LinkedList<T> implements List<T>, Deque<T> {
    * This method cuts the links of a removed node. V8 collects the young objects more often than the old ones. With its
    * links, a removed old node keeps each later node alive until V8 collects the old objects, and a queue fills the heap.
    * A loop can stand on the removed node, so the node keeps its links while a loop runs.
-   * An iterator that starts and never ends counts as a loop, so the nodes of that list keep their links from then on.
+   * An iterator that starts and does not end counts as a loop, so the nodes of that list keep their links from then on.
    */
   private cutLinks(node: Node<T>): void {
     if (this._loops.running > 0) return;

@@ -3,18 +3,21 @@
  * writes by hand. The gate compares the two times in one process, so the speed of the computer does not count. It finds
  * work that no callback and no read of a row shows, for example a scan of the groups at each row.
  *
- * The smallest of some times has the least noise. The growth bench reads the law of each operation from more sizes.
+ * The gate finds a cost of a larger law, and not a slow step of a few times. A smaller limit needs the noise of the CI
+ * computers, from recorded runs. The growth bench reads the law of each operation from more sizes.
  */
 
+import { timeRounds } from "@mark1russell7/rigor-bench";
+import { median } from "@mark1russell7/rigor-statistics";
 import { describe, expect, it } from "vitest";
 import { countMonoid } from "../src/structure/count.js";
 import { groupRows, groupTotals, joinRows, projectRows, selectRows, sortRows } from "../src/structure/rows.js";
 
 const SIZE = 100_000;
-const ROUNDS = 5;
+const ROUNDS = 10;
 
 /**
- * The largest time of an operation, in times of its native form. On 2027-01-01 each operation took from 1.2 to 3 times.
+ * The largest time of an operation, in times of its native form. On 2027-01-01 each operation took at most 2.5 times, in two local runs.
  * The limit leaves room for a busy computer, and a cost that grows with the square of the rows is far above it.
  */
 const LIMIT = 10;
@@ -65,26 +68,22 @@ const OPERATIONS: Readonly<Record<string, readonly [operation: Pass, native: Pas
   sort: [(rows) => sortRows(rows, { key: ({ id }) => id }), (rows) => [...rows].sort((a, b) => a.id - b.id)],
 };
 
-const timeOf = (pass: Pass, rows: readonly Row[]): number => {
-  const start = performance.now();
-  pass(rows);
-  return performance.now() - start;
-};
+const countOf = (made: ReturnType<Pass>): number => ("size" in made ? made.size : made.length);
 
-/** This function divides the smallest time of the operation by the smallest time of its native form. A slow operation can have fewer `rounds`. */
-const ratioOf = (operation: Pass, native: Pass, rows: readonly Row[], rounds = ROUNDS): number => {
-  let [own, other] = [Infinity, Infinity];
-  for (let round = 0; round < ROUNDS; round++) {
-    if (round < rounds) own = Math.min(own, timeOf(operation, rows));
-    other = Math.min(other, timeOf(native, rows));
-  }
-  return own / other;
+/**
+ * This function gives the median, over the rounds, of the time of an operation divided by the time of its native form.
+ * `timeRounds` warms the two forms and turns their order at each round. A batch has one call when `targetMs` is small.
+ */
+const ratioOf = (name: string, operation: Pass, native: Pass, rows: readonly Row[], rounds: number): number => {
+  const arms = { a: () => countOf(native(rows)), b: () => countOf(operation(rows)) };
+  const { records } = timeRounds(arms, { case: name, rounds, targetMs: 0.001, warmMs: 100 });
+  return median(records.map(({ a, b }) => b / a));
 };
 
 describe("the speed gate of a table of 100,000 rows", () => {
   const rows = tableOf(SIZE);
-  it.each(Object.entries(OPERATIONS))("%s takes at most 10 times the time of its native form", (_name, [operation, native]) => {
-    expect(ratioOf(operation, native, rows)).toBeLessThan(LIMIT);
+  it.each(Object.entries(OPERATIONS))("%s takes at most 10 times the time of its native form", (name, [operation, native]) => {
+    expect(ratioOf(name, operation, native, rows, ROUNDS)).toBeLessThan(LIMIT);
   });
 });
 
@@ -116,8 +115,8 @@ describe("the speed gate fails for a cost that grows with the square of the rows
   // A tenth of the rows is enough to show most faults, and it keeps the test short. The text of each key makes the native
   // total slow, so its fault needs more rows.
   const few = tableOf(SIZE / 10);
-  const more = tableOf(SIZE / 2);
+  const more = tableOf(SIZE * 0.3);
   it.each(Object.entries(OPERATIONS))("%s", (name, [, native]) => {
-    expect(ratioOf(FAULTS[name]!, native, name === "total" ? more : few, 1)).toBeGreaterThan(LIMIT);
+    expect(ratioOf(name, FAULTS[name]!, native, name === "total" ? more : few, 2)).toBeGreaterThan(LIMIT);
   });
 });

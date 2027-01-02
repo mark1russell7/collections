@@ -3,7 +3,7 @@
  */
 
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { combineHashes, deepEq, defaultHash, eqBy, hashBy, hashNumber, hashString, shallowEq } from "./defaults.js";
 
 /** Values of each kind that `deepEq` compares by value. Small domains, so that equal pairs occur. */
@@ -325,6 +325,9 @@ describe("defaultHash follows deepEq", () => {
       [Object.assign(new Date(1), { a: 1 }), Object.assign(new Date(1), { a: 1 })],
       [Object.assign([1], { extra: 1 }), [1]],
       [Object.assign(Uint8Array.of(1), { extra: 1 }), Uint8Array.of(1)],
+      // Binary data with the prototype of a plain object is still binary data
+      [Object.setPrototypeOf(Object.assign(Uint8Array.of(1), { extra: 1 }), null), Object.setPrototypeOf(Uint8Array.of(1), null)],
+      [Object.setPrototypeOf(Object.assign(Uint8Array.of(1), { extra: 1 }), Object.prototype), Object.setPrototypeOf(Uint8Array.of(1), Object.prototype)],
     ];
     for (const [a, b] of pairs) {
       expect(deepEq(a, b)).toBe(true);
@@ -355,6 +358,70 @@ describe("defaultHash follows deepEq", () => {
     const nodes: object[][] = Array.from({ length: 12 }, () => []);
     for (const node of nodes) node.push(...nodes);
     expect(defaultHash(nodes)).toBe(defaultHash(nodes));
+  });
+
+  it("gives one hash to two equal graphs that share their parts in different ways", () => {
+    const layers = (copies: number): unknown => {
+      let layer: unknown[] = Array.from({ length: copies }, () => [1]);
+      for (let level = 0; level < 20; level++) {
+        const below = layer;
+        layer = Array.from({ length: copies }, () => [below[0], below[copies - 1], below[0]]);
+      }
+      return layer[0];
+    };
+    expect(deepEq(layers(1), layers(2))).toBe(true);
+    expect(defaultHash(layers(1))).toBe(defaultHash(layers(2)));
+  });
+
+  // The counts of the next two tests do not depend on the clock, so they hold the gain in each run
+  it("makes no memo and examines no kind for a plain object of ordinary size", () => {
+    const workOf = (value: unknown): { memos: number; kinds: number; keyChecks: number } => {
+      const work = { memos: 0, kinds: 0, keyChecks: 0 };
+      const RealMap = Map;
+      class CountedMap extends RealMap {
+        constructor() {
+          super();
+          work.memos++;
+        }
+        static override [Symbol.hasInstance](candidate: unknown): boolean {
+          work.kinds++;
+          return Function.prototype[Symbol.hasInstance].call(RealMap, candidate);
+        }
+      }
+      const isEnumerable = Object.prototype.propertyIsEnumerable;
+      const spy = vi.spyOn(Object.prototype, "propertyIsEnumerable").mockImplementation(function (this: object, key) {
+        work.keyChecks++;
+        return isEnumerable.call(this, key);
+      });
+      vi.stubGlobal("Map", CountedMap);
+      try {
+        defaultHash(value);
+      } finally {
+        vi.unstubAllGlobals();
+        spy.mockRestore();
+      }
+      return work;
+    };
+    const record = (id: number): object => ({ id, at: { x: id, y: [id] } });
+    const none = { memos: 0, kinds: 0, keyChecks: 0 };
+    expect(workOf(record(1))).toEqual(none);
+    expect(workOf(Object.assign(Object.create(null), record(1)))).toEqual(none);
+    expect(workOf(Array.from({ length: 10 }, (_, id) => record(id)))).toEqual(none);
+    expect(workOf({ [Symbol.for("tag")]: 1 })).toEqual({ ...none, keyChecks: 1 });
+    expect(workOf(new (class Point { x = 1; })()).kinds).toBeGreaterThan(0);
+    expect(workOf(Array.from({ length: 100 }, (_, id) => record(id))).memos).toBe(1);
+  });
+
+  it("visits the nodes of a small ring a small number of times", () => {
+    let visits = 0;
+    const nodes = Array.from({ length: 3 }, (_, id) => ({ get id() { visits++; return id; }, prev: {}, next: {} }));
+    nodes.forEach((node, i) => {
+      node.prev = nodes[(i + 2) % 3]!;
+      node.next = nodes[(i + 1) % 3]!;
+    });
+    defaultHash(nodes[0]);
+    // 3 nodes at 16 depths with the memo, and the 64 visits before it
+    expect(visits).toBeLessThanOrEqual(3 * 16 + 64);
   });
 
   it("does not exhaust the stack on a very deep value", () => {
